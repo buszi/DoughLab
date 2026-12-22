@@ -7,9 +7,9 @@ android-targetSdk = "37"
 androidx-activity = "1.13.0"
 androidx-lifecycle = "2.11.1"
 androidx-navigation = "2.10.0"
-androidx-room = "2.8.5"
-# Matches the androidx.sqlite version Room 2.8.5 is built against.
-androidx-sqlite = "2.6.2"
+androidx-room3 = "3.0.3"
+# Matches the androidx.sqlite version Room 3.0.3 is built against.
+androidx-sqlite = "2.7.1"
 androidx-testRunner = "1.7.0"
 # appfunctions-service was merged into appfunctions in 1.0.0-alpha10.
 appfunctions = "1.0.0"
@@ -38,8 +38,8 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 compose-uiTooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 androidx-navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "androidx-navigation" }
-androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "androidx-room" }
-androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "androidx-room" }
+androidx-room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "androidx-room3" }
+androidx-room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "androidx-room3" }
 androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "androidx-sqlite" }
 androidx-appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appfunctions" }
 androidx-appfunctions-compiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appfunctions" }
@@ -51,14 +51,16 @@ koin-annotations = { module = "io.insert-koin:koin-annotations", version.ref = "
 koin-kspCompiler = { module = "io.insert-koin:koin-ksp-compiler", version.ref = "koin-ksp" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 
 # Gradle plugin artifacts, used only to compile build-logic.
 gradle-android = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+gradle-ksp = { module = "com.google.devtools.ksp:symbol-processing-gradle-plugin", version.ref = "ksp" }
 gradle-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 
 [plugins]
-androidxRoom = { id = "androidx.room", version.ref = "androidx-room" }
+androidxRoom3 = { id = "androidx.room3", version.ref = "androidx-room3" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 androidApplication = { id = "com.android.application", version.ref = "agp" }

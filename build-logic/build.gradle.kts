@@ -5,6 +5,7 @@ plugins {
 dependencies {
     compileOnly(libs.gradle.android)
     compileOnly(libs.gradle.kotlin)
+    compileOnly(libs.gradle.ksp)
 }
 
 gradlePlugin {
@@ -20,6 +21,10 @@ gradlePlugin {
         register("kmpCompose") {
             id = "doughlab.kmp.compose"
             implementationClass = "KmpComposePlugin"
+        }
+        register("kmpKoin") {
+            id = "doughlab.kmp.koin"
+            implementationClass = "KmpKoinPlugin"
         }
     }
 }

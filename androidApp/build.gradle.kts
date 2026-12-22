@@ -16,6 +16,7 @@ dependencies {
     implementation(project(":core:ai"))
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.koin.android)
 }
 
 android {

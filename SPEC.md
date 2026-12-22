@@ -21,12 +21,12 @@ Although the initial target is **Android only (`minSdk = 37`, Android 17)**, the
 | UI | Compose Multiplatform (CMP) + Material 3 | 100% shared UI in `commonMain`. Adaptive layouts ready for phones, App Bubbles, and wider screens. |
 | Navigation | JetBrains Navigation Compose (Multiplatform) | Type-safe `@Serializable` route contracts with state restoration for multitasking / Handoff readiness. |
 | DI | Koin + Koin Annotations (KMP + CMP) | Use `koin-annotations` + `koin-ksp-compiler` (`@Module`, `@ComponentScan`, `@Single`, `@Factory`, `@KoinViewModel`). Each Gradle module exposes an annotated `@Module` class; plugin descriptors auto-bind via `@Single(binds = [PlannerDescriptor::class])` and are collected via `List<PlannerDescriptor>`. |
-| Persistence | AndroidX Room KMP + OS SQLite (`expect/actual`) | Define `@Database`, `@Entity`, `@Dao`, and `AppDatabaseConstructor` in `commonMain`. Provide `DatabaseBuilderFactory` via `expect/actual`: `androidMain` uses `androidx.sqlite:sqlite-framework` (`AndroidSQLiteDriver`) to leverage OS built-in SQLite without bundling native `.so` binaries. (Future targets: `NativeSQLiteDriver` on iOS, `BundledSQLiteDriver` on JVM only.) |
+| Persistence | AndroidX Room 3 KMP (`androidx.room3`) + OS SQLite (`expect/actual`) | Define `@Database`, `@Entity`, `@Dao`, and `AppDatabaseConstructor` in `commonMain`. Provide `DatabaseBuilderFactory` via `expect/actual`: `androidMain` uses `androidx.sqlite:sqlite-framework` (`AndroidSQLiteDriver`) to leverage OS built-in SQLite without bundling native `.so` binaries. (Future targets: `NativeSQLiteDriver` on iOS, `BundledSQLiteDriver` on JVM only.) |
 | Localization | Compose Multiplatform Resources (`compose.components.resources`) | Default: English (`values/strings.xml`). Secondary: Polish (`values-pl/strings.xml`). Zero hardcoded UI strings. |
 | Live Timers | Android 17 Live Updates (`Notification.MetricStyle`) | Surface active fermentation/bake stages (up to 3 metrics + semantic colors) on status bar, lock screen, and Always-On Display. |
 | AI (OS-level) | Jetpack AppFunctions (`androidx.appfunctions`) | Expose local app capabilities as on-device tools for Gemini on Android 17. |
 | AI (In-app) | Abstracted `CulinaryAssistant` interface | `commonMain` contract for voice/text recipe adjustments mapped to the same use cases as AppFunctions. |
-| Build & Codegen | Gradle Kotlin DSL + Version Catalog (`libs.versions.toml`) + KSP | KSP configured for Koin Annotations (`koin-ksp-compiler` in `kspCommonMainMetadata` + `kspAndroid`), Room KMP (`kspAndroid`), and AppFunctions (`androidx.appfunctions:appfunctions-compiler`). |
+| Build & Codegen | Gradle Kotlin DSL + Version Catalog (`libs.versions.toml`) + KSP | KSP configured for Koin Annotations (`koin-ksp-compiler` in `kspAndroid`, which also processes `commonMain`; adding `kspCommonMainMetadata` would generate definitions twice), Room 3 KMP (`kspAndroid`), and AppFunctions (`androidx.appfunctions:appfunctions-compiler`). |
 
 ---
 
@@ -117,7 +117,7 @@ interface PlannerDescriptor {
 * Each feature module defines an annotated Koin module with `@ComponentScan` scoped to its own package:
 
   ```kotlin
-  @Module
+  @Module(includes = [ModelKoinModule::class])
   @ComponentScan("io.buszi.doughlab.feature.pizza")
   class PizzaKoinModule
   ```
@@ -128,12 +128,12 @@ interface PlannerDescriptor {
   class NapoletanaPlannerDescriptor : PlannerDescriptor { ... }
   ```
 * ViewModels are annotated with `@KoinViewModel` so no manual factory boilerplate is needed.
-* `:core:model` provides `@Single class PlannerRegistry(val planners: List<PlannerDescriptor>)` (resolved via Koin multibinding / `getAll<PlannerDescriptor>()`), which powers:
+* `:core:model` provides `@Single class PlannerRegistry(@Provided val planners: List<PlannerDescriptor>)` (resolved via Koin multibinding / `getAll<PlannerDescriptor>()`), which powers:
   * Home screen catalog & category filters.
   * Global search across titles, subtitles, categories, and localized tags (EN & PL).
   * AI tool discovery (`listAvailablePlanners`).
-* `:composeApp` aggregates all modules in one root `@Module(includes = [DatabaseKoinModule::class, AiKoinModule::class, HomeKoinModule::class, PizzaKoinModule::class])`. Adding `:feature:focaccia` later only requires adding `FocacciaKoinModule::class` to `includes` and registering its destination in the NavHost.
-* Enable Koin compile-time safety (`arg("KOIN_CONFIG_CHECK", "true")` in KSP) to catch missing bindings at build time.
+* `:composeApp` aggregates all modules in one root `@Module(includes = [ModelKoinModule::class, DatabaseKoinModule::class, AiKoinModule::class, HomeKoinModule::class, PizzaKoinModule::class])`. Adding `:feature:focaccia` later only requires adding `FocacciaKoinModule::class` to `includes` and registering its destination in the NavHost.
+* Enable Koin compile-time safety (`arg("KOIN_CONFIG_CHECK", "true")` in KSP) to catch missing bindings at build time. The check runs per Gradle module, so a feature's `@Module` must list in `includes` the Koin modules of the `:core:*` modules it injects from.
 
 ---
 
@@ -191,7 +191,7 @@ Registers two planners sharing `:core:math`:
 
 ## 6. Data Layer (`:core:database`)
 
-Use **AndroidX Room KMP** (`androidx.room`) with platform-native SQLite via `expect/actual`. Do **not** include `BundledSQLiteDriver` on Android.
+Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `expect/actual`. Do **not** include `BundledSQLiteDriver` on Android.
 
 ### Entities
 
@@ -249,7 +249,7 @@ actual class DatabaseBuilderFactory(private val context: Context) {
 ```
 
 * Future targets plug into the same contract: `iosMain` uses `NativeSQLiteDriver()`, and `jvmMain` (if added) can use `BundledSQLiteDriver()` strictly within `jvmMain`.
-* Export Room schemas (`room { schemaDirectory("$projectDir/schemas") }`) for verifiable migrations.
+* Export Room schemas (`room3 { schemaDirectory("$projectDir/schemas") }`) for verifiable migrations.
 
 ---
 
@@ -279,7 +279,7 @@ Create pure KMP use cases in `:core:ai` (`commonMain`) that accept primitive/ser
 
 Expose app capabilities directly to **Gemini on Android** using `androidx.appfunctions`:
 
-* Dependencies: `androidx.appfunctions:appfunctions`, `androidx.appfunctions:appfunctions-service`, `ksp(androidx.appfunctions:appfunctions-compiler)`.
+* Dependencies: `androidx.appfunctions:appfunctions` (includes the former `appfunctions-service`), `ksp(androidx.appfunctions:appfunctions-compiler)`.
 * No `@RequiresApi` guards needed (`minSdk = 37`).
 * Verify exact annotation names (`@AppFunction` vs. `@AppFunctionDeclaration`, `@AppFunctionServiceEntryPoint`, `@AppFunctionSerializable`) against the resolved `androidx.appfunctions` version in `libs.versions.toml`; leverage Android 17 elicitation and dynamic registration where supported.
 * **KDoc is a compiled API contract:** Every exposed function and parameter MUST have clear, unambiguous KDoc describing units (grams, %, cm, hours), valid ranges, and examples so Gemini calls them accurately.

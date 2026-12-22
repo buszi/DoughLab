@@ -16,7 +16,7 @@
 * \[x\] **Task 1.1 Complete**
 * **Scope:**
   * Set `minSdk = 37`, `compileSdk = 37`, `targetSdk = 37` across Android modules.
-  * Populate `gradle/libs.versions.toml` with KMP, CMP, Navigation Compose, Koin + Koin Annotations (`koin-ksp-compiler`), Room KMP, `androidx.sqlite:sqlite-framework`, `kotlinx-datetime`, `kotlinx-serialization`, and `androidx.appfunctions`.
+  * Populate `gradle/libs.versions.toml` with KMP, CMP, Navigation Compose, Koin + Koin Annotations (`koin-ksp-compiler`), Room 3 KMP (`androidx.room3`), `androidx.sqlite:sqlite-framework`, `kotlinx-datetime`, `kotlinx-serialization`, and `androidx.appfunctions`.
   * Create empty Gradle modules per `SPEC.md`: `:androidApp`, `:composeApp`, `:core:model`, `:core:math`, `:core:database`, `:core:ui`, `:core:ai`, `:feature:home`, `:feature:pizza`.
   * Enforce strict dependency rules (no `:feature:*` to `:feature:*` dependencies).
 * **Acceptance Criteria:**
@@ -25,9 +25,9 @@
 
 ### Task 1.2: Koin Annotations Bootstrap & Plugin Contract (`:core:model`)
 
-* \[ \] **Task 1.2 Complete**
+* \[x\] **Task 1.2 Complete**
 * **Scope:**
-  * Implement `PlannerCategory`, `IngredientRole`, `IngredientItem`, `PrepStep`, `CalculationResult`, `PlannerDescriptor`, and `@Single class PlannerRegistry(val planners: List<PlannerDescriptor>)` in `:core:model`.
+  * Implement `PlannerCategory`, `IngredientRole`, `IngredientItem`, `PrepStep`, `CalculationResult`, `PlannerDescriptor`, and `@Single class PlannerRegistry(@Provided val planners: List<PlannerDescriptor>)` in `:core:model`.
   * Configure KSP for `koin-ksp-compiler` with `arg("KOIN_CONFIG_CHECK", "true")`.
   * Wire root `@Module` in `:composeApp` and initialize Koin in `:androidApp` (`Application` class).
 * **Acceptance Criteria:**
@@ -73,7 +73,7 @@
 
 ## Phase 3: Local-First Persistence (`:core:database`)
 
-### Task 3.1: Room KMP Schema & `expect/actual` OS SQLite Builder
+### Task 3.1: Room 3 KMP Schema & `expect/actual` OS SQLite Builder
 
 * \[ \] **Task 3.1 Complete**
 * **Scope:**

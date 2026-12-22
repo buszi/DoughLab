@@ -17,9 +17,12 @@ Read the relevant section before starting a task; don't work from memory of them
 
 ## Build setup
 
-- All modules from SPEC.md section 3 exist; `:core:*` and `:feature:*` are still empty. `App()` lives in `:composeApp`.
+- All modules from SPEC.md section 3 exist; those without a `src/` folder are still empty. `App()` lives in `:composeApp`.
 - `build-logic/` holds the convention plugins. KMP modules apply `doughlab.kmp.library`, or `doughlab.kmp.compose` if they contain UI. SDK levels, namespace (derived from the module path) and `commonTest` are set there, not per module.
 - `doughlab.module-rules` fails the build on forbidden module dependencies. A new module outside `:core:*` / `:feature:*` needs a rule in `ModuleRulesPlugin.kt`.
+- Modules with Koin definitions also apply `doughlab.kmp.koin` (KSP with the compile-time config check). List the Koin modules you inject from in `@Module(includes = [...])`, or the check fails with "Unreachable definition". Add new feature Koin modules to `AppKoinModule` in `:composeApp`.
+- The KSP-generated `.module` extension is only visible from Android source sets, so tests that need it go in `androidHostTest`.
+- Room is Room 3: package `androidx.room3`, not `androidx.room`.
 
 ## Commands
 
@@ -34,8 +37,11 @@ Base package and applicationId: `io.buszi.doughlab`. KMP modules use `com.androi
 
 Pass several tasks to one `./gradlew` call rather than starting several: parallel execution and the configuration cache are on, and separate invocations block on the project lock.
 
+Appium skips installing an APK whose `versionCode` is already on the device, so it silently tests an old build. Set `appium:enforceAppInstall` to true, or run `:androidApp:installDebug` first.
+
 ## Hard rules
 
+- One model per file, named after the type. Group related models into subpackages (e.g. `core.model.ingredient`, `core.model.planner`).
 - `commonMain` never imports `android.*` or `java.*`. Use `kotlin.uuid.Uuid`, `kotlinx.datetime`, `kotlinx.serialization`.
 - `:feature:*` depends only on `:core:*`, never on another feature. Only `:composeApp` aggregates features.
 - `:core:model` and `:core:math` have no UI or database dependencies (`StringResource` references are the one exception).
