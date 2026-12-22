@@ -1,6 +1,7 @@
 rootProject.name = "DoughLab"
 
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             mavenContent {
@@ -28,4 +29,11 @@ dependencyResolutionManagement {
 }
 
 include(":androidApp")
-include(":shared")
+include(":composeApp")
+include(":core:model")
+include(":core:math")
+include(":core:database")
+include(":core:ui")
+include(":core:ai")
+include(":feature:home")
+include(":feature:pizza")

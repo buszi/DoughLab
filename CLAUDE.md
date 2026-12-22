@@ -15,9 +15,11 @@ Read the relevant section before starting a task; don't work from memory of them
 - Work one PLAN.md task at a time, in order. Tick its checkbox only after every acceptance criterion was actually run and passed; if one can't be run, say so and leave it unticked.
 - Look up current library docs/versions before adding a dependency (Room KMP, Koin Annotations, AppFunctions, `MetricStyle` all move quickly). All versions go in `gradle/libs.versions.toml`.
 
-## Current state
+## Build setup
 
-Wizard scaffold with the demo code removed: `:androidApp` (Activity host) and `:shared` (empty `App()`). Task 1.1 replaces `:shared` with `:composeApp` plus the `:core:*` / `:feature:*` modules and raises `minSdk` from 24 to 37. Update this section when that lands.
+- All modules from SPEC.md section 3 exist; `:core:*` and `:feature:*` are still empty. `App()` lives in `:composeApp`.
+- `build-logic/` holds the convention plugins. KMP modules apply `doughlab.kmp.library`, or `doughlab.kmp.compose` if they contain UI. SDK levels, namespace (derived from the module path) and `commonTest` are set there, not per module.
+- `doughlab.module-rules` fails the build on forbidden module dependencies. A new module outside `:core:*` / `:feature:*` needs a rule in `ModuleRulesPlugin.kt`.
 
 ## Commands
 

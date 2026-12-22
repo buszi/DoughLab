@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    id("doughlab.module-rules")
 }
 
 kotlin {
@@ -11,7 +12,8 @@ kotlin {
     }
 }
 dependencies {
-    implementation(project(":shared"))
+    implementation(project(":composeApp"))
+    implementation(project(":core:ai"))
 
     implementation(libs.androidx.activity.compose)
 }

@@ -13,7 +13,7 @@
 
 ### Task 1.1: Configure Android 17 SDK, Version Catalog & Multi-Module Skeleton
 
-* \[ \] **Task 1.1 Complete**
+* \[x\] **Task 1.1 Complete**
 * **Scope:**
   * Set `minSdk = 37`, `compileSdk = 37`, `targetSdk = 37` across Android modules.
   * Populate `gradle/libs.versions.toml` with KMP, CMP, Navigation Compose, Koin + Koin Annotations (`koin-ksp-compiler`), Room KMP, `androidx.sqlite:sqlite-framework`, `kotlinx-datetime`, `kotlinx-serialization`, and `androidx.appfunctions`.
