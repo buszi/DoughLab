@@ -8,18 +8,15 @@ import io.buszi.doughlab.core.math.dough.EditableDoughConfig
 import io.buszi.doughlab.core.math.timeline.PrepTimeline
 import io.buszi.doughlab.core.math.yeast.FermentationProfile
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
-import kotlinx.serialization.Serializable
 import kotlin.time.Instant
+import kotlinx.serialization.Serializable
 
 /**
  * Everything the user can set in the focaccia calculator, as saved with a plan.
- *
- * @property bakeAt null until the user picks a time.
  */
 @Serializable
 data class FocacciaConfig(
     val input: FocacciaInput = FocacciaInput(),
-    override val bakeAt: Instant? = null,
 ) : EditableDoughConfig<FocacciaConfig> {
     override val plannerId: String get() = PLANNER_ID
     override val batch: DoughBatch get() = DoughBatch.Pans(input.pans.map(input::doughWeightFor))
@@ -38,8 +35,6 @@ data class FocacciaConfig(
         copy(input = input.copy(fermentation = fermentation))
 
     override fun withYeastPercent(percent: Double?): FocacciaConfig = copy(input = input.copy(yeastPercentOverride = percent))
-
-    override fun withBakeAt(bakeAt: Instant): FocacciaConfig = copy(bakeAt = bakeAt)
 
     override fun toJson(): String = DoughConfigJson.encode(serializer(), this)
 

@@ -1,9 +1,11 @@
 package io.buszi.doughlab.feature.home.model
 
 import androidx.navigation3.runtime.NavKey
+import kotlin.time.Instant
 
 /**
  * @property summary describes the batch, or names the planner if it can't.
+ * @property bakeAt null unless the plan is being baked.
  * @property route null if the plan's planner is no longer in the app.
  */
 data class SavedPlanCardUi(
@@ -13,4 +15,5 @@ data class SavedPlanCardUi(
     val checkedCount: Int,
     val ingredientCount: Int,
     val route: NavKey?,
+    val bakeAt: Instant? = null,
 )

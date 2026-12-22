@@ -11,7 +11,7 @@ import io.buszi.doughlab.core.database.entity.SavedPlanEntity
 
 @Database(
     entities = [SavedPlanEntity::class, PlanIngredientEntity::class, BakeNoteEntity::class],
-    version = 1,
+    version = 3,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {

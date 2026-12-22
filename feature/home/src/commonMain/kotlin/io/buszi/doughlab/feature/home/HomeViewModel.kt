@@ -101,6 +101,22 @@ class HomeViewModel(
     ): HomeUiState {
         val search = SearchQuery(query)
         val plannersById = planners.associateBy { it.descriptor.id }
+        val (activePlans, savedPlans) = plans
+            .filter { category == null || plannersById[it.plannerId]?.descriptor?.category == category }
+            .filter { search.matches(it.title, plannersById[it.plannerId]?.title.orEmpty()) }
+            .map {
+                val planner = plannersById[it.plannerId]
+                SavedPlanCardUi(
+                    id = it.id,
+                    title = it.title,
+                    summary = planner?.descriptor?.describePlan(it.configJson) ?: planner?.title.orEmpty(),
+                    checkedCount = it.checkedCount,
+                    ingredientCount = it.ingredientCount,
+                    route = planner?.descriptor?.planRoute(it.id, showTimeline = it.targetBakeAt != null),
+                    bakeAt = it.targetBakeAt,
+                )
+            }
+            .partition { it.bakeAt != null }
         return HomeUiState(
             isLoading = false,
             categories = planners.map { it.descriptor.category }.distinct().sorted(),
@@ -109,20 +125,8 @@ class HomeViewModel(
                 .filter { category == null || it.descriptor.category == category }
                 .filter { search.matches(it.title, it.subtitle, it.keywords) }
                 .map { PlannerCardUi(it.descriptor.id, it.title, it.subtitle, it.descriptor.iconRes, it.descriptor.route) },
-            savedPlans = plans
-                .filter { category == null || plannersById[it.plannerId]?.descriptor?.category == category }
-                .filter { search.matches(it.title, plannersById[it.plannerId]?.title.orEmpty()) }
-                .map {
-                    val planner = plannersById[it.plannerId]
-                    SavedPlanCardUi(
-                        id = it.id,
-                        title = it.title,
-                        summary = planner?.descriptor?.describePlan(it.configJson) ?: planner?.title.orEmpty(),
-                        checkedCount = it.checkedCount,
-                        ingredientCount = it.ingredientCount,
-                        route = planner?.descriptor?.planRoute(it.id),
-                    )
-                },
+            activePlans = activePlans.sortedBy { it.bakeAt },
+            savedPlans = savedPlans,
             activeTimer = activeTimer,
             isFiltered = category != null || !search.isEmpty,
         )

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.doughlab.core.ui.format.rememberDateFormat
 import io.buszi.doughlab.core.ui.preview.PreviewSurface
 import io.buszi.doughlab.core.ui.theme.PillShape
 import io.buszi.doughlab.core.ui.theme.Spacing
@@ -23,7 +24,9 @@ import io.buszi.doughlab.core.ui.theme.tabular
 import io.buszi.doughlab.feature.home.HomeRoute
 import io.buszi.doughlab.feature.home.model.SavedPlanCardUi
 import io.buszi.doughlab.feature.home.resources.Res
+import io.buszi.doughlab.feature.home.resources.home_plan_bake_at
 import io.buszi.doughlab.feature.home.resources.home_plan_progress
+import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -49,6 +52,14 @@ internal fun SavedPlanCard(plan: SavedPlanCardUi, onClick: () -> Unit, modifier:
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                plan.bakeAt?.let { bakeAt ->
+                    val dates = rememberDateFormat()
+                    Text(
+                        text = stringResource(Res.string.home_plan_bake_at, dates.day(bakeAt), dates.time(bakeAt)),
+                        modifier = Modifier.testTag("active_plan_bake_time"),
+                        style = MaterialTheme.typography.labelLarge.tabular(),
+                    )
+                }
             }
             Text(
                 text = stringResource(Res.string.home_plan_progress, plan.checkedCount, plan.ingredientCount),
@@ -67,10 +78,10 @@ internal fun SavedPlanCard(plan: SavedPlanCardUi, onClick: () -> Unit, modifier:
 @Composable
 private fun SavedPlanCardPreview() {
     PreviewSurface {
-        SavedPlanCard(
-            plan = SavedPlanCardUi("1", "Friday Napoletana", "4 balls · 65%", checkedCount = 4, ingredientCount = 8, route = HomeRoute),
-            onClick = {},
-            modifier = Modifier.padding(16.dp),
-        )
+        val plan = SavedPlanCardUi("1", "Friday Napoletana", "4 balls · 65%", checkedCount = 4, ingredientCount = 8, route = HomeRoute)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SavedPlanCard(plan, onClick = {})
+            SavedPlanCard(plan.copy(bakeAt = Instant.parse("2026-12-26T18:00:00Z")), onClick = {})
+        }
     }
 }

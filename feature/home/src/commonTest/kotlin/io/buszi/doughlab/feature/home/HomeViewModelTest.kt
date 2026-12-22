@@ -171,6 +171,22 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun separatesPlansBeingBaked() = test {
+        plans.value = listOf(
+            plan("1", "teglia", "Sunday").copy(targetBakeAt = now + 90.minutes),
+            plan("2", "teglia", "Party"),
+            plan("3", "bread", "Loaf").copy(targetBakeAt = now + 10.minutes),
+        )
+
+        assertEquals(listOf("3", "1"), state.activePlans.map { it.id })
+        assertEquals(FakePlanRoute("3", showTimeline = true), state.activePlans.first().route)
+        assertEquals(listOf("2"), state.planIds())
+
+        viewModel.onCategorySelect(PlannerCategory.BREAD)
+        assertEquals(listOf("3"), state.activePlans.map { it.id })
+    }
+
+    @Test
     fun showsTheRunningTimerAndFollowsTheClock() = test {
         assertNull(state.activeTimer)
 
@@ -212,6 +228,7 @@ class HomeViewModelTest {
         override fun observePlan(planId: String): Flow<SavedPlan?> = error("Not used")
         override suspend fun createPlan(draft: PlanDraft): String = error("Not used")
         override suspend fun updatePlan(plan: SavedPlan) = error("Not used")
+        override suspend fun startBake(planId: String, bakeAt: Instant) = error("Not used")
         override suspend fun addIngredient(planId: String, ingredient: IngredientItem) = error("Not used")
         override suspend fun setIngredientChecked(ingredientId: String, checked: Boolean) = error("Not used")
         override suspend fun deleteIngredient(ingredientId: String) = error("Not used")

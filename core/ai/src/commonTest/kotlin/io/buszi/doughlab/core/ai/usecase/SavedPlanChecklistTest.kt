@@ -6,11 +6,10 @@ import io.buszi.doughlab.core.ai.model.ChecklistItem
 import io.buszi.doughlab.core.ai.model.PlanChecklist
 import io.buszi.doughlab.core.pizza.config.PizzaConfig
 import io.buszi.doughlab.core.pizza.config.PizzaStyle
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
 
 /** Covers both [GetSavedPlanChecklistUseCase] and [UpdateIngredientCheckedUseCase]. */
 class SavedPlanChecklistTest {
@@ -20,7 +19,7 @@ class SavedPlanChecklistTest {
     private val updateChecked = UpdateIngredientCheckedUseCase(repository, fakeRegistry)
 
     private suspend fun save(title: String, style: PizzaStyle = PizzaStyle.TEGLIA): String =
-        repository.createPlan(PizzaConfig(style).toDraft(title, Instant.parse("2026-12-25T18:00:00Z")))
+        repository.createPlan(PizzaConfig(style).toDraft(title))
 
     private fun PlanChecklist.checked() = items.filter { it.isChecked }.map { it.name }
 

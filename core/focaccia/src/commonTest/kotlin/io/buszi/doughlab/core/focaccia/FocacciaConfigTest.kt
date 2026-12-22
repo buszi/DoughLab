@@ -16,19 +16,18 @@ class FocacciaConfigTest {
     @Test
     fun planRestoresItsInputs() {
         val config = FocacciaConfig(FocacciaInput(pans = listOf(RectangularPan(35.0, 25.0), RoundPan(28.0)), hydrationPercent = 95.0))
-        val draft = config.toDraft(" Friday ", bakeAt)
+        val draft = config.toDraft(" Friday ")
         assertEquals("Friday" to "focaccia", draft.title to draft.plannerId)
-        assertEquals(config.copy(bakeAt = bakeAt), FocacciaConfig.fromJson(draft.configJson))
+        assertEquals(config, FocacciaConfig.fromJson(draft.configJson))
     }
 
-    /** Written by the first version. It has to stay readable. */
+    /** Written by the first version, when plans still had a bake time. It has to stay readable. */
     @Test
     fun readsSavedPlans() {
         assertEquals(
             FocacciaConfig(FocacciaInput(pans = listOf(RoundPan(28.0)), hydrationPercent = 90.0)),
             FocacciaConfig.fromJson(SAVED),
         )
-        assertEquals(SAVED, FocacciaConfig.fromJson(SAVED)?.toJson())
     }
 
     @Test

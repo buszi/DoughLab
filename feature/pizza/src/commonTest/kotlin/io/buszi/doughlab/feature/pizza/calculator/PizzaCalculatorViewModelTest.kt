@@ -3,21 +3,16 @@ package io.buszi.doughlab.feature.pizza.calculator
 import androidx.lifecycle.SavedStateHandle
 import io.buszi.doughlab.core.math.dough.PrefermentMode
 import io.buszi.doughlab.core.math.pan.RoundPan
-import io.buszi.doughlab.core.model.time.TimeCalculator
 import io.buszi.doughlab.core.pizza.config.PizzaConfig
 import io.buszi.doughlab.core.pizza.config.PizzaStyle
-import io.buszi.doughlab.feature.pizza.FakePlanRepository
 import io.buszi.doughlab.core.planner.calculator.CalculatorEvent
 import io.buszi.doughlab.core.planner.calculator.CalculatorEvent.UpdateFermentation
+import io.buszi.doughlab.feature.pizza.FakePlanRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -26,22 +21,14 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.datetime.TimeZoneContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PizzaCalculatorViewModelTest {
 
-    private val now = Instant.parse("2026-12-22T10:00:00Z")
-
-    private val timeCalculator = TimeCalculator(
-        clock = object : Clock { override fun now() = now },
-        timeZoneProvider = { TimeZoneContext.System.get("Europe/Warsaw") },
-    )
-
     private val repository = FakePlanRepository()
 
     private fun viewModel(plannerId: String = "pizza_napoletana") =
-        PizzaCalculatorViewModel(plannerId, SavedStateHandle(), repository, timeCalculator)
+        PizzaCalculatorViewModel(plannerId, SavedStateHandle(), repository)
 
     private val PizzaCalculatorViewModel.state get() = uiState.value
     private val PizzaCalculatorViewModel.totalGrams get() = state.breakdown.total.totalGrams
@@ -50,15 +37,6 @@ class PizzaCalculatorViewModelTest {
     fun startsInTheStyleOfTheTappedPlanner() {
         assertEquals(PizzaStyle.NAPOLETANA, viewModel().state.config.style)
         assertEquals(PizzaStyle.TEGLIA, viewModel("pizza_teglia").state.config.style)
-    }
-
-    @Test
-    fun plansTheFirstPossibleDinner() {
-        val viewModel = viewModel()
-        assertEquals(Instant.parse("2026-12-23T18:00:00Z"), viewModel.state.bakeAt)
-
-        viewModel.onEvent(CalculatorEvent.MoveBakeDay(1))
-        assertEquals(Instant.parse("2026-12-24T18:00:00Z"), viewModel.state.bakeAt)
     }
 
     @Test
@@ -73,8 +51,8 @@ class PizzaCalculatorViewModelTest {
 
             val plan = repository.plans.value.single()
             assertEquals("Friday" to "pizza_teglia", plan.title to plan.plannerId)
-            assertEquals(viewModel.state.bakeAt, plan.targetBakeAt)
-            assertEquals(viewModel.state.config.copy(bakeAt = plan.targetBakeAt), PizzaConfig.fromJson(plan.configJson))
+            assertNull(plan.targetBakeAt)
+            assertEquals(viewModel.state.config, PizzaConfig.fromJson(plan.configJson))
             assertEquals(9, plan.ingredients.size)
         } finally {
             Dispatchers.resetMain()
@@ -148,18 +126,5 @@ class PizzaCalculatorViewModelTest {
         viewModel.update { it.copy(napoletana = it.napoletana.withPreferment(PrefermentMode.BIGA)) }
 
         assertEquals(12.0, viewModel.state.config.fermentation.totalHours)
-    }
-
-    @Test
-    fun bakeTimeIsAlwaysReachableUntilTheUserPicksOne() {
-        val viewModel = viewModel()
-        for (hours in listOf(6.0, 24.0, 72.0)) {
-            viewModel.onEvent(UpdateFermentation { it.copy(totalHours = hours) })
-            assertFalse(viewModel.state.isStartInPast, "$hours h")
-            assertTrue(viewModel.state.startAt - now < 1.days, "$hours h")
-        }
-
-        repeat(5) { viewModel.onEvent(CalculatorEvent.MoveBakeDay(-1)) }
-        assertTrue(viewModel.state.isStartInPast)
     }
 }

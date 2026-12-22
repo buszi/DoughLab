@@ -32,9 +32,6 @@ import io.buszi.doughlab.core.planner.calculator.withTotalHours
 import io.buszi.doughlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.doughlab.core.planner.preview.previewState
 import io.buszi.doughlab.core.planner.resources.Res
-import io.buszi.doughlab.core.planner.resources.bake_day
-import io.buszi.doughlab.core.planner.resources.bake_hour
-import io.buszi.doughlab.core.planner.resources.bake_time
 import io.buszi.doughlab.core.planner.resources.final_rise
 import io.buszi.doughlab.core.planner.resources.first_rise
 import io.buszi.doughlab.core.planner.resources.rises_hint
@@ -49,7 +46,6 @@ import io.buszi.doughlab.core.ui.component.PresetChips
 import io.buszi.doughlab.core.ui.component.TactileStepperCard
 import io.buszi.doughlab.core.ui.format.celsiusText
 import io.buszi.doughlab.core.ui.format.hoursText
-import io.buszi.doughlab.core.ui.format.rememberDateFormat
 import io.buszi.doughlab.core.ui.preview.PreviewSurface
 import io.buszi.doughlab.core.ui.testing.exposeTestTags
 import io.buszi.doughlab.core.ui.theme.Spacing
@@ -82,7 +78,6 @@ private fun FermentationSheetContent(
     modifier: Modifier = Modifier,
 ) {
     val profile = uiState.config.fermentation
-    val dates = rememberDateFormat()
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -156,22 +151,6 @@ private fun FermentationSheetContent(
                 canIncrease = profile.coldCelsius < FermentationProfile.COLD_CELSIUS.endInclusive,
             )
         }
-        Header(Res.string.bake_time)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Stepper(
-                label = Res.string.bake_day,
-                value = dates.day(uiState.bakeAt),
-                onStep = { sign -> onEvent(CalculatorEvent.MoveBakeDay(sign)) },
-                testTag = "stepper_bake_day",
-            )
-            Stepper(
-                label = Res.string.bake_hour,
-                value = dates.time(uiState.bakeAt),
-                onStep = { sign -> onEvent(CalculatorEvent.MoveBakeTime(minutes = sign * 30)) },
-                testTag = "stepper_bake_hour",
-            )
-        }
-        ScheduleText(uiState, testTag = "sheet_schedule")
     }
 }
 

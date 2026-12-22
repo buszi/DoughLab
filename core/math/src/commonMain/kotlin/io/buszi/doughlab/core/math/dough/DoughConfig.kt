@@ -24,16 +24,11 @@ interface DoughConfig {
     /** Fresh yeast set by hand, or null to estimate it. */
     val yeastPercentOverride: Double?
 
-    /** Null until the user picks a time. */
-    val bakeAt: Instant?
-
     fun calculate(): DoughBreakdown
 
     fun timeline(bakeAt: Instant): PrepTimeline
 
     fun ingredients(): List<IngredientItem>
-
-    fun withBakeAt(bakeAt: Instant): DoughConfig
 
     fun toJson(): String
 
@@ -44,11 +39,10 @@ interface DoughConfig {
         return timeCalculator.nextAt(dinnerTime, notBefore = now + preparation)
     }
 
-    fun toDraft(title: String, bakeAt: Instant) = PlanDraft(
+    fun toDraft(title: String) = PlanDraft(
         plannerId = plannerId,
         title = title.trim(),
-        targetBakeAt = bakeAt,
-        configJson = withBakeAt(bakeAt).toJson(),
+        configJson = toJson(),
         ingredients = ingredients(),
     )
 }

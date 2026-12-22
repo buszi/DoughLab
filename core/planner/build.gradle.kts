@@ -9,6 +9,7 @@ kotlin {
             api(project(":core:ai"))
             api(project(":core:database"))
             implementation(libs.kotlinx.datetime)
+            implementation(libs.respawn)
         }
     }
 }

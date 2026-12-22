@@ -16,4 +16,6 @@
     <string name="home_update_available">Android poprosi o potwierdzenie.</string>
     <string name="home_update_downloading">Pobieranie…</string>
     <string name="home_update_action">Aktualizuj</string>
+    <string name="home_section_active_plans">W trakcie</string>
+    <string name="home_plan_bake_at">Pieczenie %1$s, %2$s</string>
 </resources>

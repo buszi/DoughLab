@@ -104,4 +104,14 @@
     <string name="assistant_action_uncheck">Cofnąć odhaczenie „%1$s” w tym planie?</string>
     <string name="assistant_action_allow">Tak</string>
     <string name="assistant_action_refuse">Nie</string>
+    <string name="bake_start">Zacznij pieczenie</string>
+    <string name="bake_end">Zakończ pieczenie</string>
+    <string name="bake_end_title">Zakończyć to pieczenie?</string>
+    <string name="bake_end_message">To pieczenie, jego minutnik i lista składników znikną. Zapisane plany się nie zmienią.</string>
+    <string name="bake_schedule_start">Start</string>
+    <string name="bake_schedule_hint">Od startu do pieczenia: %1$s. Zmień jedno, a drugie się dopasuje.</string>
+    <string name="plan_duration">Od startu do pieczenia: %1$s</string>
+    <string name="schedule_bake_in_past">Pora pieczenia już minęła.</string>
+    <string name="timeline_start">Start</string>
+    <string name="timeline_after">Po %1$s</string>
 </resources>

@@ -11,6 +11,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -21,12 +22,16 @@ import io.buszi.doughlab.core.planner.plan.model.PlanTimer
 import io.buszi.doughlab.core.planner.plan.previewPlan
 import io.buszi.doughlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.doughlab.core.planner.resources.Res
+import io.buszi.doughlab.core.planner.resources.bake_end
+import io.buszi.doughlab.core.planner.resources.bake_start
+import io.buszi.doughlab.core.planner.resources.plan_duration
 import io.buszi.doughlab.core.planner.resources.preferment_biga
 import io.buszi.doughlab.core.planner.resources.schedule_start_and_bake
 import io.buszi.doughlab.core.planner.resources.timer_notifications_off
 import io.buszi.doughlab.core.planner.resources.timer_start
 import io.buszi.doughlab.core.planner.resources.timer_stop
 import io.buszi.doughlab.core.planner.text.batchText
+import io.buszi.doughlab.core.ui.format.durationText
 import io.buszi.doughlab.core.ui.format.percentText
 import io.buszi.doughlab.core.ui.format.rememberDateFormat
 import io.buszi.doughlab.core.ui.preview.PreviewSurface
@@ -35,11 +40,13 @@ import io.buszi.doughlab.core.ui.theme.Spacing
 import io.buszi.doughlab.core.ui.theme.tabular
 import org.jetbrains.compose.resources.stringResource
 
-/** What the plan makes and when, and its live timer. */
+/** What the plan makes and how long it takes. While it is being baked, also when, and its live timer. */
 @Composable
 internal fun PlanHeader(
     plan: PlanDetailUiState.Ready,
     areNotificationsOff: Boolean,
+    onScheduleBake: () -> Unit,
+    onEndBaking: () -> Unit,
     onStartTimer: () -> Unit,
     onStopTimer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -55,17 +62,27 @@ internal fun PlanHeader(
                 if (config.usesBiga) Chip(stringResource(Res.string.preferment_biga), testTag = "plan_biga")
             }
         }
-        if (plan.steps.isNotEmpty()) {
+        val startAt = plan.steps.firstOrNull()?.startAt
+        val bakeAt = plan.steps.lastOrNull()?.startAt
+        if (startAt != null && bakeAt != null) {
             val dates = rememberDateFormat()
             Text(
-                text = stringResource(
-                    Res.string.schedule_start_and_bake,
-                    dates.weekdayAndTime(plan.steps.first().startAt),
-                    dates.weekdayAndTime(plan.steps.last().startAt),
-                ),
+                text = stringResource(Res.string.schedule_start_and_bake, dates.weekdayAndTime(startAt), dates.weekdayAndTime(bakeAt)),
                 modifier = Modifier.testTag("plan_schedule"),
                 style = MaterialTheme.typography.labelLarge.tabular(),
             )
+        } else if (plan.steps.isNotEmpty()) {
+            Text(
+                text = stringResource(Res.string.plan_duration, durationText(plan.steps.last().offsetMinutes)),
+                modifier = Modifier.testTag("plan_duration"),
+                style = MaterialTheme.typography.labelLarge.tabular(),
+            )
+            Button(
+                onClick = onScheduleBake,
+                modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_start_baking"),
+            ) {
+                Text(stringResource(Res.string.bake_start))
+            }
         }
         when (plan.timer) {
             PlanTimer.UNAVAILABLE -> Unit
@@ -84,6 +101,14 @@ internal fun PlanHeader(
                 modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_stop_live_timer"),
             ) {
                 Text(stringResource(Res.string.timer_stop))
+            }
+        }
+        if (plan.isBaking) {
+            TextButton(
+                onClick = onEndBaking,
+                modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_end_baking"),
+            ) {
+                Text(stringResource(Res.string.bake_end))
             }
         }
         if (plan.timer == PlanTimer.RUNNING && areNotificationsOff) {
@@ -116,8 +141,14 @@ private fun PlanHeaderPreview() {
     val plan = previewPlan(PreviewDoughConfig())
     PreviewSurface {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            PlanHeader(plan, areNotificationsOff = false, onStartTimer = {}, onStopTimer = {})
-            PlanHeader(plan.copy(timer = PlanTimer.RUNNING), areNotificationsOff = true, onStartTimer = {}, onStopTimer = {})
+            PreviewHeader(previewPlan(PreviewDoughConfig(), isBaking = false))
+            PreviewHeader(plan)
+            PreviewHeader(plan.copy(timer = PlanTimer.RUNNING), areNotificationsOff = true)
         }
     }
+}
+
+@Composable
+private fun PreviewHeader(plan: PlanDetailUiState.Ready, areNotificationsOff: Boolean = false) {
+    PlanHeader(plan, areNotificationsOff, onScheduleBake = {}, onEndBaking = {}, onStartTimer = {}, onStopTimer = {})
 }

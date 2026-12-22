@@ -15,16 +15,23 @@ import io.buszi.doughlab.core.ui.permission.rememberNotificationPermissionReques
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+/**
+ * A saved plan, or one bake of it.
+ *
+ * @param onBakeStarted receives the id of the new bake, which should take the plan's place.
+ */
 @Composable
 fun PlanDetailScreen(
     planId: String,
     initialTab: PlanTab,
     onBack: () -> Unit,
+    onBakeStarted: (bakeId: String) -> Unit,
     viewModel: PlanDetailViewModel = koinViewModel { parametersOf(planId) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val currentOnBack by rememberUpdatedState(onBack)
+    val currentOnBakeStarted by rememberUpdatedState(onBakeStarted)
 
     var areNotificationsOff by rememberSaveable { mutableStateOf(false) }
     var isAskingAssistant by rememberSaveable { mutableStateOf(false) }
@@ -36,6 +43,9 @@ fun PlanDetailScreen(
 
     LaunchedEffect(uiState) {
         if (uiState == PlanDetailUiState.Deleted) currentOnBack()
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.startedBakeIds.collect { currentOnBakeStarted(it) }
     }
     PlanDetailContent(
         uiState = uiState,

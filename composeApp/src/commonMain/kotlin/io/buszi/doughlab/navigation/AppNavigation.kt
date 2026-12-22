@@ -39,7 +39,7 @@ internal fun AppNavigation(
     fun open(route: NavKey) {
         if (backStack.last() != route) backStack.add(route)
     }
-    // Going back from a saved plan leads home, not to a calculator that would save it again.
+    // Going back from a saved plan leads home, not to a calculator that would save it again. The same goes for a bake and its plan.
     fun replaceCurrent(route: NavKey) {
         backStack[backStack.lastIndex] = route
     }
@@ -65,8 +65,8 @@ internal fun AppNavigation(
         ),
         entryProvider = entryProvider {
             homeEntries(onOpen = ::open)
-            pizzaEntries(onBack = ::goBack, onPlanSaved = ::replaceCurrent)
-            focacciaEntries(onBack = ::goBack, onPlanSaved = ::replaceCurrent)
+            pizzaEntries(onBack = ::goBack, onReplace = ::replaceCurrent)
+            focacciaEntries(onBack = ::goBack, onReplace = ::replaceCurrent)
         },
     )
 }

@@ -8,6 +8,13 @@ import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import io.buszi.doughlab.core.model.ingredient.IngredientRole
 import io.buszi.doughlab.core.model.plan.PlanDraft
 import io.buszi.doughlab.core.model.plan.SavedPlan
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -18,13 +25,6 @@ import org.koin.core.KoinApplication
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.ksp.generated.module
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Instant
 
 /** Runs against the real Koin graph, database file and system SQLite. */
 class PlanRepositoryTest {
@@ -41,7 +41,6 @@ class PlanRepositoryTest {
     private val draft = PlanDraft(
         plannerId = "pizza_napoletana",
         title = "Friday Napoletana",
-        targetBakeAt = Instant.parse("2026-12-26T19:00:00Z"),
         configJson = """{"ballCount":4}""",
         ingredients = listOf(
             IngredientItem("flour", "ingredient_flour", null, 619.05, 100.0, IngredientRole.FLOUR),
@@ -81,10 +80,81 @@ class PlanRepositoryTest {
     fun createdPlanIsReadBackUnchanged() = runBlocking {
         val saved = plan(repository.createPlan(draft))
 
-        assertEquals(draft, PlanDraft(saved.plannerId, saved.title, saved.targetBakeAt, saved.configJson, draft.ingredients))
+        assertEquals(draft, PlanDraft(saved.plannerId, saved.title, saved.configJson, draft.ingredients))
         assertEquals(draft.ingredients, saved.ingredients.zip(draft.ingredients) { item, original -> item.copy(id = original.id) })
         assertEquals(clock.now, saved.createdAt)
         assertEquals(clock.now, saved.updatedAt)
+    }
+
+    @Test
+    fun aBakeIsACopyThatLeavesThePlanAlone() = runBlocking {
+        val planId = repository.createPlan(draft)
+        repository.setIngredientChecked(plan(planId).ingredients.first().id, true)
+        val original = plan(planId)
+
+        val bakeAt = Instant.parse("2026-12-26T19:00:00Z")
+        val bakeId = assertNotNull(repository.startBake(planId, bakeAt))
+        val bake = plan(bakeId)
+        assertEquals(bakeAt, bake.targetBakeAt)
+        assertEquals(listOf(original.plannerId, original.title, original.configJson), listOf(bake.plannerId, bake.title, bake.configJson))
+        assertEquals(draft.ingredients, bake.ingredients.zip(draft.ingredients) { item, drafted -> item.copy(id = drafted.id) })
+
+        repository.setIngredientChecked(bake.ingredients[1].id, true)
+        repository.deleteIngredient(bake.ingredients[2].id)
+        assertEquals(original, plan(planId))
+        repository.deletePlan(bakeId)
+        assertEquals(original, plan(planId))
+        assertEquals(planId, repository.observePlans().first().single().id)
+    }
+
+    @Test
+    fun aMissingPlanCannotBeBaked() = runBlocking {
+        assertNull(repository.startBake("missing", clock.now))
+    }
+
+    /** All versions have the same tables, so a new database with an old version number stands in for them. */
+    private fun reopenAsVersion(version: Int) {
+        stop()
+        SQLiteDatabase.openDatabase(context.getDatabasePath("doughlab.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { it.version = version }
+        start()
+    }
+
+    private suspend fun createWithBakeTime(bakeAt: Instant): String {
+        val id = repository.createPlan(draft)
+        repository.setIngredientChecked(plan(id).ingredients.first().id, true)
+        repository.updatePlan(plan(id).copy(targetBakeAt = bakeAt))
+        return id
+    }
+
+    @Test
+    fun updateFromVersion1ForgetsPastBakeTimesAndKeepsTheRestAsBakes() = runBlocking {
+        val now = Clock.System.now()
+        val past = createWithBakeTime(now - 1.hours)
+        val ahead = createWithBakeTime(now + 1.hours)
+        reopenAsVersion(1)
+
+        assertNull(plan(past).targetBakeAt)
+        assertEquals(3, plan(past).ingredients.size)
+        assertEquals((now + 1.hours).toEpochMilliseconds(), plan(ahead).targetBakeAt?.toEpochMilliseconds())
+        assertEquals(setOf(past, ahead, "$ahead-plan"), repository.observePlans().first().map { it.id }.toSet())
+    }
+
+    @Test
+    fun updateFromVersion2GivesEveryBakeASavedPlan() = runBlocking {
+        val id = createWithBakeTime(Clock.System.now() - 1.hours)
+        val bake = plan(id)
+        reopenAsVersion(2)
+
+        assertEquals(bake, plan(id))
+        val saved = plan("$id-plan")
+        assertNull(saved.targetBakeAt)
+        assertEquals(draft, PlanDraft(saved.plannerId, saved.title, saved.configJson, draft.ingredients))
+        assertEquals(draft.ingredients, saved.ingredients.zip(draft.ingredients) { item, drafted -> item.copy(id = drafted.id) })
+        // Found by its title, the bake comes first.
+        assertEquals(id, repository.observePlans().first().first().id)
+
+        repository.deletePlan(id)
+        assertEquals(saved, plan(saved.id))
     }
 
     @Test
@@ -144,7 +214,7 @@ class PlanRepositoryTest {
     fun listShowsNewestFirstWithProgress() = runBlocking {
         val older = repository.createPlan(draft)
         clock.now += 1.hours
-        repository.createPlan(draft.copy(title = "Empty", targetBakeAt = null, ingredients = emptyList()))
+        repository.createPlan(draft.copy(title = "Empty", ingredients = emptyList()))
         repository.setIngredientChecked(plan(older).ingredients.first().id, true)
 
         val plans = repository.observePlans().first()

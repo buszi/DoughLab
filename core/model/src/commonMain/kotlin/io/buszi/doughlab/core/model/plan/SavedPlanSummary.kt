@@ -2,7 +2,7 @@ package io.buszi.doughlab.core.model.plan
 
 import kotlin.time.Instant
 
-/** A saved plan as shown in lists, with its checklist progress. */
+/** A saved plan as shown in lists, with its checklist progress. See [SavedPlan] for the fields. */
 data class SavedPlanSummary(
     val id: String,
     val plannerId: String,

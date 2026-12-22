@@ -152,12 +152,13 @@ class MvpSmokeTest(unittest.TestCase):
         app = self.app
         app.start_fresh()
         app.tap(NAPOLETANA)
-        # The suggested bake time leaves the dough's 24 hours free. A day earlier, preparation is under way.
-        app.tap("fermentation_card")
-        app.tap("stepper_bake_day_minus")
-        app.adb("shell", "input", "keyevent", "BACK")
-        app.wait_until_gone("stepper_bake_day_minus")
         self.save_plan("Timer test")
+        self.assertFalse(app.is_shown("btn_start_live_timer"), "A saved plan has no timer until it is baked")
+        # The suggested bake time leaves the dough's 24 hours free. A day earlier, preparation is under way.
+        app.tap("btn_start_baking")
+        app.tap("stepper_bake_day_minus")
+        app.wait_for("bake_schedule_warning")
+        app.tap("btn_confirm_baking")
 
         app.tap("btn_start_live_timer")
         app.tap(ALLOW_BUTTON)
@@ -180,6 +181,39 @@ class MvpSmokeTest(unittest.TestCase):
         app.tap("btn_back")
         app.wait_for(NAPOLETANA)
         self.assertFalse(app.is_shown("home_active_fermentation_card"))
+
+    def test_saved_plan_can_be_baked_again(self):
+        app = self.app
+        app.start_fresh()
+        app.tap(TEGLIA)
+        self.save_plan("Sunday teglia")
+        app.expect_text("plan_duration", "Takes 24 h from start to baking")
+        app.tap("btn_start_baking")
+        app.expect_text("stepper_bake_hour_value", "19:00")
+        # Moving the start moves the bake time with it.
+        app.tap("stepper_start_hour_plus")
+        app.expect_text("stepper_bake_hour_value", "19:30")
+        app.tap("btn_confirm_baking")
+        app.wait_for("btn_start_live_timer")
+        self.assertFalse(app.is_shown("btn_delete_plan"), "A bake is ended, so that it isn't mistaken for the plan")
+
+        app.restart()
+        app.wait_for("active_plan_card")
+        self.assertRegex(app.text("active_plan_bake_time"), r"^Bake \w+ \d+ \w+, 19:30$")
+        app.scroll_to("saved_plan_card")
+        app.restart()
+        app.tap("active_plan_card")
+        app.wait_for("timeline")
+        app.tap("btn_end_baking")
+        app.tap("btn_confirm_end_baking")
+        # Ending the bake leads home, where the plan is still saved with all its inputs.
+        app.wait_for(TEGLIA)
+        self.assertFalse(app.is_shown("active_plan_card"))
+        app.tap("saved_plan_card")
+        app.expect_text("plan_title", "Sunday teglia")
+        app.tap("btn_start_baking")
+        app.tap("btn_confirm_baking")
+        app.wait_for("btn_start_live_timer")
 
 
 def main():

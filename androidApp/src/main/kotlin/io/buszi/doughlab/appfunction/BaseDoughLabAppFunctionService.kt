@@ -27,9 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.toJavaLocalDateTime
-import kotlinx.datetime.toKotlinLocalDateTime
 import org.koin.android.ext.android.inject
-import java.time.LocalDateTime
 
 /**
  * What the in-app assistant can do. The compiler generates `DoughLabAppFunctionService` from it, and the
@@ -79,29 +77,17 @@ abstract class BaseDoughLabAppFunctionService : AppFunctionService() {
      *
      * @param title The name of the plan, such as "Friday pizza".
      * @param dough The dough to make.
-     * @param bakeAt When to bake, in the phone's time zone. Must be in the future. If null, the first 19:00 that
-     *   leaves enough time to prepare.
-     * @return The saved plan, including its ID and when to start.
+     * @return The saved plan, including its ID. It has no dates: the user picks them in the app when they start baking.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     @AppFunctionAccessLevel(AppFunctionMetadata.ACCESS_LEVEL_SELF, isCompatEnforcementEnabled = true)
-    suspend fun createAndSavePizzaPlan(
-        title: String,
-        dough: AppFunctionDoughRequest,
-        bakeAt: LocalDateTime? = null,
-    ): AppFunctionSavedPlan = execute {
-        val plan = createPlan(title, dough.toRequest(), bakeAt?.let { timeCalculator.toInstant(it.toKotlinLocalDateTime()) })
-        AppFunctionSavedPlan(
-            planId = plan.planId,
-            title = plan.title,
-            startAt = timeCalculator.toLocal(plan.startAt).toJavaLocalDateTime(),
-            bakeAt = timeCalculator.toLocal(plan.bakeAt).toJavaLocalDateTime(),
-            dough = plan.dough.toAppFunction(),
-        )
+    suspend fun createAndSavePizzaPlan(title: String, dough: AppFunctionDoughRequest): AppFunctionSavedPlan = execute {
+        val plan = createPlan(title, dough.toRequest())
+        AppFunctionSavedPlan(planId = plan.planId, title = plan.title, dough = plan.dough.toAppFunction())
     }
 
     /**
-     * Gets a saved plan's dough amounts, its bake time and when each preparation step starts.
+     * Gets a saved plan's dough amounts and preparation steps, with their dates if the plan is being baked now.
      *
      * @param planTitleOrId The ID of the plan, its title, or part of the title.
      * @return The plan.

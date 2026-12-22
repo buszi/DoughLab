@@ -3,7 +3,12 @@ package io.buszi.doughlab.core.model.plan
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import kotlin.time.Instant
 
-/** @property configJson the planner's own inputs, serialized by the planner that created the plan. */
+/**
+ * A plan kept for later, or one bake of it. A bake is a separate copy, so nothing done to it changes the plan.
+ *
+ * @property targetBakeAt when to bake, or null if this is a saved plan and not a bake.
+ * @property configJson the planner's own inputs, serialized by the planner that created the plan.
+ */
 data class SavedPlan(
     val id: String,
     val plannerId: String,

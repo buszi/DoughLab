@@ -15,7 +15,7 @@ import kotlinx.datetime.TimeZone
 
 class PizzaConfigTest {
 
-    /** The text saved plans already hold. If this fails, they no longer load. */
+    /** The text saved plans already hold, once with a bake time. If this fails, they no longer load. */
     @Test
     fun readsStoredPlans() {
         val biga = """{"style":"NAPOLETANA","napoletana":{"ballCount":6,"prefermentMode":"BIGA"},"bakeAt":"2026-12-25T18:00:00Z"}"""
@@ -23,7 +23,6 @@ class PizzaConfigTest {
             PizzaConfig(
                 style = PizzaStyle.NAPOLETANA,
                 napoletana = NapoletanaInput(ballCount = 6, prefermentMode = PrefermentMode.BIGA),
-                bakeAt = Instant.parse("2026-12-25T18:00:00Z"),
             ),
             PizzaConfig.fromJson(biga),
         )
@@ -50,11 +49,10 @@ class PizzaConfigTest {
     }
 
     @Test
-    fun draftKeepsTheBakeTimeItWasMadeFor() {
-        val bakeAt = Instant.parse("2026-12-25T18:00:00Z")
-        val draft = PizzaConfig(PizzaStyle.TEGLIA).toDraft(" Friday ", bakeAt)
+    fun draftKeepsTheInputs() {
+        val config = PizzaConfig(PizzaStyle.TEGLIA, teglia = TegliaInput(hydrationPercent = 85.0))
+        val draft = config.toDraft(" Friday ")
         assertEquals(listOf("pizza_teglia", "Friday"), listOf(draft.plannerId, draft.title))
-        assertEquals(bakeAt, draft.targetBakeAt)
-        assertEquals(bakeAt, PizzaConfig.fromJson(draft.configJson)?.bakeAt)
+        assertEquals(config, PizzaConfig.fromJson(draft.configJson))
     }
 }

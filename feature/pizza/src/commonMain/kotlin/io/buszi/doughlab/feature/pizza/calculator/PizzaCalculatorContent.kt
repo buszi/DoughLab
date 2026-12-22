@@ -60,5 +60,5 @@ private fun NapoletanaCalculatorPreview() {
 @PreviewLightDark
 @Composable
 private fun TegliaCalculatorPreview() {
-    PreviewSurface { PizzaCalculatorContent(previewState(PizzaConfig(PizzaStyle.TEGLIA), isStartInPast = true), {}, {}, {}, {}) }
+    PreviewSurface { PizzaCalculatorContent(previewState(PizzaConfig(PizzaStyle.TEGLIA)), {}, {}, {}, {}) }
 }

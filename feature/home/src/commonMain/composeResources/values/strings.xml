@@ -16,4 +16,6 @@
     <string name="home_update_available">Android will ask you to confirm.</string>
     <string name="home_update_downloading">Downloading…</string>
     <string name="home_update_action">Update</string>
+    <string name="home_section_active_plans">Baking now</string>
+    <string name="home_plan_bake_at">Bake %1$s, %2$s</string>
 </resources>

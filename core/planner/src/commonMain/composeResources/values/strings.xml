@@ -104,4 +104,14 @@
     <string name="assistant_action_uncheck">Untick “%1$s” on this plan?</string>
     <string name="assistant_action_allow">Yes</string>
     <string name="assistant_action_refuse">No</string>
+    <string name="bake_start">Start baking</string>
+    <string name="bake_end">End baking</string>
+    <string name="bake_end_title">End this bake?</string>
+    <string name="bake_end_message">The bake, its timer and its checklist will be gone. Your saved plans stay as they are.</string>
+    <string name="bake_schedule_start">Start</string>
+    <string name="bake_schedule_hint">Takes %1$s from start to baking. Change either one and the other follows.</string>
+    <string name="plan_duration">Takes %1$s from start to baking</string>
+    <string name="schedule_bake_in_past">The bake time has already passed.</string>
+    <string name="timeline_start">Start</string>
+    <string name="timeline_after">After %1$s</string>
 </resources>

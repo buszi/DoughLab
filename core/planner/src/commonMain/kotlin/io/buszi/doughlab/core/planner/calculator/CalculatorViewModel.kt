@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import io.buszi.doughlab.core.database.repository.PlanRepository
 import io.buszi.doughlab.core.math.dough.EditableDoughConfig
 import io.buszi.doughlab.core.math.yeast.YeastEstimator
-import io.buszi.doughlab.core.model.time.TimeCalculator
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,10 +17,9 @@ import kotlinx.coroutines.launch
 abstract class CalculatorViewModel<C : EditableDoughConfig<C>>(
     private val mutableConfig: MutableStateFlow<C>,
     private val planRepository: PlanRepository,
-    private val timeCalculator: TimeCalculator,
 ) : ViewModel() {
 
-    private val mutableUiState = MutableStateFlow(createState(mutableConfig.value))
+    private val mutableUiState = MutableStateFlow(calculatorUiState(mutableConfig.value))
     val uiState: StateFlow<CalculatorUiState<C>> = mutableUiState.asStateFlow()
 
     private val savedPlans = Channel<String>(Channel.BUFFERED)
@@ -40,23 +37,19 @@ abstract class CalculatorViewModel<C : EditableDoughConfig<C>>(
                 CalculatorEvent.IncreaseYeast -> config.withYeastPercent(state.yeastPercent.stepYeast(1))
                 CalculatorEvent.DecreaseYeast -> config.withYeastPercent(state.yeastPercent.stepYeast(-1))
                 CalculatorEvent.ResetYeast -> config.withYeastPercent(null)
-                is CalculatorEvent.MoveBakeDay -> config.withBakeAt(timeCalculator.plusDays(state.bakeAt, event.days))
-                is CalculatorEvent.MoveBakeTime -> config.withBakeAt(state.bakeAt + event.minutes.minutes)
             }
         }
     }
 
     fun update(change: (C) -> C) {
         mutableConfig.value = change(mutableConfig.value)
-        mutableUiState.value = createState(mutableConfig.value)
+        mutableUiState.value = calculatorUiState(mutableConfig.value)
     }
 
     fun savePlan(title: String) {
         if (isSaving) return
         isSaving = true
-        // Fixes the suggested bake time, which would otherwise move on.
-        val state = mutableUiState.value
-        val draft = state.config.toDraft(title, state.bakeAt)
+        val draft = mutableConfig.value.toDraft(title)
         viewModelScope.launch {
             try {
                 savedPlans.send(planRepository.createPlan(draft))
@@ -65,9 +58,6 @@ abstract class CalculatorViewModel<C : EditableDoughConfig<C>>(
             }
         }
     }
-
-    private fun createState(config: C): CalculatorUiState<C> =
-        calculatorUiState(config, bakeAt = config.bakeAt ?: config.suggestedBakeAt(timeCalculator), now = timeCalculator.now())
 
     /** Long fermentations need tiny doses, where a coarse step would skip most of the choices. */
     private fun Double.stepYeast(sign: Int): Double =

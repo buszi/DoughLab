@@ -24,17 +24,14 @@ import io.buszi.doughlab.core.planner.resources.fermentation_biga
 import io.buszi.doughlab.core.planner.resources.fermentation_cold
 import io.buszi.doughlab.core.planner.resources.fermentation_room
 import io.buszi.doughlab.core.planner.resources.fermentation_with_fridge
-import io.buszi.doughlab.core.planner.resources.schedule_start_and_bake
-import io.buszi.doughlab.core.planner.resources.schedule_start_in_past
 import io.buszi.doughlab.core.ui.format.celsiusText
 import io.buszi.doughlab.core.ui.format.hoursText
-import io.buszi.doughlab.core.ui.format.rememberDateFormat
 import io.buszi.doughlab.core.ui.preview.PreviewSurface
 import io.buszi.doughlab.core.ui.theme.Spacing
 import io.buszi.doughlab.core.ui.theme.tabular
 import org.jetbrains.compose.resources.stringResource
 
-/** Summary of the schedule; opens [FermentationSheet]. */
+/** Summary of the fermentation; opens [FermentationSheet]. */
 @Composable
 internal fun FermentationCard(uiState: CalculatorUiState<DoughConfig>, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
@@ -52,7 +49,6 @@ internal fun FermentationCard(uiState: CalculatorUiState<DoughConfig>, onClick: 
                 style = MaterialTheme.typography.bodyMedium.tabular(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            ScheduleText(uiState, testTag = "fermentation_schedule")
         }
     }
 }
@@ -76,29 +72,13 @@ private fun fermentationText(config: DoughConfig): String {
     return "$biga\n$dough"
 }
 
-/** When to start and when to bake, or a warning if the start has already passed. */
-@Composable
-internal fun ScheduleText(uiState: CalculatorUiState<DoughConfig>, testTag: String, modifier: Modifier = Modifier) {
-    val dates = rememberDateFormat()
-    Text(
-        text = stringResource(
-            if (uiState.isStartInPast) Res.string.schedule_start_in_past else Res.string.schedule_start_and_bake,
-            dates.weekdayAndTime(uiState.startAt),
-            dates.weekdayAndTime(uiState.bakeAt),
-        ),
-        modifier = modifier.testTag(testTag),
-        style = MaterialTheme.typography.labelLarge.tabular(),
-        color = if (uiState.isStartInPast) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-    )
-}
-
 @PreviewLightDark
 @Composable
 private fun FermentationCardPreview() {
     PreviewSurface {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FermentationCard(previewState(PreviewDoughConfig()), onClick = {})
-            FermentationCard(previewState(PreviewDoughConfig(usesBiga = true), isStartInPast = true), onClick = {})
+            FermentationCard(previewState(PreviewDoughConfig(usesBiga = true)), onClick = {})
         }
     }
 }

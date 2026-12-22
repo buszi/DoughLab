@@ -2,7 +2,7 @@ package io.buszi.doughlab.core.planner.plan.model
 
 
 enum class PlanTimer {
-    /** Baking has already started, or there is no timeline. */
+    /** The plan isn't being baked, or its bake time has come. */
     UNAVAILABLE,
     READY,
     RUNNING,

@@ -8,13 +8,10 @@ import io.buszi.doughlab.core.math.pan.RoundPan
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import io.buszi.doughlab.core.model.plan.PlanDraft
 import io.buszi.doughlab.core.model.plan.SavedPlan
-import io.buszi.doughlab.core.model.time.TimeCalculator
 import io.buszi.doughlab.core.planner.calculator.CalculatorEvent
 import io.buszi.respawn.RespawnDefaults
 import kotlin.test.assertEquals
-import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.datetime.TimeZoneContext
 import org.junit.Test
 
 /** Runs on a device because saved state is an Android `Bundle`, which JVM tests don't have. */
@@ -24,17 +21,12 @@ class PizzaCalculatorRestoreTest {
         plannerId = "pizza_teglia",
         savedStateHandle = savedState,
         planRepository = UnusedPlanRepository,
-        timeCalculator = TimeCalculator(
-            clock = object : Clock { override fun now() = Instant.parse("2026-12-22T10:00:00Z") },
-            timeZoneProvider = { TimeZoneContext.System.get("Europe/Warsaw") },
-        ),
     )
 
     @Test
     fun restoresTheInputsAfterProcessDeath() {
         val before = viewModel(SavedStateHandle())
         before.update { config -> config.copy(teglia = config.teglia.copy(pans = listOf(RectangularPan(35.0, 25.0), RoundPan(28.0)), hydrationPercent = 85.0)) }
-        before.onEvent(CalculatorEvent.MoveBakeTime(30))
         before.onEvent(CalculatorEvent.IncreaseYeast)
 
         val saved = encodeToSavedState(before.uiState.value.config)
@@ -49,6 +41,7 @@ private object UnusedPlanRepository : PlanRepository {
     override fun observePlan(planId: String) = error("Not used")
     override suspend fun createPlan(draft: PlanDraft) = error("Not used")
     override suspend fun updatePlan(plan: SavedPlan) = error("Not used")
+    override suspend fun startBake(planId: String, bakeAt: Instant) = error("Not used")
     override suspend fun addIngredient(planId: String, ingredient: IngredientItem) = error("Not used")
     override suspend fun setIngredientChecked(ingredientId: String, checked: Boolean) = error("Not used")
     override suspend fun deleteIngredient(ingredientId: String) = error("Not used")

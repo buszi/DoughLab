@@ -30,8 +30,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.doughlab.core.planner.plan.component.AddToppingDialog
 import io.buszi.doughlab.core.planner.plan.component.DeletePlanDialog
+import io.buszi.doughlab.core.planner.plan.component.EndBakingDialog
 import io.buszi.doughlab.core.planner.plan.component.IngredientsTab
 import io.buszi.doughlab.core.planner.plan.component.PlanHeader
+import io.buszi.doughlab.core.planner.plan.component.StartBakingSheet
 import io.buszi.doughlab.core.planner.plan.component.TimelineTab
 import io.buszi.doughlab.core.planner.plan.model.PlanDetailUiState
 import io.buszi.doughlab.core.planner.plan.model.PlanTab
@@ -68,10 +70,11 @@ internal fun PlanDetailContent(
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     var isAddingTopping by rememberSaveable { mutableStateOf(false) }
     var isDeleting by rememberSaveable { mutableStateOf(false) }
+    var isEndingBake by rememberSaveable { mutableStateOf(false) }
     val plan = uiState as? PlanDetailUiState.Ready
 
     Scaffold(
-        topBar = { PlanTopBar(title = plan?.title.orEmpty(), onBack, onDelete = { isDeleting = true }.takeIf { plan != null }) },
+        topBar = { PlanTopBar(title = plan?.title.orEmpty(), onBack, onDelete = { isDeleting = true }.takeIf { plan?.isBaking == false }) },
         floatingActionButton = {
             if (plan != null && onAskAssistant != null) {
                 ExtendedFloatingActionButton(
@@ -103,6 +106,8 @@ internal fun PlanDetailContent(
                     PlanHeader(
                         plan = uiState,
                         areNotificationsOff = areNotificationsOff,
+                        onScheduleBake = { onEvent(PlanDetailEvent.ScheduleBake) },
+                        onEndBaking = { isEndingBake = true },
                         onStartTimer = onStartTimer,
                         onStopTimer = { onEvent(PlanDetailEvent.StopTimer) },
                     )
@@ -135,6 +140,16 @@ internal fun PlanDetailContent(
                 onEvent(PlanDetailEvent.AddTopping(name, grams))
             },
             onDismiss = { isAddingTopping = false },
+        )
+    }
+    plan?.newBake?.let { StartBakingSheet(it, onEvent) }
+    if (isEndingBake) {
+        EndBakingDialog(
+            onEnd = {
+                isEndingBake = false
+                onEvent(PlanDetailEvent.DeletePlan)
+            },
+            onDismiss = { isEndingBake = false },
         )
     }
     if (isDeleting && plan != null) {
@@ -179,8 +194,8 @@ private fun PlanTopBar(title: String, onBack: () -> Unit, onDelete: (() -> Unit)
 
 @PreviewLightDark
 @Composable
-private fun BigaIngredientsPreview() {
-    PreviewSurface { PlanDetailContent(previewPlan(PreviewDoughConfig(usesBiga = true)), {}, {}, {}, {}) }
+private fun SavedBigaIngredientsPreview() {
+    PreviewSurface { PlanDetailContent(previewPlan(PreviewDoughConfig(usesBiga = true), isBaking = false), {}, {}, {}, {}) }
 }
 
 @PreviewLightDark

@@ -38,9 +38,3 @@ internal fun FocacciaCalculatorContent(
 private fun FocacciaCalculatorPreview() {
     PreviewSurface { FocacciaCalculatorContent(previewState(FocacciaConfig()), {}, {}, {}, {}) }
 }
-
-@PreviewLightDark
-@Composable
-private fun FocacciaCalculatorStartInPastPreview() {
-    PreviewSurface { FocacciaCalculatorContent(previewState(FocacciaConfig(), isStartInPast = true), {}, {}, {}, {}) }
-}

@@ -16,7 +16,6 @@ internal data class PreviewDoughConfig(
     override val usesBiga: Boolean = false,
     override val fermentation: FermentationProfile = FermentationProfile(totalHours = 24.0, firstRiseHours = 2.0, finalRiseHours = 4.0),
     override val yeastPercentOverride: Double? = null,
-    override val bakeAt: Instant? = null,
 ) : EditableDoughConfig<PreviewDoughConfig> {
     override val plannerId = "preview"
     override val hydrationPercent = 65.0
@@ -44,8 +43,6 @@ internal data class PreviewDoughConfig(
     override fun withFermentation(fermentation: FermentationProfile) = copy(fermentation = fermentation)
 
     override fun withYeastPercent(percent: Double?) = copy(yeastPercentOverride = percent)
-
-    override fun withBakeAt(bakeAt: Instant) = copy(bakeAt = bakeAt)
 
     override fun toJson() = "preview"
 

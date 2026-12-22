@@ -15,7 +15,7 @@ import kotlinx.serialization.modules.subclass
 data class PizzaCalculatorRoute(val plannerId: String) : NavKey
 
 /**
- * One saved plan.
+ * One saved plan, or one bake.
  *
  * @property showTimeline opens the timeline instead of the ingredients.
  */
@@ -30,13 +30,13 @@ val pizzaRoutes = SerializersModule {
     }
 }
 
-/** @param onPlanSaved receives the route that should take the calculator's place. */
-fun EntryProviderScope<NavKey>.pizzaEntries(onBack: () -> Unit, onPlanSaved: (route: NavKey) -> Unit) {
+/** @param onReplace receives the route that should take the current one's place: a plan just saved, or a bake just started. */
+fun EntryProviderScope<NavKey>.pizzaEntries(onBack: () -> Unit, onReplace: (route: NavKey) -> Unit) {
     entry<PizzaCalculatorRoute> { route ->
         PizzaCalculatorScreen(
             plannerId = route.plannerId,
             onBack = onBack,
-            onPlanSaved = { planId -> onPlanSaved(PizzaPlanRoute(planId)) },
+            onPlanSaved = { planId -> onReplace(PizzaPlanRoute(planId)) },
         )
     }
     entry<PizzaPlanRoute> { route ->
@@ -44,6 +44,7 @@ fun EntryProviderScope<NavKey>.pizzaEntries(onBack: () -> Unit, onPlanSaved: (ro
             planId = route.planId,
             initialTab = if (route.showTimeline) PlanTab.TIMELINE else PlanTab.INGREDIENTS,
             onBack = onBack,
+            onBakeStarted = { bakeId -> onReplace(PizzaPlanRoute(bakeId, showTimeline = true)) },
         )
     }
 }

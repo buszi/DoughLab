@@ -29,8 +29,8 @@ class DescribeSavedPlanUseCaseTest {
 
     @Test
     fun describesTheRightPlanWithItsCurrentTicks() = runTest {
-        val friday = repository.createPlan(PizzaConfig(PizzaStyle.NAPOLETANA).toDraft("Friday", bakeAt))
-        val teglia = repository.createPlan(PizzaConfig(PizzaStyle.TEGLIA).toDraft("Teglia", bakeAt))
+        val friday = repository.startBake(repository.createPlan(PizzaConfig(PizzaStyle.NAPOLETANA).toDraft("Friday")), bakeAt)!!
+        val teglia = repository.createPlan(PizzaConfig(PizzaStyle.TEGLIA).toDraft("Teglia"))
         UpdateIngredientCheckedUseCase(repository, fakeRegistry)(friday, "maka", checked = true)
 
         val lines = describe(friday).lines()
@@ -44,19 +44,29 @@ class DescribeSavedPlanUseCaseTest {
 
         assertContains(describe(teglia), "Title: Teglia")
         assertContains(describe(teglia), "Dough for each pan: ")
+        assertContains(lines, "- Step step_bake: Friday 2026-12-25 18:00")
+    }
+
+    @Test
+    fun givesASavedPlanLengthsInsteadOfDates() = runTest {
+        val lines = describe(repository.createPlan(PizzaConfig(PizzaStyle.NAPOLETANA).toDraft("Friday"))).lines()
+        assertContains(lines, "This is a saved plan and not a bake, so it has no dates. The user picks them with the \"Start baking\" button.")
+        assertFalse(lines.any { it.startsWith("Bake: ") || "202" in it })
+        assertContains(lines, "- Step step_cold_ferment: 18h, 4 °C")
+        assertContains(lines, "- Step step_bake")
     }
 
     @Test
     fun splitsTheDoughWithBiga() = runTest {
         val config = PizzaConfig(PizzaStyle.NAPOLETANA, NapoletanaInput(prefermentMode = PrefermentMode.BIGA))
-        val text = describe(repository.createPlan(config.toDraft("Biga", bakeAt)))
+        val text = describe(repository.createPlan(config.toDraft("Biga")))
         assertContains(text, "Biga, mixed first: flour ")
         assertContains(text, "Added to the ripe biga: ")
     }
 
     @Test
     fun describesFocaccia() = runTest {
-        val text = describe(repository.createPlan(FocacciaConfig().toDraft("Focaccia", bakeAt)))
+        val text = describe(repository.createPlan(FocacciaConfig().toDraft("Focaccia")))
         assertContains(text, "Whole dough: 960 g, hydration 80%")
         assertContains(text, "Dough for each pan: 960 g")
     }

@@ -5,7 +5,7 @@ import kotlin.time.Instant
 
 /**
  * @property summary one localized line, such as "4 balls · 65%".
- * @property bakeAt null, like [startAt], if the plan has no bake time.
+ * @property bakeAt null, like [startAt], unless the plan is being baked.
  */
 @Serializable
 data class PlanDetails(

@@ -43,9 +43,11 @@ import io.buszi.doughlab.feature.home.resources.Res
 import io.buszi.doughlab.feature.home.resources.home_no_results
 import io.buszi.doughlab.feature.home.resources.home_saved_plans_empty
 import io.buszi.doughlab.feature.home.resources.home_search_placeholder
+import io.buszi.doughlab.feature.home.resources.home_section_active_plans
 import io.buszi.doughlab.feature.home.resources.home_section_planners
 import io.buszi.doughlab.feature.home.resources.home_section_saved_plans
 import io.buszi.doughlab.feature.home.resources.home_timer_before_start
+import kotlin.time.Instant
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -96,6 +98,10 @@ internal fun HomeContent(
                 )
             }
         }
+        if (uiState.activePlans.isNotEmpty()) {
+            sectionHeader(Res.string.home_section_active_plans)
+            planCards(uiState.activePlans, onOpen, testTag = "active_plan_card")
+        }
         if (uiState.planners.isNotEmpty()) {
             sectionHeader(Res.string.home_section_planners)
             items(uiState.planners, key = { it.id }) { planner ->
@@ -110,9 +116,9 @@ internal fun HomeContent(
         }
         if (uiState.savedPlans.isNotEmpty()) {
             sectionHeader(Res.string.home_section_saved_plans)
-            items(uiState.savedPlans, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { plan ->
-                SavedPlanCard(plan, onClick = { plan.route?.let(onOpen) }, Modifier.testTag("saved_plan_card"))
-            }
+            planCards(uiState.savedPlans, onOpen, testTag = "saved_plan_card")
+        } else if (uiState.activePlans.isNotEmpty()) {
+            return@LazyVerticalGrid
         } else if (!uiState.isFiltered) {
             sectionHeader(Res.string.home_section_saved_plans)
             message(Res.string.home_saved_plans_empty, testTag = "home_saved_plans_empty")
@@ -124,6 +130,12 @@ internal fun HomeContent(
 
 private fun LazyGridScope.fullWidthItem(key: String, content: @Composable () -> Unit) {
     item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
+}
+
+private fun LazyGridScope.planCards(plans: List<SavedPlanCardUi>, onOpen: (NavKey) -> Unit, testTag: String) {
+    items(plans, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { plan ->
+        SavedPlanCard(plan, onClick = { plan.route?.let(onOpen) }, Modifier.testTag(testTag))
+    }
 }
 
 private fun LazyGridScope.sectionHeader(title: StringResource) = fullWidthItem(title.key) {
@@ -151,6 +163,9 @@ private val previewState = HomeUiState(
         PlannerCardUi("teglia", "Teglia alla Romana", "Any pan · 80% hydr.", CoreRes.drawable.ic_check, HomeRoute),
     ),
     activeTimer = ActiveTimerUi("In the fridge", remainingMinutes = 860, temperatureCelsius = 4.0, HomeRoute),
+    activePlans = listOf(
+        SavedPlanCardUi("2", "Sunday Teglia", "2 pans · 80%", 9, 9, HomeRoute, bakeAt = Instant.parse("2026-12-27T18:00:00Z")),
+    ),
     savedPlans = listOf(SavedPlanCardUi("1", "Friday Napoletana", "4 balls · 65%", 4, 8, HomeRoute)),
 )
 
@@ -165,7 +180,7 @@ private fun HomeContentPreview() {
 private fun HomeContentNoResultsPreview() {
     PreviewSurface {
         HomeContent(
-            uiState = previewState.copy(planners = emptyList(), savedPlans = emptyList(), isFiltered = true),
+            uiState = previewState.copy(planners = emptyList(), activePlans = emptyList(), savedPlans = emptyList(), isFiltered = true),
             searchState = rememberTextFieldState("lasagne"),
             onCategorySelect = {},
             onOpen = {},

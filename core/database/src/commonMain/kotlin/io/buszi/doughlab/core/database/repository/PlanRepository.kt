@@ -4,10 +4,11 @@ import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import io.buszi.doughlab.core.model.plan.PlanDraft
 import io.buszi.doughlab.core.model.plan.SavedPlan
 import io.buszi.doughlab.core.model.plan.SavedPlanSummary
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 interface PlanRepository {
-    /** All plans, most recently updated first. */
+    /** All saved plans and bakes, most recently updated first. */
     fun observePlans(): Flow<List<SavedPlanSummary>>
 
     /** Emits null when the plan does not exist or has been deleted. */
@@ -18,6 +19,14 @@ interface PlanRepository {
 
     /** Overwrites the plan and its whole ingredient list, including checked state. */
     suspend fun updatePlan(plan: SavedPlan)
+
+    /**
+     * Copies the plan into a new bake with nothing checked yet, and leaves the plan itself unchanged. To end
+     * the bake, delete it with [deletePlan].
+     *
+     * @return the id of the bake, or null if there is no such plan.
+     */
+    suspend fun startBake(planId: String, bakeAt: Instant): String?
 
     /** Adds the ingredient to the end of the plan's list under a new id. */
     suspend fun addIngredient(planId: String, ingredient: IngredientItem)

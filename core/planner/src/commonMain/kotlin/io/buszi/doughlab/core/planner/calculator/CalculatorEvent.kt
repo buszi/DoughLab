@@ -13,6 +13,4 @@ sealed interface CalculatorEvent {
     data object IncreaseYeast : CalculatorEvent
     data object DecreaseYeast : CalculatorEvent
     data object ResetYeast : CalculatorEvent
-    data class MoveBakeDay(val days: Int) : CalculatorEvent
-    data class MoveBakeTime(val minutes: Int) : CalculatorEvent
 }

@@ -5,11 +5,11 @@ import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import io.buszi.doughlab.core.model.plan.PlanDraft
 import io.buszi.doughlab.core.model.plan.SavedPlan
 import io.buszi.doughlab.core.model.plan.SavedPlanSummary
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlin.time.Instant
 
 /** Keeps plans in memory under the ids "1", "2" and so on. */
 class FakePlanRepository : PlanRepository {
@@ -24,11 +24,19 @@ class FakePlanRepository : PlanRepository {
     override suspend fun createPlan(draft: PlanDraft): String {
         val id = "${plans.value.size + 1}"
         val time = Instant.fromEpochSeconds(0)
-        plans.value += with(draft) { SavedPlan(id, plannerId, title, targetBakeAt, configJson, ingredients.map { it.copy(id = "$id-${it.id}") }, time, time) }
+        plans.value += with(draft) { SavedPlan(id, plannerId, title, null, configJson, ingredients.map { it.copy(id = "$id-${it.id}") }, time, time) }
         return id
     }
 
     override suspend fun updatePlan(plan: SavedPlan) = error("Not used")
+
+    override suspend fun startBake(planId: String, bakeAt: Instant): String? {
+        val plan = plans.value.find { it.id == planId } ?: return null
+        val id = "${plans.value.size + 1}"
+        val ingredients = plan.ingredients.map { it.copy(id = "$id-${it.id}", isChecked = false) }
+        plans.value += plan.copy(id = id, targetBakeAt = bakeAt, ingredients = ingredients)
+        return id
+    }
 
     override suspend fun addIngredient(planId: String, ingredient: IngredientItem) =
         updateIngredients { it + ingredient.copy(id = ingredient.nameKey) }

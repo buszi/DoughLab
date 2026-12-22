@@ -106,10 +106,11 @@
    * **Update Card (Conditional):** Shown below the search bar when a newer version is out. `primaryContainer` card with the version, a status line and an `Update` button, disabled while downloading. Progress and installing are left to Android's own notification and dialogs.
 2. **Category Filter Row:** Horizontally scrollable `FilterChip` row (`All`, `Pizza`, `Bread`, `Focaccia`, `Pasta` — dynamically populated from `PlannerRegistry`).
 3. **Active Fermentation Banner (Conditional):** `MetricStripCard` shown only when a fermentation timer is running. Tapping opens the active plan's Timeline tab.
+   * **Baking Now List (Conditional):** Bakes, the next one first, on the same cards as saved plans plus their bake time. Tapping opens the Timeline tab.
 4. **Planners Grid (`Planners` section):**
    * 2-column grid of cards (`aspectRatio` \~ `1.05f` or min height `132.dp`).
    * Each card: minimalist 28.dp vector icon in `primaryContainer` circle, planner title (`Pizza Napoletana`, `Teglia alla Romana`), and 1-line spec tag (`60–75% hydr.` / `Pan area · 80% hydr.`).
-5. **Saved Plans List (`Saved Plans` section):**
+5. **Saved Plans List (`Saved Plans` section):** Plans kept as templates, without dates. They stay here while they are being baked.
    * Vertical list of compact cards showing: Plan Title (`Friday Napoletana`), batch metadata (`4 balls · 65%`), and a right-aligned progress pill (`4/8 prepped` in `secondaryContainer`).
 
 ### Screen 2: Pizza Calculator (`:feature:pizza`)
@@ -124,7 +125,7 @@
    * **Dough Profile Card:**
      * Preferment segmented chips (`Direct` | `Biga`) + conditional biga flour % slider when Biga is selected.
      * Salt compact stepper (`2.8%`).
-   * **Fermentation Summary Row:** Tappable card (`72 h in total: 66 h in the fridge (4°C) and 6 h at room temperature (24°C)`, `Start Wed 19:00 · Bake Sat 19:00`) opening a bottom sheet: total time first, then the first and final rise taken out of it, the calculated fridge time, temperatures, and target bake time.
+   * **Fermentation Summary Row:** Tappable card (`72 h in total: 66 h in the fridge (4°C) and 6 h at room temperature (24°C)`) opening a bottom sheet: total time first, then the first and final rise taken out of it, the calculated fridge time, and temperatures. Dates are picked only when baking starts.
 4. **Input Controls (Teglia mode):**
    * Replaces Ball Count/Weight with a list of pans, each with a Shape toggle (`Rect` | `Round`), its own Dimensions (`40 × 30 cm`), its dough weight and a remove button, plus an `"+ Add pan"` button and a Surface Factor slider (`0.45–0.75 g/cm²`). Adds Olive Oil % stepper (`2.5%`).
 5. **Live Results Card (Sticky bottom / expandable):**
@@ -138,8 +139,11 @@
 **Layout:** `Scaffold` with TopAppBar, tabbed content, and a floating `"Ask Assistant"` extended FAB / pill.
 
 1. **Header Block:**
-   * Delete button in the top bar, with a confirmation dialog.
-   * Plan title (`Friday Napoletana`), metadata chips (`4 × 260g`, `65%`, `Biga`), and a prominent `"Start Live Timer"` pill button (`secondary` / Olive Sage fill).
+   * Delete button in the top bar of a saved plan, with a confirmation dialog.
+   * Plan title (`Friday Napoletana`), metadata chips (`4 × 260g`, `65%`, `Biga`).
+   * **Saved plan:** the total time (`Takes 24 h from start to baking`) and a `"Start baking"` button.
+   * **While baking:** `Start Wed 19:00 · Bake Sat 19:00`, a prominent `"Start Live Timer"` pill button (`secondary` / Olive Sage fill) and an `"End baking"` text button, which asks first and then leads back to Home. It takes the place of the delete button, so that a bake isn't mistaken for the plan.
+   * **Start Baking Sheet:** day and time steppers (30 min) for both the start and the bake. Moving one moves the other by the same amount, since the dough's total time is fixed. Opens on the first 19:00 that leaves enough time. A start in the past shows a warning in `error`; a bake time in the past also disables the button.
 2. **Tab Switcher:** Segmented control switching between **Ingredients** and **Timeline**.
 3. **Ingredients Tab:**
    * Grouped by section header:
@@ -147,7 +151,7 @@
      * **Toppings** (San Marzano Tomatoes, Fior di Latte, Fresh Basil, Olive Oil — scaled per ball/pan) + `"+ Add Topping"` text button. Each topping has a remove button.
    * Uses `IngredientRow` with instant Room persistence on check/uncheck.
 4. **Timeline Tab:**
-   * Vertical list of `PrepTimelineItem`s anchored to the target bake time, highlighting the current active stage.
+   * Vertical list of `PrepTimelineItem`s with dates and the current stage highlighted while baking. Otherwise each shows how long after the start it begins (`After 2 h`).
 5. **Assistant Action:**
    * Floating bottom pill (`Ask Assistant` with sparkle icon) opening a modal bottom sheet to send prompts to `CulinaryAssistant` (e.g., *"When do I start the dough?"*). Hidden on phones that can't run it.
    * Before the assistant changes anything, a card in the chat asks the user to allow it.

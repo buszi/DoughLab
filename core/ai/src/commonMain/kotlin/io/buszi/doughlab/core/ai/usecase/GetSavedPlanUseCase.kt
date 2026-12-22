@@ -8,7 +8,7 @@ import io.buszi.doughlab.core.math.dough.DoughPlanner
 import io.buszi.doughlab.core.model.planner.PlannerRegistry
 import org.koin.core.annotation.Factory
 
-/** Tells how a saved plan's dough is made and when each step starts. */
+/** Tells how a saved plan's dough is made, how long each step takes and, while it is being baked, when it starts. */
 @Factory
 class GetSavedPlanUseCase(planRepository: PlanRepository, private val registry: PlannerRegistry) {
     private val reader = PlanChecklistReader(planRepository, registry)
@@ -22,24 +22,24 @@ class GetSavedPlanUseCase(planRepository: PlanRepository, private val registry: 
         val plan = reader.find(planTitleOrId)
         val planner = registry.planners.find { it.id == plan.plannerId } as? DoughPlanner
         val config = planner?.readConfig(plan.configJson) ?: throw NoSuchElementException("\"${plan.title}\" can't be read")
-        val timeline = plan.targetBakeAt?.let { config.timeline(it) }
+        val bakeAt = plan.targetBakeAt
+        // Without a bake time only the lengths of the steps are used, and those are always the same.
+        val timeline = config.timeline(bakeAt ?: plan.createdAt)
         return PlanDetails(
             planId = plan.id,
             title = plan.title,
             summary = planner.describePlan(plan.configJson).orEmpty(),
-            startAt = timeline?.startAt,
-            bakeAt = plan.targetBakeAt,
+            startAt = timeline.startAt.takeIf { bakeAt != null },
+            bakeAt = bakeAt,
             dough = config.toCalculation(),
-            steps = timeline?.run {
-                steps.map { step ->
-                    PlanStep(
-                        title = planner.stepTitle(step.titleKey),
-                        startAt = startOf(step),
-                        durationMinutes = step.durationMinutes,
-                        temperatureCelsius = step.temperatureCelsius,
-                    )
-                }
-            }.orEmpty(),
+            steps = timeline.steps.map { step ->
+                PlanStep(
+                    title = planner.stepTitle(step.titleKey),
+                    startAt = timeline.startOf(step).takeIf { bakeAt != null },
+                    durationMinutes = step.durationMinutes,
+                    temperatureCelsius = step.temperatureCelsius,
+                )
+            },
         )
     }
 }

@@ -4,6 +4,7 @@ import io.buszi.doughlab.core.ai.model.DoughAmounts
 import io.buszi.doughlab.core.ai.model.PlanStep
 import io.buszi.doughlab.core.math.dough.Biga
 import io.buszi.doughlab.core.model.time.TimeCalculator
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import org.koin.core.annotation.Factory
@@ -27,6 +28,7 @@ class DescribeSavedPlanUseCase(
             if (plan.summary.isNotEmpty()) appendLine("Summary: ${plan.summary}")
             plan.startAt?.let { appendLine("Start: ${format(it)}") }
             plan.bakeAt?.let { appendLine("Bake: ${format(it)}") }
+                ?: appendLine("This is a saved plan and not a bake, so it has no dates. The user picks them with the \"Start baking\" button.")
             appendLine("Whole dough: ${format(dough.totalDoughGrams)} g, hydration ${format(dough.hydrationPercent)}%")
             if (dough.doughPerPanGrams.isNotEmpty()) {
                 appendLine("Dough for each pan: ${dough.doughPerPanGrams.joinToString { "${format(it)} g" }}")
@@ -48,9 +50,16 @@ class DescribeSavedPlanUseCase(
     }
 
     private fun format(step: PlanStep): String {
-        val end = step.durationMinutes?.let { " to ${format(step.startAt + it.minutes)}" }.orEmpty()
-        val temperature = step.temperatureCelsius?.let { ", ${format(it)} °C" }.orEmpty()
-        return "${step.title}: ${format(step.startAt)}$end$temperature"
+        val startAt = step.startAt
+        val duration = step.durationMinutes
+        val time = when {
+            startAt != null -> format(startAt) + duration?.let { " to ${format(startAt + it.minutes)}" }.orEmpty()
+            duration != null -> format(duration.minutes)
+            else -> null
+        }
+        val temperature = step.temperatureCelsius?.let { "${format(it)} °C" }
+        val details = listOfNotNull(time, temperature).joinToString()
+        return if (details.isEmpty()) step.title else "${step.title}: $details"
     }
 
     private fun format(amounts: DoughAmounts) = listOf(
@@ -63,6 +72,9 @@ class DescribeSavedPlanUseCase(
 
     /** Not localized, because only the model reads it. */
     private fun format(number: Double) = number.toString().removeSuffix(".0")
+
+    /** "1h 40m" */
+    private fun format(duration: Duration) = duration.toString()
 
     private fun format(instant: Instant) = timeCalculator.toLocal(instant).toModelText()
 }

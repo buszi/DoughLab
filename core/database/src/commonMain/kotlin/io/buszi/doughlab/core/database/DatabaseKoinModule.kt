@@ -14,7 +14,7 @@ import org.koin.core.annotation.Single
 class DatabaseKoinModule {
     @Single
     fun database(factory: DatabaseBuilderFactory): AppDatabase =
-        factory.create().setQueryCoroutineContext(Dispatchers.IO).build()
+        factory.create().addMigrations(forgetPastBakeTimes, separateBakesFromPlans).setQueryCoroutineContext(Dispatchers.IO).build()
 
     @Single
     fun planDao(database: AppDatabase): PlanDao = database.planDao()

@@ -153,7 +153,8 @@ interface PlannerDescriptor {
 
 * **Search Bar:** Live filtering across all registered `PlannerDescriptor` items (matching localized title, subtitle, category, and tags) AND saved user plans in Room.
 * **Category Chips:** Dynamic filter chips derived from registered `PlannerCategory` values.
-* **Saved Plans Section:** Lists active/saved plans (e.g., *"Friday Napoletana – 4 balls"*) with quick access to the prep/shopping checklist, fermentation timeline, and active Live Update timer toggle.
+* **Saved Plans Section:** Lists saved plans (e.g., *"Friday Napoletana – 4 balls"*) with quick access to the prep/shopping checklist and fermentation timeline.
+* **Baking Now Section:** Lists plans being baked separately, with their bake time (see 5.4).
 
 ### 5.2 Pizza Module (`:feature:pizza`)
 
@@ -171,7 +172,7 @@ Registers two planners sharing `:core:pizza`:
   * Fermentation profile: total time from kneading to baking (default `24 h`), of which a first rise (incl. kneading, `2 h`) and a final rise (incl. dividing, `4 h`) at room temperature; the fridge gets the remainder. Plus room (default `24°C`) and fridge (`4°C`) temperature. Auto-estimates yeast % of a direct dough with the empirical Italian formula (see `YeastEstimator`), with manual override option
 * **Outputs:**
   * Exact gram breakdown (flour(s), water, salt, fresh yeast; split into Biga + Final Dough if Biga is enabled).
-  * Back-calculated prep timeline anchored to a target bake time (e.g., *"Eat at Saturday 19:00"*).
+  * Prep timeline. It gets dates when the user starts baking the saved plan, back-calculated from the bake time (e.g., *"Eat at Saturday 19:00"*).
 
 #### B. Teglia alla Romana Calculator (`pizza_teglia`)
 
@@ -203,9 +204,10 @@ One planner (`focaccia`) for a soft, very wet focaccia, using `:core:focaccia`:
   * Fermentation profile with 48 h in total by default, of which `2 h` for the first rise and `5 h` for the final rise in the pan. The yeast estimate is doubled as in Teglia
 * **Toppings:** per cm² of pan: 0.025 g olive oil, 0.0025 g rosemary, 0.004 g coarse salt. The last two are estimates, since recipes don't weigh them.
 
-### 5.4 Active Fermentation Timer (Live Updates)
+### 5.4 Baking and the Active Fermentation Timer (Live Updates)
 
-* Any saved plan with a timeline can start an active fermentation session.
+* A plan is saved without dates, so it can be used again. *"Start baking"* on the saved plan asks when to start or bake; the dough's total time links the two. This makes a separate bake: a copy of the plan with its own dates, checklist and toppings. Changing or ending the bake never touches the plan.
+* Several bakes can be active at once, even of the same plan. Any of them can start an active fermentation session.
 * One session runs at a time; starting another replaces it. It ends with a "Time to bake" notification, and swiping the Live Update away keeps the timer running without it.
 * Exposed in `commonMain` via a `FermentationSessionTracker` interface so Android renders it as an **Android 17 Live Update (`MetricStyle`)**, displaying up to 3 live metrics (e.g., **Stage:** *Cold Ferment*, **Remaining:** *14h 20m*, **Target:** *4°C*) with semantic colors on the status bar, lock screen, and Always-On Display.
 
@@ -221,7 +223,7 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `id: String` (UUID)
    * `plannerId: String` (e.g., `"pizza_napoletana"`)
    * `title: String`
-   * `targetBakeEpochMillis: Long?`
+   * `targetBakeEpochMillis: Long?` (null for a saved plan; set for a bake, which is a copy of one)
    * `configJson: String` (serialized planner-specific input config so any future plugin persists cleanly without schema migrations)
    * `createdAtEpochMillis: Long`
    * `updatedAtEpochMillis: Long`
@@ -321,14 +323,14 @@ The tools of the in-app assistant (8.3), built with `androidx.appfunctions`. The
 2. `calculatePizzaDough(dough: AppFunctionDoughRequest): AppFunctionDoughCalculation`
    * The request holds the style, balls or pans, hydration, preferment mode, biga flour share and fermentation hours. Only the style is required.
    * Runs `:core:pizza` without opening the UI; answers hands-free kitchen queries like *"Calculate 4 Neapolitan balls at 68% hydration"*.
-3. `createAndSavePizzaPlan(title: String, dough: AppFunctionDoughRequest, bakeAt: LocalDateTime?): AppFunctionSavedPlan`
+3. `createAndSavePizzaPlan(title: String, dough: AppFunctionDoughRequest): AppFunctionSavedPlan`
    * Calculates dough + default toppings and persists a new `SavedPlanEntity` + `PlanIngredientEntity` list in Room.
 4. `getSavedPlanChecklist(planTitleOrId: String): AppFunctionChecklist`
    * Returns ingredients and checked/unchecked status for a saved plan.
 5. `updateIngredientChecked(planId: String, ingredientName: String, checked: Boolean): AppFunctionChecklist`
    * Marks an ingredient bought/prepped.
 6. `getSavedPlan(planTitleOrId: String): AppFunctionPlan`
-   * Returns a saved plan's dough amounts, bake time and timeline.
+   * Returns a saved plan's dough amounts and timeline, with dates while the plan is being baked.
 
 ### 8.3 In-App Assistant
 

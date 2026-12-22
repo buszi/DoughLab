@@ -223,3 +223,21 @@
   * `commonTest` covers the formula against a published recipe, the timeline, the toppings and reading saved plans.
   * The end-to-end suite passes on a shrunk build, including a focaccia plan at 100% hydration that survives a restart.
   * A pizza plan saved by the previous version opens unchanged after an update.
+
+---
+
+## Phase 9: Baking Flow
+
+### Task 9.1: Start Baking From a Saved Plan
+
+* \[x\] **Task 9.1 Complete**
+* **Scope:**
+  * Calculators save plans without dates. "Start baking" on a saved plan opens a sheet to pick when to start or bake.
+  * Home lists plans being baked apart from saved ones. Only bakes have dates and the live timer.
+  * A bake is a copy of the plan with a fresh checklist. Ending or changing it leaves the plan as it was.
+* **Acceptance Criteria:**
+  * `commonTest` covers choosing the time, a start in the past, ending a bake, and plans without dates in the use cases.
+  * The end-to-end suite passes on a shrunk build, including a plan that is baked, ended and baked again.
+  * Device tests cover the update from both earlier database versions.
+  * After an update from the previous version, a plan with a running timer keeps its schedule and gets a saved plan of its own, and one whose bake time has passed is only saved.
+  * The chosen time survives process death.

@@ -5,11 +5,13 @@ import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import io.buszi.doughlab.core.model.plan.PlanDraft
 import io.buszi.doughlab.core.model.plan.SavedPlan
 import io.buszi.doughlab.core.model.plan.SavedPlanSummary
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Single
-import kotlin.time.Clock
-import kotlin.uuid.Uuid
 
 @Single(binds = [PlanRepository::class])
 internal class RoomPlanRepository(
@@ -23,13 +25,21 @@ internal class RoomPlanRepository(
     override fun observePlan(planId: String): Flow<SavedPlan?> =
         planDao.observePlan(planId).map { it?.toSavedPlan() }
 
-    override suspend fun createPlan(draft: PlanDraft): String {
+    override suspend fun createPlan(draft: PlanDraft): String = create(draft, bakeAt = null)
+
+    override suspend fun startBake(planId: String, bakeAt: Instant): String? {
+        val plan = observePlan(planId).first() ?: return null
+        val ingredients = plan.ingredients.map { it.copy(isChecked = false) }
+        return create(PlanDraft(plan.plannerId, plan.title, plan.configJson, ingredients), bakeAt)
+    }
+
+    private suspend fun create(draft: PlanDraft, bakeAt: Instant?): String {
         val now = clock.now()
         val plan = SavedPlan(
             id = newId(),
             plannerId = draft.plannerId,
             title = draft.title,
-            targetBakeAt = draft.targetBakeAt,
+            targetBakeAt = bakeAt,
             configJson = draft.configJson,
             ingredients = draft.ingredients.map { it.copy(id = newId()) },
             createdAt = now,

@@ -20,15 +20,12 @@ import kotlinx.serialization.Serializable
 /**
  * Everything the user can set in the calculator. Both styles keep their inputs, so switching back and
  * forth loses nothing.
- *
- * @property bakeAt null until the user picks a time.
  */
 @Serializable
 data class PizzaConfig(
     val style: PizzaStyle,
     val napoletana: NapoletanaInput = NapoletanaInput(),
     val teglia: TegliaInput = TegliaInput(),
-    override val bakeAt: Instant? = null,
 ) : EditableDoughConfig<PizzaConfig> {
     override val fermentation: FermentationProfile
         get() = when (style) {
@@ -82,8 +79,6 @@ data class PizzaConfig(
         PizzaStyle.NAPOLETANA -> PizzaIngredients.napoletana(napoletana)
         PizzaStyle.TEGLIA -> PizzaIngredients.teglia(teglia)
     }
-
-    override fun withBakeAt(bakeAt: Instant): PizzaConfig = copy(bakeAt = bakeAt)
 
     override fun toJson(): String = DoughConfigJson.encode(serializer(), this)
 
