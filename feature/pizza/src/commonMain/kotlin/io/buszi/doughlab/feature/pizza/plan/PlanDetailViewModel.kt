@@ -2,6 +2,7 @@ package io.buszi.doughlab.feature.pizza.plan
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.buszi.doughlab.core.ai.assistant.CulinaryAssistant
 import io.buszi.doughlab.core.database.repository.PlanRepository
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import io.buszi.doughlab.core.model.ingredient.IngredientRole
@@ -33,7 +34,10 @@ class PlanDetailViewModel(
     private val planRepository: PlanRepository,
     private val timeCalculator: TimeCalculator,
     @Provided private val sessionTracker: FermentationSessionTracker,
+    @Provided assistant: CulinaryAssistant,
 ) : ViewModel() {
+
+    val canAskAssistant: Boolean = assistant.isSupported
 
     private var isDeleting = false
 

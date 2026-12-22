@@ -147,7 +147,8 @@
 4. **Timeline Tab:**
    * Vertical list of `PrepTimelineItem`s anchored to the target bake time, highlighting the current active stage.
 5. **Assistant Action:**
-   * Floating bottom pill (`Ask Assistant` with sparkle icon) opening a modal bottom sheet to send prompts to `CulinaryAssistant` (e.g., *"I only have 420g of flour, rescale"*).
+   * Floating bottom pill (`Ask Assistant` with sparkle icon) opening a modal bottom sheet to send prompts to `CulinaryAssistant` (e.g., *"When do I start the dough?"*). Hidden on phones that can't run it.
+   * Before the assistant changes anything, a card in the chat asks the user to allow it.
 
 ---
 

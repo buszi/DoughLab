@@ -29,16 +29,22 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.doughlab.core.ai.assistant.AssistantAction
+import io.buszi.doughlab.core.ai.assistant.AssistantProblem
 import io.buszi.doughlab.core.ai.assistant.AssistantReply
 import io.buszi.doughlab.core.ui.preview.PreviewSurface
 import io.buszi.doughlab.core.ui.theme.Spacing
 import io.buszi.doughlab.feature.pizza.resources.Res
 import io.buszi.doughlab.feature.pizza.resources.ask_assistant
+import io.buszi.doughlab.feature.pizza.resources.assistant_busy
+import io.buszi.doughlab.feature.pizza.resources.assistant_downloading
+import io.buszi.doughlab.feature.pizza.resources.assistant_failed
 import io.buszi.doughlab.feature.pizza.resources.assistant_hint
+import io.buszi.doughlab.feature.pizza.resources.assistant_not_set_up
 import io.buszi.doughlab.feature.pizza.resources.assistant_send
-import io.buszi.doughlab.feature.pizza.resources.assistant_unavailable
 import io.buszi.doughlab.feature.pizza.resources.assistant_waiting
 import io.buszi.doughlab.feature.pizza.resources.ic_send
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,6 +52,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun AssistantSheetContent(
     uiState: AssistantUiState,
     onAsk: (prompt: String) -> Unit,
+    onConfirm: (isConfirmed: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var prompt by rememberSaveable { mutableStateOf("") }
@@ -73,7 +80,8 @@ internal fun AssistantSheetContent(
                 modifier = Modifier.weight(1f, fill = false).verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                uiState.messages.forEach { Message(it) }
+                uiState.messages.forEach { Message(it, uiState.pendingAction) }
+                uiState.pendingAction?.let { AssistantActionCard(it, onConfirm) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -98,7 +106,7 @@ internal fun AssistantSheetContent(
 }
 
 @Composable
-private fun Message(message: AssistantMessage) {
+private fun Message(message: AssistantMessage, pendingAction: AssistantAction?) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = message.prompt,
@@ -110,14 +118,15 @@ private fun Message(message: AssistantMessage) {
             color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
         when (val reply = message.reply) {
-            null -> Text(
+            // The question to the user takes the place of "Thinking".
+            null -> if (pendingAction == null) Text(
                 text = stringResource(Res.string.assistant_waiting),
                 modifier = Modifier.testTag("assistant_waiting"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             is AssistantReply.Text -> Text(reply.text, Modifier.testTag("assistant_reply"))
-            AssistantReply.Unavailable -> Text(
-                text = stringResource(Res.string.assistant_unavailable),
+            is AssistantReply.Problem -> Text(
+                text = stringResource(reply.problem.textRes),
                 modifier = Modifier.testTag("assistant_reply"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -125,10 +134,18 @@ private fun Message(message: AssistantMessage) {
     }
 }
 
+private val AssistantProblem.textRes: StringResource
+    get() = when (this) {
+        AssistantProblem.NOT_SET_UP -> Res.string.assistant_not_set_up
+        AssistantProblem.DOWNLOADING -> Res.string.assistant_downloading
+        AssistantProblem.BUSY -> Res.string.assistant_busy
+        AssistantProblem.FAILED -> Res.string.assistant_failed
+    }
+
 @PreviewLightDark
 @Composable
 private fun EmptyPreview() {
-    PreviewSurface { AssistantSheetContent(AssistantUiState(), {}) }
+    PreviewSurface { AssistantSheetContent(AssistantUiState(), {}, {}) }
 }
 
 @PreviewLightDark
@@ -136,8 +153,8 @@ private fun EmptyPreview() {
 private fun ConversationPreview() {
     val messages = listOf(
         AssistantMessage("I only have 420 g of flour", AssistantReply.Text("That makes 2 balls of 260 g, with 110 g of flour to spare.")),
-        AssistantMessage("And with biga?", AssistantReply.Unavailable),
-        AssistantMessage("Hello?"),
+        AssistantMessage("And with biga?", AssistantReply.Problem(AssistantProblem.BUSY)),
+        AssistantMessage("Tick the flour"),
     )
-    PreviewSurface { AssistantSheetContent(AssistantUiState(messages), {}) }
+    PreviewSurface { AssistantSheetContent(AssistantUiState(messages, AssistantAction.CheckIngredient("Flour", checked = true)), {}, {}) }
 }

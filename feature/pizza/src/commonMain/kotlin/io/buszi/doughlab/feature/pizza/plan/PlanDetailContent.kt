@@ -60,12 +60,13 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.doughlab.core.ui.resources.Res as CoreRes
 
+/** @param onAskAssistant null hides the assistant. */
 @Composable
 internal fun PlanDetailContent(
     uiState: PlanDetailUiState,
     onEvent: (PlanDetailEvent) -> Unit,
     onStartTimer: () -> Unit,
-    onAskAssistant: () -> Unit,
+    onAskAssistant: (() -> Unit)?,
     onBack: () -> Unit,
     initialTab: PlanTab = PlanTab.INGREDIENTS,
     areNotificationsOff: Boolean = false,
@@ -78,7 +79,7 @@ internal fun PlanDetailContent(
     Scaffold(
         topBar = { PlanTopBar(title = plan?.title.orEmpty(), onBack, onDelete = { isDeleting = true }.takeIf { plan != null }) },
         floatingActionButton = {
-            if (plan != null) {
+            if (plan != null && onAskAssistant != null) {
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(Res.string.ask_assistant)) },
                     icon = { Icon(painterResource(Res.drawable.ic_sparkle), contentDescription = null) },

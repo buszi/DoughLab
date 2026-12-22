@@ -1,0 +1,19 @@
+package io.buszi.doughlab.core.ai.model
+
+import kotlinx.serialization.Serializable
+import kotlin.time.Instant
+
+/**
+ * @property summary one localized line, such as "4 balls · 65%".
+ * @property bakeAt null, like [startAt], if the plan has no bake time.
+ */
+@Serializable
+data class PlanDetails(
+    val planId: String,
+    val title: String,
+    val summary: String,
+    val startAt: Instant?,
+    val bakeAt: Instant?,
+    val dough: DoughCalculation,
+    val steps: List<PlanStep>,
+)

@@ -27,6 +27,6 @@ internal fun AssistantSheet(
         sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
         containerColor = MaterialTheme.colorScheme.background,
     ) {
-        AssistantSheetContent(uiState, viewModel::ask, Modifier.exposeTestTags())
+        AssistantSheetContent(uiState, viewModel::ask, viewModel::onConfirm, Modifier.exposeTestTags())
     }
 }

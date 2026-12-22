@@ -28,7 +28,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Lets agents such as Gemini use the app. Generated from BaseDoughLabAppFunctionService. -->
+        <!-- The tools of the in-app assistant. Generated from BaseDoughLabAppFunctionService. -->
         <service
             android:name=".appfunction.DoughLabAppFunctionService"
             android:exported="true"

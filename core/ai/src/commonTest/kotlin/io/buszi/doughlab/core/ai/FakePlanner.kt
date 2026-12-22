@@ -21,9 +21,9 @@ class FakePlanner(override val id: String, title: String, tags: String) : Planne
     override val route = object : NavKey {}
 
     override fun planRoute(planId: String, showTimeline: Boolean) = route
-    override suspend fun stepTitle(titleKey: String) = error("Not used")
+    override suspend fun stepTitle(titleKey: String) = "Step $titleKey"
     override suspend fun stepShortTitle(titleKey: String) = error("Not used")
-    override suspend fun describePlan(configJson: String) = error("Not used")
+    override suspend fun describePlan(configJson: String) = "About the plan"
 
     override suspend fun ingredientName(nameKey: String) = when (nameKey) {
         PizzaIngredientKeys.FLOUR -> "Mąka"

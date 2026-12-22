@@ -109,5 +109,13 @@
     <string name="assistant_hint">Ask about this plan</string>
     <string name="assistant_send">Send</string>
     <string name="assistant_waiting">Thinking…</string>
-    <string name="assistant_unavailable">The assistant isn’t connected yet, so it can’t answer.</string>
+    <string name="assistant_not_set_up">The assistant needs Gemini Nano on this phone. Turn it on in Developer options &gt; AICore Settings &gt; Enable AICore Developer Preview.</string>
+    <string name="assistant_downloading">The phone is downloading the assistant’s model. Try again in a few minutes.</string>
+    <string name="assistant_busy">The assistant is busy or has reached its limit for now. Try again later.</string>
+    <string name="assistant_failed">The assistant couldn’t answer. Try asking in another way.</string>
+    <string name="assistant_action_save">Save a new plan called “%1$s”?</string>
+    <string name="assistant_action_check">Tick “%1$s” on this plan?</string>
+    <string name="assistant_action_uncheck">Untick “%1$s” on this plan?</string>
+    <string name="assistant_action_allow">Yes</string>
+    <string name="assistant_action_refuse">No</string>
 </resources>

@@ -41,7 +41,7 @@ internal fun PlanDetailScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
         onStartTimer = requestNotifications,
-        onAskAssistant = { isAskingAssistant = true },
+        onAskAssistant = { isAskingAssistant = true }.takeIf { viewModel.canAskAssistant },
         onBack = onBack,
         initialTab = initialTab,
         areNotificationsOff = areNotificationsOff,

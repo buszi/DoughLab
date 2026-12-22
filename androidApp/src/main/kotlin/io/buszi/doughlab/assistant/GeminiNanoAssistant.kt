@@ -1,0 +1,174 @@
+package io.buszi.doughlab.assistant
+
+import android.content.Context
+import android.content.pm.PackageManager
+import android.util.Log
+import com.google.mlkit.genai.agent.Agent
+import com.google.mlkit.genai.agent.AgentCompactionConfig
+import com.google.mlkit.genai.agent.AgentCompactionConfig.Strategy
+import com.google.mlkit.genai.agent.AgentRunner
+import com.google.mlkit.genai.agent.AppFunctionAgentTools
+import com.google.mlkit.genai.agent.textTokens
+import com.google.mlkit.genai.common.FeatureStatus
+import com.google.mlkit.genai.common.GenAiException
+import com.google.mlkit.genai.prompt.Content
+import com.google.mlkit.genai.prompt.Generation
+import com.google.mlkit.genai.prompt.GenerativeModel
+import com.google.mlkit.genai.prompt.ModelPreference
+import com.google.mlkit.genai.prompt.ModelReleaseStage
+import com.google.mlkit.genai.prompt.generationConfig
+import com.google.mlkit.genai.prompt.modelConfig
+import io.buszi.doughlab.core.ai.assistant.AssistantAction
+import io.buszi.doughlab.core.ai.assistant.AssistantProblem
+import io.buszi.doughlab.core.ai.assistant.AssistantReply
+import io.buszi.doughlab.core.ai.assistant.CulinaryAssistant
+import io.buszi.doughlab.core.model.time.TimeCalculator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.fold
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
+
+/** Runs on the phone with Gemini Nano 4, which gets every number from the app's own functions. */
+class GeminiNanoAssistant(
+    private val context: Context,
+    private val timeCalculator: TimeCalculator,
+) : CulinaryAssistant {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val conversations = ConcurrentHashMap<String, Conversation>()
+    private var downloadJob: Job? = null
+
+    /** Pixel 10 phones have Nano 4 only as a preview for now. Newer ones have it as the stable model. */
+    private val previewModel by lazy {
+        Generation.getClient(
+            generationConfig {
+                modelConfig = modelConfig {
+                    releaseStage = ModelReleaseStage.PREVIEW
+                    preference = ModelPreference.FAST
+                }
+            },
+        )
+    }
+    private val stableModel by lazy { Generation.getClient() }
+
+    override val isSupported: Boolean by lazy {
+        try {
+            context.packageManager.getPackageInfo("com.google.android.aicore", 0)
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+    }
+
+    override suspend fun ask(
+        prompt: String,
+        planId: String,
+        confirm: suspend (AssistantAction) -> Boolean,
+    ): AssistantReply = withContext(Dispatchers.Default) {
+        try {
+            val model = findModel() ?: return@withContext AssistantReply.Problem(AssistantProblem.NOT_SET_UP)
+            if (model.checkStatus() != FeatureStatus.AVAILABLE) {
+                download(model)
+                return@withContext AssistantReply.Problem(AssistantProblem.DOWNLOADING)
+            }
+            val conversation = conversations[planId] ?: startConversation(model, planId).also { conversations[planId] = it }
+            conversation.confirm = confirm
+            val answer = conversation.runner.getOrCreateSession(planId)
+                .runAsync(Content.builder().text(prompt).build())
+                .textTokens()
+                .fold("") { text, token -> text + token }
+                .trim()
+            if (answer.isEmpty()) error("The model gave an empty answer")
+            AssistantReply.Text(answer)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The library is an alpha, so any failure has to end up in the chat instead of closing the app.
+            Log.w(TAG, "Couldn't answer", e)
+            val problem = (e as? GenAiException)?.toProblem() ?: AssistantProblem.FAILED
+            // The conversation may be too long or broken.
+            if (problem == AssistantProblem.FAILED) endConversation(planId)
+            AssistantReply.Problem(problem)
+        }
+    }
+
+    override fun endConversation(planId: String) {
+        conversations.remove(planId)?.runner?.close()
+    }
+
+    /** Agents need Gemini Nano 4. */
+    private suspend fun findModel(): GenerativeModel? = when {
+        previewModel.checkStatus() != FeatureStatus.UNAVAILABLE -> previewModel
+        stableModel.checkStatus() != FeatureStatus.UNAVAILABLE && stableModel.getBaseModelName().startsWith("nano-v4") -> stableModel
+        else -> null
+    }
+
+    private fun download(model: GenerativeModel) {
+        if (downloadJob?.isActive == true) return
+        downloadJob = scope.launch {
+            model.download().catch { Log.w(TAG, "Couldn't download the model", it) }.collect()
+        }
+    }
+
+    private suspend fun startConversation(model: GenerativeModel, planId: String): Conversation {
+        val conversation = Conversation()
+        val tools = AppFunctionAgentTools.discover(context).map { tool -> PlanTool(tool, planId) { conversation.confirm(it) } }
+        // Android needs a moment to find the functions after an installation.
+        check(tools.isNotEmpty()) { "Android hasn't found the app's functions yet" }
+        val agent = Agent.builder()
+            .setName("DoughLab")
+            .setInstructions(instructions())
+            .addTools(tools)
+            // Plans take a lot of the model's small memory, so older questions are forgotten.
+            .setCompactionConfig(
+                AgentCompactionConfig.withTurnInterval(compactionInterval = 4, overlapSize = 2, strategy = Strategy.SLIDING_WINDOW),
+            )
+            .build()
+        conversation.runner = AgentRunner(context, agent, model)
+        return conversation
+    }
+
+    private fun instructions() = """
+        You help with homemade pizza in the DoughLab app. The user is looking at one saved plan.
+        To read that plan, call getSavedPlan with planTitleOrId "${PlanTool.OPEN_PLAN}". For its shopping list, call getSavedPlanChecklist with planTitleOrId "${PlanTool.OPEN_PLAN}".
+        To tick an ingredient, call updateIngredientChecked with planId "${PlanTool.OPEN_PLAN}".
+        For any other dough, call calculatePizzaDough. Save a new plan only when the user asks for it.
+        Never calculate or guess amounts and times yourself. Repeat the numbers from the functions exactly.
+        Yeast is always fresh yeast. A saved plan's dough can't be changed.
+        It is now ${timeCalculator.toLocal(timeCalculator.now())}.
+        Answer briefly, in the language of the user's question, without Markdown.
+    """.trimIndent()
+
+    private fun GenAiException.toProblem(): AssistantProblem = when (errorCode) {
+        GenAiException.ErrorCode.BUSY,
+        GenAiException.ErrorCode.PER_APP_BATTERY_USE_QUOTA_EXCEEDED,
+        -> AssistantProblem.BUSY
+
+        GenAiException.ErrorCode.NOT_AVAILABLE,
+        GenAiException.ErrorCode.NOT_SUPPORTED,
+        GenAiException.ErrorCode.FEATURE_NOT_FOUND,
+        GenAiException.ErrorCode.AICORE_INCOMPATIBLE,
+        GenAiException.ErrorCode.NEEDS_SYSTEM_UPDATE,
+        -> AssistantProblem.NOT_SET_UP
+
+        else -> AssistantProblem.FAILED
+    }
+
+    private class Conversation {
+        lateinit var runner: AgentRunner
+
+        @Volatile
+        var confirm: suspend (AssistantAction) -> Boolean = { false }
+    }
+
+    private companion object {
+        const val TAG = "GeminiNanoAssistant"
+    }
+}

@@ -191,3 +191,19 @@
   * On an emulator, a signed build finds a newer version, downloads it, opens the system's installer and is updated without losing data.
   * An APK signed with another key is refused, and the update can be tried again.
   * The workflow publishes a release, and an installed release updates itself to the next one.
+
+---
+
+## Phase 7: On-Device Assistant
+
+### Task 7.1: Assistant With Gemini Nano
+
+* \[ \] **Task 7.1 Complete**
+* **Scope:**
+  * `GeminiNanoAssistant` in `:androidApp` answers questions about the open plan with the ML Kit GenAI Agent API, using the AppFunctions as its tools.
+  * New `getSavedPlan` function with the dough, bake time and timeline. All functions are closed to other apps.
+  * The chat asks before saving a plan or ticking an ingredient, and explains why the assistant can't answer.
+* **Acceptance Criteria:**
+  * `commonTest` covers the new use case and the confirmation in the chat.
+  * On an emulator, a release build calls every function used by the assistant, changes nothing when refused, and hides the button without AICore.
+  * On a Pixel 10 Pro XL with the AICore Developer Preview, about 10 questions, half of them in Polish, use the right functions and repeat their numbers exactly.

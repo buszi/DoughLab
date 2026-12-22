@@ -25,7 +25,7 @@ Although the initial target is **Android only (`minSdk = 37`, Android 17)**, the
 | Localization | Compose Multiplatform Resources (`compose.components.resources`) | Default: English (`values/strings.xml`). Secondary: Polish (`values-pl/strings.xml`). Zero hardcoded UI strings. |
 | Live Timers | Android 17 Live Updates (`Notification.MetricStyle`) | Surface active fermentation/bake stages (up to 3 metrics + semantic colors) on status bar, lock screen, and Always-On Display. |
 | AI (OS-level) | Jetpack AppFunctions (`androidx.appfunctions`) | Expose local app capabilities as on-device tools for Gemini on Android 17. |
-| AI (In-app) | Abstracted `CulinaryAssistant` interface | `commonMain` contract for voice/text recipe adjustments mapped to the same use cases as AppFunctions. |
+| AI (In-app) | Abstracted `CulinaryAssistant` interface | `commonMain` contract, implemented on the phone with Gemini Nano (ML Kit GenAI Agent API) and the AppFunctions as its tools. |
 | Build & Codegen | Gradle Kotlin DSL + Version Catalog (`libs.versions.toml`) + KSP | KSP configured for Koin Annotations (`koin-ksp-compiler` in `kspAndroid`, which also processes `commonMain`; adding `kspCommonMainMetadata` would generate definitions twice), Room 3 KMP (`kspAndroid`), and AppFunctions (`androidx.appfunctions:appfunctions-compiler`). |
 
 ---
@@ -282,14 +282,14 @@ actual class DatabaseBuilderFactory(private val context: Context) {
 Create pure KMP use cases in `:core:ai` (`commonMain`) that accept primitive/serializable parameters and return structured domain DTOs. This exact layer will be invoked by:
 
 1. **Android AppFunctions** now (`:androidApp`).
-2. **In-app Gemini Assistant** (optional).
+2. **In-app assistant**, through those AppFunctions.
 3. **Ktor MCP Server** in the future.
 
 Invalid input throws `IllegalArgumentException` with a message that says what to fix; a missing plan or ingredient throws `NoSuchElementException`. Plans and ingredients are found by part of their name, ignoring case and Polish diacritics, and a name that fits several different ones is refused.
 
 ### 8.2 Android AppFunctions (`:androidApp`, API 37)
 
-Expose app capabilities directly to **Gemini on Android** using `androidx.appfunctions`:
+The tools of the in-app assistant (8.3), built with `androidx.appfunctions`. They are closed to other apps (`ACCESS_LEVEL_SELF`), because Gemini on Android can use them only from apps in Google's preview program:
 
 * Dependencies: `androidx.appfunctions:appfunctions` (includes the former `appfunctions-service`), `ksp(androidx.appfunctions:appfunctions-compiler)`.
 * No `@RequiresApi` guards needed (`minSdk = 37`).
@@ -298,7 +298,7 @@ Expose app capabilities directly to **Gemini on Android** using `androidx.appfun
 * **Threading & Error Rules:**
   * All AppFunction methods MUST be `suspend` and switch to `Dispatchers.Default` / `Dispatchers.IO` immediately (Binder dispatches on Main).
   * Never leak raw exceptions across Binder; map validation/lookup failures to `AppFunctionInvalidArgumentException` or `AppFunctionElementNotFoundException`.
-* **Testing & Availability Note:** Verify functions locally via `adb` and Google's AppFunctions test agent app (system-level Gemini invocation may require Google Early Access Program enrollment, making the in-app Gemini hook and future Ktor MCP layer valuable complements).
+* **Testing:** `adb` can list the functions, but Android refuses to run them from outside the app. Test them through the use cases in `:core:ai` and the in-app assistant.
 
 #### MVP AppFunctions Surface
 
@@ -312,13 +312,18 @@ Expose app capabilities directly to **Gemini on Android** using `androidx.appfun
 4. `getSavedPlanChecklist(planTitleOrId: String): AppFunctionChecklist`
    * Returns ingredients and checked/unchecked status for a saved plan.
 5. `updateIngredientChecked(planId: String, ingredientName: String, checked: Boolean): AppFunctionChecklist`
-   * Marks an ingredient bought/prepped via Gemini voice command.
+   * Marks an ingredient bought/prepped.
+6. `getSavedPlan(planTitleOrId: String): AppFunctionPlan`
+   * Returns a saved plan's dough amounts, bake time and timeline.
 
-### 8.3 In-App Gemini Integration Hook
+### 8.3 In-App Assistant
 
-* Define `interface CulinaryAssistant` in `:core:ai` (`commonMain`) with `suspend fun ask(prompt: String, activePlanId: String?): AssistantReply`.
-* Until an adapter is bound, `UnavailableAssistant` answers that the assistant isn't connected.
-* Implement an optional `AndroidGeminiAssistant` adapter in `:androidApp` using Gemini Function Calling bound to the same `:core:ai` use cases (supporting hands-free recalculation like *"I only have 420g of flour, rescale everything"*). Keep API keys strictly out of version control (`local.properties` / BuildConfig or user-configurable settings).
+* `interface CulinaryAssistant` in `:core:ai` (`commonMain`) answers questions about the open plan. Problems are replies (`AssistantProblem`), never exceptions, and every change goes through a `confirm` callback, which the chat shows as a card.
+* `GeminiNanoAssistant` in `:androidApp` implements it on the phone with Gemini Nano 4 and the ML Kit GenAI Agent API (`com.google.mlkit:genai-agent`, an alpha). Its tools are the app's own AppFunctions, so every number comes from `:core:ai`.
+* `PlanTool` wraps each function: it fills in the open plan's ID, asks the user before saving a plan or ticking an ingredient, and gives errors back to the model.
+* There is one conversation per plan. It is forgotten when the user leaves the plan, and only the latest questions are kept.
+* On phones without AICore the assistant button is hidden. Pixel 10 phones need Developer options > AICore Settings > Enable AICore Developer Preview.
+* The model works only while the app is open, and Android limits its use per app.
 
 ### 8.4 Android 17 (API 37) Platform Notes
 

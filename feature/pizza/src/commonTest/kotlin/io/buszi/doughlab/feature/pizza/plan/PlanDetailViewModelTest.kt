@@ -10,6 +10,7 @@ import io.buszi.doughlab.core.ui.component.PrepTimelineStatus
 import io.buszi.doughlab.feature.pizza.FakePlanRepository
 import io.buszi.doughlab.feature.pizza.FakeSessionTracker
 import io.buszi.doughlab.feature.pizza.plan.component.parseGrams
+import io.buszi.doughlab.feature.pizza.assistant.FakeAssistant
 import io.buszi.doughlab.feature.pizza.plan.model.PlanDetailUiState
 import io.buszi.doughlab.feature.pizza.plan.model.PlanTimer
 import kotlinx.coroutines.Dispatchers
@@ -44,7 +45,7 @@ class PlanDetailViewModelTest {
         clock = object : Clock { override fun now() = now },
         timeZoneProvider = { TimeZone.UTC },
     )
-    private val viewModel by lazy { PlanDetailViewModel("1", repository, timeCalculator, sessionTracker) }
+    private val viewModel by lazy { PlanDetailViewModel("1", repository, timeCalculator, sessionTracker, FakeAssistant()) }
 
     private val ready get() = assertIs<PlanDetailUiState.Ready>(viewModel.uiState.value)
 

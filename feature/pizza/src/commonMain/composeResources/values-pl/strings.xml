@@ -109,5 +109,13 @@
     <string name="assistant_hint">Zapytaj o ten plan</string>
     <string name="assistant_send">Wyślij</string>
     <string name="assistant_waiting">Myślę…</string>
-    <string name="assistant_unavailable">Asystent nie jest jeszcze podłączony, więc nie może odpowiedzieć.</string>
+    <string name="assistant_not_set_up">Asystent potrzebuje Gemini Nano na tym telefonie. Włącz je w Opcjach programisty &gt; AICore Settings &gt; Enable AICore Developer Preview.</string>
+    <string name="assistant_downloading">Telefon pobiera model asystenta. Spróbuj ponownie za kilka minut.</string>
+    <string name="assistant_busy">Asystent jest zajęty albo osiągnął chwilowy limit. Spróbuj później.</string>
+    <string name="assistant_failed">Asystent nie zdołał odpowiedzieć. Spróbuj zapytać inaczej.</string>
+    <string name="assistant_action_save">Zapisać nowy plan „%1$s”?</string>
+    <string name="assistant_action_check">Odhaczyć „%1$s” w tym planie?</string>
+    <string name="assistant_action_uncheck">Cofnąć odhaczenie „%1$s” w tym planie?</string>
+    <string name="assistant_action_allow">Tak</string>
+    <string name="assistant_action_refuse">Nie</string>
 </resources>
