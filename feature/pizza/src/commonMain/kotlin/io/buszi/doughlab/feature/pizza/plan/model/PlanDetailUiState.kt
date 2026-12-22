@@ -1,7 +1,7 @@
 package io.buszi.doughlab.feature.pizza.plan.model
 
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
 
 sealed interface PlanDetailUiState {
     data object Loading : PlanDetailUiState

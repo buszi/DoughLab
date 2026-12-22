@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
+import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import io.buszi.doughlab.core.pizza.dough.Biga
 import io.buszi.doughlab.core.pizza.dough.PrefermentMode
 import io.buszi.doughlab.core.pizza.napoletana.NapoletanaInput
@@ -23,8 +25,6 @@ import io.buszi.doughlab.core.ui.preview.PreviewSurface
 import io.buszi.doughlab.core.ui.theme.Spacing
 import io.buszi.doughlab.core.ui.theme.tabular
 import io.buszi.doughlab.feature.pizza.calculator.model.PizzaCalculatorUiState
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaStyle
 import io.buszi.doughlab.feature.pizza.calculator.previewState
 import io.buszi.doughlab.feature.pizza.resources.Res
 import io.buszi.doughlab.feature.pizza.resources.fermentation

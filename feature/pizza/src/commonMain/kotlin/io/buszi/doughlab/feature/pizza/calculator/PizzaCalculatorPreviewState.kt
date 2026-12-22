@@ -1,7 +1,7 @@
 package io.buszi.doughlab.feature.pizza.calculator
 
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
 import io.buszi.doughlab.feature.pizza.calculator.model.PizzaCalculatorUiState
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
 import kotlin.time.Instant
 
 /** Sample state for previews. */

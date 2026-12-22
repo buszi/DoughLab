@@ -4,15 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.buszi.doughlab.core.database.repository.PlanRepository
-import io.buszi.doughlab.core.model.plan.PlanDraft
 import io.buszi.doughlab.core.model.time.TimeCalculator
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
+import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import io.buszi.doughlab.core.pizza.dough.Biga
 import io.buszi.doughlab.core.pizza.dough.PrefermentMode
 import io.buszi.doughlab.core.pizza.napoletana.NapoletanaInput
 import io.buszi.doughlab.feature.pizza.calculator.model.PizzaCalculatorUiState
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaStyle
-import io.buszi.doughlab.feature.pizza.planner.TegliaPlannerDescriptor
 import io.buszi.respawn.respawnMutableStateFlow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalTime
 import org.koin.android.annotation.KoinViewModel
 import org.koin.core.annotation.InjectedParam
 import kotlin.time.Duration.Companion.minutes
@@ -70,8 +67,7 @@ class PizzaCalculatorViewModel(
         isSaving = true
         // Fixes the suggested bake time, which would otherwise move on.
         val state = mutableUiState.value
-        val config = state.config.copy(bakeAt = state.bakeAt)
-        val draft = PlanDraft(config.plannerId, title.trim(), state.bakeAt, config.toJson(), config.ingredients())
+        val draft = state.config.toDraft(title, state.bakeAt)
         viewModelScope.launch {
             try {
                 savedPlans.send(planRepository.createPlan(draft))
@@ -83,8 +79,7 @@ class PizzaCalculatorViewModel(
 
     private fun createState(config: PizzaConfig): PizzaCalculatorUiState {
         val now = timeCalculator.now()
-        val preparation = now - config.timeline(bakeAt = now).startAt
-        val bakeAt = config.bakeAt ?: timeCalculator.nextAt(DINNER_TIME, notBefore = now + preparation)
+        val bakeAt = config.bakeAt ?: config.suggestedBakeAt(timeCalculator)
         val startAt = config.timeline(bakeAt).startAt
         val breakdown = config.calculate()
         return PizzaCalculatorUiState(
@@ -113,10 +108,9 @@ class PizzaCalculatorViewModel(
     private fun yeastStep(percent: Double): Double = if (percent < 0.2) 0.01 else 0.05
 
     private fun startingStyle(plannerId: String): PizzaStyle =
-        if (plannerId == TegliaPlannerDescriptor.ID) PizzaStyle.TEGLIA else PizzaStyle.NAPOLETANA
+        PizzaStyle.entries.find { it.plannerId == plannerId } ?: PizzaStyle.NAPOLETANA
 
     private companion object {
-        val DINNER_TIME = LocalTime(19, 0)
         val YEAST_PERCENT = NapoletanaInput.YEAST_PERCENT
     }
 }

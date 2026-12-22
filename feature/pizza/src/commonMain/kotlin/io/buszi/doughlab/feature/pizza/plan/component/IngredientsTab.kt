@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import io.buszi.doughlab.core.math.pan.RectangularPan
 import io.buszi.doughlab.core.math.pan.RoundPan
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
+import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import io.buszi.doughlab.core.pizza.teglia.TegliaInput
 import io.buszi.doughlab.core.ui.component.IngredientRow
 import io.buszi.doughlab.core.ui.format.gramsText
@@ -29,8 +31,6 @@ import io.buszi.doughlab.core.ui.preview.PreviewSurface
 import io.buszi.doughlab.core.ui.resources.ic_close
 import io.buszi.doughlab.core.ui.theme.Spacing
 import io.buszi.doughlab.core.ui.theme.tabular
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaStyle
 import io.buszi.doughlab.feature.pizza.isPizzaTextKey
 import io.buszi.doughlab.feature.pizza.pizzaText
 import io.buszi.doughlab.feature.pizza.plan.model.PlanDetailUiState

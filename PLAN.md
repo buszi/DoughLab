@@ -146,7 +146,7 @@
 
 ### Task 5.2: Shared AI Use-Case Facade (`:core:ai`)
 
-* \[ \] **Task 5.2 Complete**
+* \[x\] **Task 5.2 Complete**
 * **Scope:**
   * Implement pure KMP use cases in `:core:ai`: `ListPlannersUseCase`, `CalculatePizzaDoughUseCase`, `CreateAndSavePizzaPlanUseCase`, `GetSavedPlanChecklistUseCase`, `UpdateIngredientCheckedUseCase`.
   * Define `interface CulinaryAssistant` (`suspend fun ask(prompt: String, activePlanId: String?): AssistantReply`) and wire the `"Ask Assistant"` bottom sheet UI on `PlanDetailScreen`.

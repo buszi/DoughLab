@@ -1,7 +1,9 @@
-package io.buszi.doughlab.feature.pizza.calculator.model
+package io.buszi.doughlab.core.pizza.config
 
 import io.buszi.doughlab.core.math.timeline.PrepTimeline
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
+import io.buszi.doughlab.core.model.plan.PlanDraft
+import io.buszi.doughlab.core.model.time.TimeCalculator
 import io.buszi.doughlab.core.pizza.dough.DoughBreakdown
 import io.buszi.doughlab.core.pizza.dough.PrefermentMode
 import io.buszi.doughlab.core.pizza.ingredient.PizzaIngredients
@@ -11,8 +13,7 @@ import io.buszi.doughlab.core.pizza.teglia.TegliaCalculator
 import io.buszi.doughlab.core.pizza.teglia.TegliaInput
 import io.buszi.doughlab.core.pizza.timeline.PizzaTimeline
 import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
-import io.buszi.doughlab.feature.pizza.planner.NapoletanaPlannerDescriptor
-import io.buszi.doughlab.feature.pizza.planner.TegliaPlannerDescriptor
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.time.Instant
@@ -50,11 +51,7 @@ data class PizzaConfig(
             PizzaStyle.TEGLIA -> teglia.hydrationPercent
         }
 
-    val plannerId: String
-        get() = when (style) {
-            PizzaStyle.NAPOLETANA -> NapoletanaPlannerDescriptor.ID
-            PizzaStyle.TEGLIA -> TegliaPlannerDescriptor.ID
-        }
+    val plannerId: String get() = style.plannerId
 
     fun withFermentation(fermentation: FermentationProfile): PizzaConfig = when (style) {
         PizzaStyle.NAPOLETANA -> copy(napoletana = napoletana.copy(fermentation = fermentation))
@@ -81,9 +78,26 @@ data class PizzaConfig(
         PizzaStyle.TEGLIA -> PizzaIngredients.teglia(teglia)
     }
 
+    /** The first dinner time that leaves enough time to prepare. */
+    fun suggestedBakeAt(timeCalculator: TimeCalculator): Instant {
+        val now = timeCalculator.now()
+        val preparation = now - timeline(bakeAt = now).startAt
+        return timeCalculator.nextAt(DINNER_TIME, notBefore = now + preparation)
+    }
+
+    fun toDraft(title: String, bakeAt: Instant) = PlanDraft(
+        plannerId = plannerId,
+        title = title.trim(),
+        targetBakeAt = bakeAt,
+        configJson = copy(bakeAt = bakeAt).toJson(),
+        ingredients = ingredients(),
+    )
+
     fun toJson(): String = json.encodeToString(serializer(), this)
 
     companion object {
+        private val DINNER_TIME = LocalTime(19, 0)
+
         /** Defaults are written out, so that changing them later doesn't change saved plans. */
         private val json = Json {
             encodeDefaults = true

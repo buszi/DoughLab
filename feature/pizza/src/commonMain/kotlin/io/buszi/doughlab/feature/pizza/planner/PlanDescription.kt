@@ -1,8 +1,8 @@
 package io.buszi.doughlab.feature.pizza.planner
 
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
+import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import io.buszi.doughlab.core.ui.format.loadPercentText
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaStyle
 import io.buszi.doughlab.feature.pizza.resources.Res
 import io.buszi.doughlab.feature.pizza.resources.ball_count_short
 import io.buszi.doughlab.feature.pizza.resources.pan_count

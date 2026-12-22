@@ -11,6 +11,7 @@ import io.buszi.doughlab.core.model.planner.PlannerDescriptor
 import io.buszi.doughlab.core.model.planner.PlannerRegistry
 import io.buszi.doughlab.core.model.session.FermentationSession
 import io.buszi.doughlab.core.model.session.SessionStep
+import io.buszi.doughlab.core.model.text.TextResolver
 import io.buszi.doughlab.core.model.time.TimeCalculator
 import io.buszi.doughlab.core.ui.resources.Res
 import io.buszi.doughlab.core.ui.resources.ic_check
@@ -184,6 +185,7 @@ class HomeViewModelTest {
         override fun planRoute(planId: String, showTimeline: Boolean) = FakePlanRoute(planId, showTimeline)
         override suspend fun stepTitle(titleKey: String) = "step-$titleKey"
         override suspend fun stepShortTitle(titleKey: String) = error("Not used")
+        override suspend fun ingredientName(nameKey: String) = error("Not used")
         override suspend fun describePlan(configJson: String) = configJson.ifEmpty { null }
 
         private fun string(key: String) = StringResource(key, key, emptySet())

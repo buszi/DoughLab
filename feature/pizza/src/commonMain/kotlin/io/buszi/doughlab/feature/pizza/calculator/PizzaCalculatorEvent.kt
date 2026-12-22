@@ -1,10 +1,10 @@
 package io.buszi.doughlab.feature.pizza.calculator
 
+import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import io.buszi.doughlab.core.pizza.dough.PrefermentMode
 import io.buszi.doughlab.core.pizza.napoletana.NapoletanaInput
 import io.buszi.doughlab.core.pizza.teglia.TegliaInput
 import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaStyle
 
 /**
  * Updates carry a function of the current value rather than a new one, so that taps faster than

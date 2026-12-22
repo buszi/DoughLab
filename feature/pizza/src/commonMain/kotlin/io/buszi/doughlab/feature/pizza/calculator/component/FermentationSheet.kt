@@ -20,6 +20,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
+import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
 import io.buszi.doughlab.core.ui.component.PresetChips
 import io.buszi.doughlab.core.ui.component.TactileStepperCard
@@ -33,8 +35,6 @@ import io.buszi.doughlab.core.ui.theme.tabular
 import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorEvent
 import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorEvent.UpdateFermentation
 import io.buszi.doughlab.feature.pizza.calculator.model.PizzaCalculatorUiState
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaStyle
 import io.buszi.doughlab.feature.pizza.calculator.previewState
 import io.buszi.doughlab.feature.pizza.calculator.step
 import io.buszi.doughlab.feature.pizza.calculator.stepFinalRise

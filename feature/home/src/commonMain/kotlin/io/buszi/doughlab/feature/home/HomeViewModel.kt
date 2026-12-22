@@ -9,6 +9,8 @@ import io.buszi.doughlab.core.model.planner.PlannerDescriptor
 import io.buszi.doughlab.core.model.planner.PlannerRegistry
 import io.buszi.doughlab.core.model.session.FermentationSession
 import io.buszi.doughlab.core.model.session.FermentationSessionTracker
+import io.buszi.doughlab.core.model.text.SearchQuery
+import io.buszi.doughlab.core.model.text.TextResolver
 import io.buszi.doughlab.core.model.time.TimeCalculator
 import io.buszi.doughlab.feature.home.model.ActiveTimerUi
 import io.buszi.doughlab.feature.home.model.HomeUiState

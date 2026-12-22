@@ -30,6 +30,8 @@ Read the relevant section before starting a task; don't work from memory of them
 - The current time, time zone and calendar maths come from the injected `core.model.time.TimeCalculator`, never from `Clock.System` or `TimeZoneContext` in a ViewModel. Tests give it a fixed clock and zone.
 - Saved plans store localization keys (`PizzaIngredientKeys`, `PizzaStepKeys`) and `PizzaConfig` as JSON. Never rename the keys, and give new config fields a default, or old plans stop loading. A new key also needs an entry in `PizzaTexts.kt`.
 - The live timer is `FermentationSessionTracker` in `:core:model`, implemented in `androidApp/.../session` and bound in `sessionModule`. Koin's config check can't see it, so inject it with `@Provided`. The stage is always calculated from the clock (`FermentationSession.stageAt`), and an exact alarm wakes the app at each change.
+- AI integrations call the use cases in `:core:ai`, which return their own `@Serializable` models because `:androidApp` can't see `:core:pizza`. They throw `IllegalArgumentException` for bad input and `NoSuchElementException` for missing plans or ingredients.
+- `PizzaConfig` in `:core:pizza` is the saved plan format. Create plans with `PizzaConfig.toDraft`, so the app and AI save the same thing.
 - A Live Update shows about 6 characters per metric: use `stepShortTitle` there. Check it with `adb shell dumpsys notification --noredact` (`PROMOTED_ONGOING`, `MetricStyle`).
 - Numbers, units and dates are formatted with `core.ui.format`, never by hand.
 - Koin silently ignores annotations on `actual` classes, and the config check doesn't notice. Provide them through an annotated function in `androidMain` instead.

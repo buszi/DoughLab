@@ -105,4 +105,9 @@
     <string name="step_divide_into_pans_short">Divide</string>
     <string name="step_pan_proof_short">Rise 2</string>
     <string name="step_bake_short">Bake</string>
+    <string name="ask_assistant">Ask assistant</string>
+    <string name="assistant_hint">Ask about this plan</string>
+    <string name="assistant_send">Send</string>
+    <string name="assistant_waiting">Thinking…</string>
+    <string name="assistant_unavailable">The assistant isn’t connected yet, so it can’t answer.</string>
 </resources>

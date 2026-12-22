@@ -3,13 +3,13 @@ package io.buszi.doughlab.feature.pizza.calculator
 import androidx.lifecycle.SavedStateHandle
 import io.buszi.doughlab.core.math.pan.RoundPan
 import io.buszi.doughlab.core.model.time.TimeCalculator
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
+import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import io.buszi.doughlab.core.pizza.dough.PrefermentMode
+import io.buszi.doughlab.feature.pizza.FakePlanRepository
 import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorEvent.UpdateFermentation
 import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorEvent.UpdateNapoletana
 import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorEvent.UpdateTeglia
-import io.buszi.doughlab.feature.pizza.FakePlanRepository
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first

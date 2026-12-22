@@ -105,4 +105,9 @@
     <string name="step_divide_into_pans_short">Blachy</string>
     <string name="step_pan_proof_short">Wzrost</string>
     <string name="step_bake_short">Piecz</string>
+    <string name="ask_assistant">Zapytaj asystenta</string>
+    <string name="assistant_hint">Zapytaj o ten plan</string>
+    <string name="assistant_send">Wyślij</string>
+    <string name="assistant_waiting">Myślę…</string>
+    <string name="assistant_unavailable">Asystent nie jest jeszcze podłączony, więc nie może odpowiedzieć.</string>
 </resources>

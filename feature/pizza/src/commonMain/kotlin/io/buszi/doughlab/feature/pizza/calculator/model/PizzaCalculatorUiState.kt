@@ -1,5 +1,6 @@
 package io.buszi.doughlab.feature.pizza.calculator.model
 
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
 import io.buszi.doughlab.core.pizza.dough.DoughBreakdown
 import kotlin.time.Instant
 

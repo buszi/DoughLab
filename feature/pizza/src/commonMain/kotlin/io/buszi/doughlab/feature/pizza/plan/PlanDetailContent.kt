@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +30,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.doughlab.core.math.pan.RectangularPan
 import io.buszi.doughlab.core.math.pan.RoundPan
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
+import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import io.buszi.doughlab.core.pizza.dough.PrefermentMode
 import io.buszi.doughlab.core.pizza.napoletana.NapoletanaInput
 import io.buszi.doughlab.core.pizza.teglia.TegliaInput
@@ -37,8 +41,6 @@ import io.buszi.doughlab.core.ui.preview.PreviewSurface
 import io.buszi.doughlab.core.ui.resources.ic_arrow_back
 import io.buszi.doughlab.core.ui.resources.ic_delete
 import io.buszi.doughlab.core.ui.theme.Spacing
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaStyle
 import io.buszi.doughlab.feature.pizza.plan.component.AddToppingDialog
 import io.buszi.doughlab.feature.pizza.plan.component.DeletePlanDialog
 import io.buszi.doughlab.feature.pizza.plan.component.IngredientsTab
@@ -47,7 +49,9 @@ import io.buszi.doughlab.feature.pizza.plan.component.TimelineTab
 import io.buszi.doughlab.feature.pizza.plan.model.PlanDetailUiState
 import io.buszi.doughlab.feature.pizza.plan.model.PlanTab
 import io.buszi.doughlab.feature.pizza.resources.Res
+import io.buszi.doughlab.feature.pizza.resources.ask_assistant
 import io.buszi.doughlab.feature.pizza.resources.delete_plan
+import io.buszi.doughlab.feature.pizza.resources.ic_sparkle
 import io.buszi.doughlab.feature.pizza.resources.navigate_back
 import io.buszi.doughlab.feature.pizza.resources.plan_not_found
 import io.buszi.doughlab.feature.pizza.resources.tab_ingredients
@@ -61,6 +65,7 @@ internal fun PlanDetailContent(
     uiState: PlanDetailUiState,
     onEvent: (PlanDetailEvent) -> Unit,
     onStartTimer: () -> Unit,
+    onAskAssistant: () -> Unit,
     onBack: () -> Unit,
     initialTab: PlanTab = PlanTab.INGREDIENTS,
     areNotificationsOff: Boolean = false,
@@ -72,6 +77,17 @@ internal fun PlanDetailContent(
 
     Scaffold(
         topBar = { PlanTopBar(title = plan?.title.orEmpty(), onBack, onDelete = { isDeleting = true }.takeIf { plan != null }) },
+        floatingActionButton = {
+            if (plan != null) {
+                ExtendedFloatingActionButton(
+                    text = { Text(stringResource(Res.string.ask_assistant)) },
+                    icon = { Icon(painterResource(Res.drawable.ic_sparkle), contentDescription = null) },
+                    onClick = onAskAssistant,
+                    modifier = Modifier.testTag("fab_ask_assistant"),
+                    shape = CircleShape,
+                )
+            }
+        },
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
             when (uiState) {
@@ -84,7 +100,9 @@ internal fun PlanDetailContent(
                     modifier = Modifier
                         .verticalScroll(rememberScrollState())
                         .widthIn(max = 640.dp)
-                        .padding(horizontal = Spacing.screenHorizontal, vertical = 8.dp),
+                        .padding(horizontal = Spacing.screenHorizontal)
+                        // Lets the last row scroll clear of the assistant button.
+                        .padding(top = 8.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     PlanHeader(
@@ -168,18 +186,18 @@ private fun PlanTopBar(title: String, onBack: () -> Unit, onDelete: (() -> Unit)
 @Composable
 private fun BigaIngredientsPreview() {
     val config = PizzaConfig(PizzaStyle.NAPOLETANA, NapoletanaInput(prefermentMode = PrefermentMode.BIGA))
-    PreviewSurface { PlanDetailContent(previewPlan(config), {}, {}, {}) }
+    PreviewSurface { PlanDetailContent(previewPlan(config), {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun TegliaTimelinePreview() {
     val config = PizzaConfig(PizzaStyle.TEGLIA, teglia = TegliaInput(pans = listOf(RectangularPan(40.0, 30.0), RoundPan(32.0))))
-    PreviewSurface { PlanDetailContent(previewPlan(config), {}, {}, {}, initialTab = PlanTab.TIMELINE) }
+    PreviewSurface { PlanDetailContent(previewPlan(config), {}, {}, {}, {}, initialTab = PlanTab.TIMELINE) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NotFoundPreview() {
-    PreviewSurface { PlanDetailContent(PlanDetailUiState.NotFound, {}, {}, {}) }
+    PreviewSurface { PlanDetailContent(PlanDetailUiState.NotFound, {}, {}, {}, {}) }
 }

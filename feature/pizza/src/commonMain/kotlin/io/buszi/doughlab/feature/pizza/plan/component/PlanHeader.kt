@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
+import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import io.buszi.doughlab.core.ui.format.percentText
 import io.buszi.doughlab.core.ui.format.rememberDateFormat
 import io.buszi.doughlab.core.ui.preview.PreviewSurface
@@ -23,8 +25,6 @@ import io.buszi.doughlab.core.ui.theme.PillShape
 import io.buszi.doughlab.core.ui.theme.Spacing
 import io.buszi.doughlab.core.ui.theme.tabular
 import io.buszi.doughlab.feature.pizza.calculator.component.batchText
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaStyle
 import io.buszi.doughlab.feature.pizza.plan.model.PlanDetailUiState
 import io.buszi.doughlab.feature.pizza.plan.model.PlanTimer
 import io.buszi.doughlab.feature.pizza.plan.previewPlan

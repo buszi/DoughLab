@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.buszi.doughlab.core.ui.permission.rememberNotificationPermissionRequest
+import io.buszi.doughlab.feature.pizza.assistant.AssistantSheet
 import io.buszi.doughlab.feature.pizza.plan.model.PlanDetailUiState
 import io.buszi.doughlab.feature.pizza.plan.model.PlanTab
 import org.koin.compose.viewmodel.koinViewModel
@@ -26,6 +27,7 @@ internal fun PlanDetailScreen(
     val currentOnBack by rememberUpdatedState(onBack)
 
     var areNotificationsOff by rememberSaveable { mutableStateOf(false) }
+    var isAskingAssistant by rememberSaveable { mutableStateOf(false) }
     // The timer also shows on Home, so it starts either way.
     val requestNotifications = rememberNotificationPermissionRequest { isGranted ->
         areNotificationsOff = !isGranted
@@ -39,8 +41,10 @@ internal fun PlanDetailScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
         onStartTimer = requestNotifications,
+        onAskAssistant = { isAskingAssistant = true },
         onBack = onBack,
         initialTab = initialTab,
         areNotificationsOff = areNotificationsOff,
     )
+    if (isAskingAssistant) AssistantSheet(planId, onDismiss = { isAskingAssistant = false })
 }

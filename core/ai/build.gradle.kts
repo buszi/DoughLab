@@ -1,5 +1,7 @@
 plugins {
     id("doughlab.kmp.library")
+    id("doughlab.kmp.koin")
+    alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
@@ -9,6 +11,10 @@ kotlin {
             implementation(project(":core:math"))
             implementation(project(":core:pizza"))
             implementation(project(":core:database"))
+            implementation(libs.kotlinx.serialization.core)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }

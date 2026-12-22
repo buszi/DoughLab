@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
+import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import io.buszi.doughlab.core.pizza.dough.PrefermentMode
 import io.buszi.doughlab.core.pizza.napoletana.NapoletanaInput
 import io.buszi.doughlab.core.ui.component.SegmentedControl
@@ -20,8 +22,6 @@ import io.buszi.doughlab.core.ui.preview.PreviewSurface
 import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorEvent
 import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorEvent.UpdateNapoletana
 import io.buszi.doughlab.feature.pizza.calculator.model.PizzaCalculatorUiState
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaStyle
 import io.buszi.doughlab.feature.pizza.calculator.previewState
 import io.buszi.doughlab.feature.pizza.calculator.step
 import io.buszi.doughlab.feature.pizza.resources.Res

@@ -1,5 +1,6 @@
 package io.buszi.doughlab.di
 
+import io.buszi.doughlab.core.ai.AiKoinModule
 import io.buszi.doughlab.core.database.DatabaseKoinModule
 import io.buszi.doughlab.core.model.ModelKoinModule
 import io.buszi.doughlab.feature.home.HomeKoinModule
@@ -11,6 +12,7 @@ import org.koin.core.annotation.Module
     includes = [
         ModelKoinModule::class,
         DatabaseKoinModule::class,
+        AiKoinModule::class,
         HomeKoinModule::class,
         PizzaKoinModule::class,
     ],

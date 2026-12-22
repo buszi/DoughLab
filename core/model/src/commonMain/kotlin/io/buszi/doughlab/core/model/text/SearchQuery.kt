@@ -1,7 +1,7 @@
-package io.buszi.doughlab.feature.home
+package io.buszi.doughlab.core.model.text
 
 /** Matches texts containing every typed word, ignoring case and Polish diacritics. */
-internal class SearchQuery(text: String) {
+class SearchQuery(text: String) {
     private val words = text.normalized().split(' ').filter { it.isNotEmpty() }
 
     val isEmpty: Boolean get() = words.isEmpty()

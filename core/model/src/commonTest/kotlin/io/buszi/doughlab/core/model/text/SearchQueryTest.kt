@@ -1,4 +1,4 @@
-package io.buszi.doughlab.feature.home
+package io.buszi.doughlab.core.model.text
 
 import kotlin.test.Test
 import kotlin.test.assertFalse

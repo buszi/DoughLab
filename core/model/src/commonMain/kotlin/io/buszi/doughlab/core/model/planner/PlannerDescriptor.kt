@@ -33,6 +33,9 @@ interface PlannerDescriptor {
     /** [stepTitle] in 6 characters or fewer, for places as narrow as a Live Update. */
     suspend fun stepShortTitle(titleKey: String): String
 
+    /** Localized name of an ingredient in this planner's plans. Names typed by the user are returned as they are. */
+    suspend fun ingredientName(nameKey: String): String
+
     /** One localized line about a saved plan, e.g. "4 balls · 65%", or null if [configJson] can't be read. */
     suspend fun describePlan(configJson: String): String?
 }

@@ -10,8 +10,8 @@ import io.buszi.doughlab.core.model.session.FermentationSession
 import io.buszi.doughlab.core.model.session.FermentationSessionTracker
 import io.buszi.doughlab.core.model.session.SessionStep
 import io.buszi.doughlab.core.model.time.TimeCalculator
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
 import io.buszi.doughlab.core.ui.component.PrepTimelineStatus
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
 import io.buszi.doughlab.feature.pizza.plan.model.PlanDetailUiState
 import io.buszi.doughlab.feature.pizza.plan.model.PlanTimer
 import io.buszi.doughlab.feature.pizza.plan.model.TimelineStepUi

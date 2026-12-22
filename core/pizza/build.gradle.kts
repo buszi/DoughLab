@@ -7,7 +7,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:model"))
-            implementation(libs.kotlinx.serialization.core)
+            implementation(libs.kotlinx.serialization.json)
             api(project(":core:math"))
         }
     }

@@ -115,6 +115,7 @@ interface PlannerDescriptor {
     fun planRoute(planId: String, showTimeline: Boolean = false): NavKey // Route to one of its saved plans
     suspend fun stepTitle(titleKey: String): String      // e.g., "In the fridge"
     suspend fun stepShortTitle(titleKey: String): String // At most 6 characters, for Live Updates
+    suspend fun ingredientName(nameKey: String): String  // e.g., "Fior di latte"
     suspend fun describePlan(configJson: String): String? // e.g., "4 balls · 65%"
 }
 ```
@@ -284,6 +285,8 @@ Create pure KMP use cases in `:core:ai` (`commonMain`) that accept primitive/ser
 2. **In-app Gemini Assistant** (optional).
 3. **Ktor MCP Server** in the future.
 
+Invalid input throws `IllegalArgumentException` with a message that says what to fix; a missing plan or ingredient throws `NoSuchElementException`. Plans and ingredients are found by part of their name, ignoring case and Polish diacritics, and a name that fits several different ones is refused.
+
 ### 8.2 Android AppFunctions (`:androidApp`, API 37)
 
 Expose app capabilities directly to **Gemini on Android** using `androidx.appfunctions`:
@@ -313,6 +316,7 @@ Expose app capabilities directly to **Gemini on Android** using `androidx.appfun
 ### 8.3 In-App Gemini Integration Hook
 
 * Define `interface CulinaryAssistant` in `:core:ai` (`commonMain`) with `suspend fun ask(prompt: String, activePlanId: String?): AssistantReply`.
+* Until an adapter is bound, `UnavailableAssistant` answers that the assistant isn't connected.
 * Implement an optional `AndroidGeminiAssistant` adapter in `:androidApp` using Gemini Function Calling bound to the same `:core:ai` use cases (supporting hands-free recalculation like *"I only have 420g of flour, rescale everything"*). Keep API keys strictly out of version control (`local.properties` / BuildConfig or user-configurable settings).
 
 ### 8.4 Android 17 (API 37) Platform Notes

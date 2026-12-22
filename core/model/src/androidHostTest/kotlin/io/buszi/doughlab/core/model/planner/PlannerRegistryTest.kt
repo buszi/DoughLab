@@ -46,6 +46,7 @@ class PlannerRegistryTest {
         override fun planRoute(planId: String, showTimeline: Boolean) = route
         override suspend fun stepTitle(titleKey: String) = titleKey
         override suspend fun stepShortTitle(titleKey: String) = titleKey
+        override suspend fun ingredientName(nameKey: String) = nameKey
         override suspend fun describePlan(configJson: String): String? = null
     }
 }

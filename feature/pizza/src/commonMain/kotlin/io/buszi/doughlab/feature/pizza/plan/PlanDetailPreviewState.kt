@@ -1,8 +1,8 @@
 package io.buszi.doughlab.feature.pizza.plan
 
 import io.buszi.doughlab.core.model.ingredient.IngredientRole
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
 import io.buszi.doughlab.core.ui.component.PrepTimelineStatus
-import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
 import io.buszi.doughlab.feature.pizza.plan.model.PlanDetailUiState
 import io.buszi.doughlab.feature.pizza.plan.model.PlanTimer
 import io.buszi.doughlab.feature.pizza.plan.model.TimelineStepUi
