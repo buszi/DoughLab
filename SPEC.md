@@ -293,7 +293,7 @@ Expose app capabilities directly to **Gemini on Android** using `androidx.appfun
 
 * Dependencies: `androidx.appfunctions:appfunctions` (includes the former `appfunctions-service`), `ksp(androidx.appfunctions:appfunctions-compiler)`.
 * No `@RequiresApi` guards needed (`minSdk = 37`).
-* Verify exact annotation names (`@AppFunction` vs. `@AppFunctionDeclaration`, `@AppFunctionServiceEntryPoint`, `@AppFunctionSerializable`) against the resolved `androidx.appfunctions` version in `libs.versions.toml`; leverage Android 17 elicitation and dynamic registration where supported.
+* `BaseDoughLabAppFunctionService` holds the functions; KSP generates `DoughLabAppFunctionService` and the metadata XML from it. `res/xml/app_metadata.xml` tells agents how the functions fit together. Leverage Android 17 elicitation and dynamic registration where supported.
 * **KDoc is a compiled API contract:** Every exposed function and parameter MUST have clear, unambiguous KDoc describing units (grams, %, cm, hours), valid ranges, and examples so Gemini calls them accurately.
 * **Threading & Error Rules:**
   * All AppFunction methods MUST be `suspend` and switch to `Dispatchers.Default` / `Dispatchers.IO` immediately (Binder dispatches on Main).
@@ -304,9 +304,10 @@ Expose app capabilities directly to **Gemini on Android** using `androidx.appfun
 
 1. `listPlanners(query: String?): List<AppFunctionPlannerSummary>`
    * Lists or searches available culinary planners (Napoletana, Teglia, etc.).
-2. `calculatePizzaDough(style: String, ballCount: Int?, ballWeightGrams: Int?, pans: List<AppFunctionPan>?, hydrationPercent: Double?, prefermentMode: String?): AppFunctionDoughCalculation`
+2. `calculatePizzaDough(dough: AppFunctionDoughRequest): AppFunctionDoughCalculation`
+   * The request holds the style, balls or pans, hydration, preferment mode, biga flour share and fermentation hours. Only the style is required.
    * Runs `:core:pizza` without opening the UI; answers hands-free kitchen queries like *"Calculate 4 Neapolitan balls at 68% hydration"*.
-3. `createAndSavePizzaPlan(title: String, style: String, ...): AppFunctionSavedPlan`
+3. `createAndSavePizzaPlan(title: String, dough: AppFunctionDoughRequest, bakeAt: LocalDateTime?): AppFunctionSavedPlan`
    * Calculates dough + default toppings and persists a new `SavedPlanEntity` + `PlanIngredientEntity` list in Room.
 4. `getSavedPlanChecklist(planTitleOrId: String): AppFunctionChecklist`
    * Returns ingredients and checked/unchecked status for a saved plan.

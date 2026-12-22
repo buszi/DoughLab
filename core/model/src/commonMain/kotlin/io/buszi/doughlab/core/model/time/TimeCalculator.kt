@@ -34,21 +34,22 @@ class TimeCalculator(
 
     /** The first moment, no earlier than [notBefore], when clocks show [time]. */
     fun nextAt(time: LocalTime, notBefore: Instant): Instant {
-        val earliest = notBefore.toLocal()
+        val earliest = toLocal(notBefore)
         val date = if (earliest.time <= time) earliest.date else earliest.date.plusDays(1)
-        return LocalDateTime(date, time).toInstant()
+        return toInstant(LocalDateTime(date, time))
     }
 
     /** Keeps the clock time when daylight saving changes in between. */
     fun plusDays(instant: Instant, days: Int): Instant {
-        val local = instant.toLocal()
-        return LocalDateTime(local.date.plusDays(days), local.time).toInstant()
+        val local = toLocal(instant)
+        return toInstant(LocalDateTime(local.date.plusDays(days), local.time))
     }
 
+    /** What clocks show at [instant]. */
+    fun toLocal(instant: Instant): LocalDateTime = instant.toLocalDateTime(timeZoneProvider.current())
+
+    fun toInstant(local: LocalDateTime): Instant =
+        local.toInstant(timeZoneProvider.current(), TransitionHandler.USE_OFFSET_BEFORE)
+
     private fun LocalDate.plusDays(days: Int): LocalDate = plus(DatePeriod(days = days))
-
-    private fun Instant.toLocal(): LocalDateTime = toLocalDateTime(timeZoneProvider.current())
-
-    private fun LocalDateTime.toInstant(): Instant =
-        toInstant(timeZoneProvider.current(), TransitionHandler.USE_OFFSET_BEFORE)
 }

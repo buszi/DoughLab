@@ -9,4 +9,5 @@
     <string name="stop_timer">Stop timer</string>
     <string name="time_to_bake">Time to bake</string>
     <string name="stage_before_start_short">Soon</string>
+    <string name="app_functions_description">Calculate pizza dough, save plans and tick off their ingredients</string>
 </resources>

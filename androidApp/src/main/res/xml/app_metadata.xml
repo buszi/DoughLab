@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:displayDescription="@string/app_functions_description"
+    appfn:instructions="This app plans homemade pizza: calculating dough ingredients, saving plans with a preparation timeline, and tracking a plan's ingredient checklist. Use 'calculatePizzaDough' for questions about amounts and 'createAndSavePizzaPlan' only when the user wants to keep a plan. 'updateIngredientChecked' needs the plan ID, which 'createAndSavePizzaPlan' and 'getSavedPlanChecklist' return. All weights are in grams, pan sizes in centimeters and percentages relative to flour weight. Yeast is always fresh yeast. Existing plans can't be edited or deleted, apart from their checklist." />

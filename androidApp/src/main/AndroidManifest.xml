@@ -26,6 +26,25 @@
             </intent-filter>
         </activity>
 
+        <!-- Lets agents such as Gemini use the app. Generated from BaseDoughLabAppFunctionService. -->
+        <service
+            android:name=".appfunction.DoughLabAppFunctionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE">
+            <property
+                android:name="android.app.appfunctions.schema"
+                android:value="app_functions_schema.xsd" />
+            <property
+                android:name="android.app.appfunctions.v2"
+                android:value="doughlab_app_functions.xml" />
+            <intent-filter>
+                <action android:name="android.app.appfunctions.AppFunctionService" />
+            </intent-filter>
+        </service>
+        <property
+            android:name="android.app.appfunctions.app_metadata"
+            android:resource="@xml/app_metadata" />
+
         <receiver
             android:name=".session.SessionReceiver"
             android:exported="false">

@@ -156,7 +156,7 @@
 
 ### Task 5.3: Jetpack AppFunctions Service (`:androidApp`, API 37)
 
-* \[ \] **Task 5.3 Complete**
+* \[x\] **Task 5.3 Complete**
 * **Scope:**
   * Implement `DoughLabAppFunctionService` exposing the 5 MVP functions (`listPlanners`, `calculatePizzaDough`, `createAndSavePizzaPlan`, `getSavedPlanChecklist`, `updateIngredientChecked`) with `@AppFunctionSerializable` DTOs and thorough KDoc contracts.
   * Dispatch all function bodies onto `Dispatchers.Default` / `Dispatchers.IO` and map invalid inputs/missing IDs to `AppFunctionInvalidArgumentException` / `AppFunctionElementNotFoundException`.

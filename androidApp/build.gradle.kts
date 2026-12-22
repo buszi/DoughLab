@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.ksp)
     id("doughlab.module-rules")
 }
 
@@ -16,6 +17,8 @@ dependencies {
     implementation(project(":core:ai"))
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appfunctions)
+    ksp(libs.androidx.appfunctions.compiler)
     implementation(libs.koin.android)
     implementation(libs.kotlinx.serialization.json)
 }

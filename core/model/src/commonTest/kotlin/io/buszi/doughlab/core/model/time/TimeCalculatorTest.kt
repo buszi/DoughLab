@@ -1,5 +1,6 @@
 package io.buszi.doughlab.core.model.time
 
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
@@ -31,6 +32,14 @@ class TimeCalculatorTest {
     @Test
     fun usesTheProvidedTimeZone() {
         assertEquals(Instant.parse("2026-12-22T10:00:00Z"), calculator("Asia/Tokyo").nextAt(dinner, morning))
+    }
+
+    @Test
+    fun convertsToAndFromLocalTime() {
+        val local = LocalDateTime(2026, 12, 22, 10, 0)
+
+        assertEquals(local, calculator().toLocal(morning))
+        assertEquals(morning, calculator().toInstant(local))
     }
 
     @Test
