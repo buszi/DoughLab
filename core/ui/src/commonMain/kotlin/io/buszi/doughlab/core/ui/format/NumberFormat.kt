@@ -22,6 +22,9 @@ class NumberFormat(private val decimalSeparator: String, private val groupingSep
         return sign + whole + if (fraction.isEmpty()) "" else decimalSeparator + fraction
     }
 
+    /** At most one decimal and no grouping, to be edited in a text field. */
+    fun formatInput(value: Double): String = format(value, decimals = 1).replace(groupingSeparator, "")
+
     /** Whole grams, tenths below 100 g, and hundredths below 1 g, where a tenth of yeast matters. */
     fun formatGrams(grams: Double): String = format(
         value = grams,

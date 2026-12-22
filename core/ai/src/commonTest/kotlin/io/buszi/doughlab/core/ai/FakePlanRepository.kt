@@ -24,7 +24,7 @@ class FakePlanRepository : PlanRepository {
     override suspend fun createPlan(draft: PlanDraft): String {
         val id = "${plans.value.size + 1}"
         val time = Instant.fromEpochSeconds(0)
-        plans.value += with(draft) { SavedPlan(id, plannerId, title, null, configJson, ingredients.map { it.copy(id = "$id-${it.id}") }, time, time) }
+        plans.value += with(draft) { SavedPlan(id, plannerId, title, null, configJson, toppings, ingredients.map { it.copy(id = "$id-${it.nameKey}") }, time, time) }
         return id
     }
 

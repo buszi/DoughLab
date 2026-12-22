@@ -1,13 +1,27 @@
 package io.buszi.doughlab.core.planner.plan
 
+import io.buszi.doughlab.core.model.topping.ToppingSet
 
 sealed interface PlanDetailEvent {
     data class CheckIngredient(val id: String, val checked: Boolean) : PlanDetailEvent
 
-    /** @property grams 0 when the user gave no amount. */
-    data class AddTopping(val name: String, val grams: Double) : PlanDetailEvent
+    /**
+     * Adds something of the user's own to the shopping list.
+     *
+     * @property grams 0 when the user gave no amount.
+     */
+    data class AddItem(val name: String, val grams: Double) : PlanDetailEvent
 
-    data class RemoveTopping(val id: String) : PlanDetailEvent
+    data class RemoveItem(val id: String) : PlanDetailEvent
+
+    /** @property portion index of the pizza or pan. */
+    data class ChooseToppings(val portion: Int, val setId: String) : PlanDetailEvent
+
+    /** Saves the set for all plans, and uses it for the [portion] and wherever this plan already had it. */
+    data class SaveToppings(val portion: Int, val set: ToppingSet) : PlanDetailEvent
+
+    /** Deletes the user's set, or their changes to a classic one. Plans keep what they have. */
+    data class DeleteToppings(val setId: String) : PlanDetailEvent
 
     /** Opens the choice of when to bake. */
     data object ScheduleBake : PlanDetailEvent

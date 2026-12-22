@@ -28,13 +28,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import io.buszi.doughlab.core.planner.plan.component.AddToppingDialog
+import io.buszi.doughlab.core.planner.plan.component.AddItemDialog
 import io.buszi.doughlab.core.planner.plan.component.DeletePlanDialog
+import io.buszi.doughlab.core.planner.plan.component.DoughTab
 import io.buszi.doughlab.core.planner.plan.component.EndBakingDialog
-import io.buszi.doughlab.core.planner.plan.component.IngredientsTab
 import io.buszi.doughlab.core.planner.plan.component.PlanHeader
 import io.buszi.doughlab.core.planner.plan.component.StartBakingSheet
 import io.buszi.doughlab.core.planner.plan.component.TimelineTab
+import io.buszi.doughlab.core.planner.plan.component.ToppingsSheet
+import io.buszi.doughlab.core.planner.plan.component.ToppingsTab
 import io.buszi.doughlab.core.planner.plan.model.PlanDetailUiState
 import io.buszi.doughlab.core.planner.plan.model.PlanTab
 import io.buszi.doughlab.core.planner.preview.PreviewDoughConfig
@@ -44,8 +46,9 @@ import io.buszi.doughlab.core.planner.resources.delete_plan
 import io.buszi.doughlab.core.planner.resources.ic_sparkle
 import io.buszi.doughlab.core.planner.resources.navigate_back
 import io.buszi.doughlab.core.planner.resources.plan_not_found
-import io.buszi.doughlab.core.planner.resources.tab_ingredients
+import io.buszi.doughlab.core.planner.resources.tab_dough
 import io.buszi.doughlab.core.planner.resources.tab_timeline
+import io.buszi.doughlab.core.planner.resources.tab_toppings
 import io.buszi.doughlab.core.ui.component.SegmentedControl
 import io.buszi.doughlab.core.ui.component.SegmentedOption
 import io.buszi.doughlab.core.ui.preview.PreviewSurface
@@ -64,12 +67,13 @@ internal fun PlanDetailContent(
     onStartTimer: () -> Unit,
     onAskAssistant: (() -> Unit)?,
     onBack: () -> Unit,
-    initialTab: PlanTab = PlanTab.INGREDIENTS,
+    initialTab: PlanTab = PlanTab.TOPPINGS,
     areNotificationsOff: Boolean = false,
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
-    var isAddingTopping by rememberSaveable { mutableStateOf(false) }
+    var isAddingItem by rememberSaveable { mutableStateOf(false) }
     var isDeleting by rememberSaveable { mutableStateOf(false) }
+    var openPortion by rememberSaveable { mutableStateOf<Int?>(null) }
     var isEndingBake by rememberSaveable { mutableStateOf(false) }
     val plan = uiState as? PlanDetailUiState.Ready
 
@@ -113,19 +117,22 @@ internal fun PlanDetailContent(
                     )
                     SegmentedControl(
                         options = listOf(
-                            SegmentedOption(PlanTab.INGREDIENTS, stringResource(Res.string.tab_ingredients), "tab_ingredients"),
+                            SegmentedOption(PlanTab.TOPPINGS, stringResource(Res.string.tab_toppings), "tab_toppings"),
+                            SegmentedOption(PlanTab.DOUGH, stringResource(Res.string.tab_dough), "tab_dough"),
                             SegmentedOption(PlanTab.TIMELINE, stringResource(Res.string.tab_timeline), "tab_timeline"),
                         ),
                         selected = tab,
                         onSelect = { tab = it },
                     )
                     when (tab) {
-                        PlanTab.INGREDIENTS -> IngredientsTab(
+                        PlanTab.TOPPINGS -> ToppingsTab(
                             plan = uiState,
+                            onOpenPortion = { openPortion = it },
                             onCheckedChange = { id, checked -> onEvent(PlanDetailEvent.CheckIngredient(id, checked)) },
-                            onAddTopping = { isAddingTopping = true },
-                            onRemoveTopping = { id -> onEvent(PlanDetailEvent.RemoveTopping(id)) },
+                            onAddItem = { isAddingItem = true },
+                            onRemoveItem = { id -> onEvent(PlanDetailEvent.RemoveItem(id)) },
                         )
+                        PlanTab.DOUGH -> DoughTab(uiState)
                         PlanTab.TIMELINE -> TimelineTab(uiState.steps, uiState.names)
                     }
                 }
@@ -133,14 +140,17 @@ internal fun PlanDetailContent(
         }
     }
 
-    if (isAddingTopping) {
-        AddToppingDialog(
+    if (isAddingItem) {
+        AddItemDialog(
             onAdd = { name, grams ->
-                isAddingTopping = false
-                onEvent(PlanDetailEvent.AddTopping(name, grams))
+                isAddingItem = false
+                onEvent(PlanDetailEvent.AddItem(name, grams))
             },
-            onDismiss = { isAddingTopping = false },
+            onDismiss = { isAddingItem = false },
         )
+    }
+    openPortion?.let { portion ->
+        if (plan != null) ToppingsSheet(plan, portion, onEvent, onClose = { openPortion = null })
     }
     plan?.newBake?.let { StartBakingSheet(it, onEvent) }
     if (isEndingBake) {
@@ -194,8 +204,9 @@ private fun PlanTopBar(title: String, onBack: () -> Unit, onDelete: (() -> Unit)
 
 @PreviewLightDark
 @Composable
-private fun SavedBigaIngredientsPreview() {
-    PreviewSurface { PlanDetailContent(previewPlan(PreviewDoughConfig(usesBiga = true), isBaking = false), {}, {}, {}, {}) }
+private fun SavedBigaDoughPreview() {
+    val plan = previewPlan(PreviewDoughConfig(usesBiga = true), isBaking = false)
+    PreviewSurface { PlanDetailContent(plan, {}, {}, {}, {}, initialTab = PlanTab.DOUGH) }
 }
 
 @PreviewLightDark

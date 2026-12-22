@@ -9,6 +9,7 @@ import io.buszi.doughlab.core.model.planner.PlannerRegistry
 import io.buszi.doughlab.core.pizza.config.PizzaConfig
 import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import io.buszi.doughlab.core.pizza.ingredient.PizzaIngredientKeys
+import io.buszi.doughlab.core.pizza.ingredient.PizzaToppingKeys
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.InternalResourceApi
 import org.jetbrains.compose.resources.StringResource
@@ -33,6 +34,8 @@ class FakePlanner(override val id: String, title: String, tags: String) : DoughP
 
     override suspend fun ingredientName(nameKey: String) = when (nameKey) {
         DoughIngredientKeys.FLOUR -> "Mąka"
+        PizzaToppingKeys.MARGHERITA -> "Margherita"
+        PizzaIngredientKeys.BASIL -> "Świeża bazylia"
         PizzaIngredientKeys.FIOR_DI_LATTE -> "Fior di latte"
         DoughIngredientKeys.DOUGH_OIL, DoughIngredientKeys.TOPPING_OIL -> "Olive oil"
         else -> nameKey

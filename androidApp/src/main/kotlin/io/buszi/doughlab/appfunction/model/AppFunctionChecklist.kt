@@ -3,14 +3,14 @@ package io.buszi.doughlab.appfunction.model
 import androidx.appfunctions.AppFunctionSerializable
 import io.buszi.doughlab.core.ai.model.PlanChecklist
 
-/** The ingredients of a saved plan, for the dough and the toppings. */
+/** The shopping list of a saved plan: its toppings and items added by the user, without the dough and staples. */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class AppFunctionChecklist(
     /** The ID of the plan. */
     val planId: String,
     /** The title of the plan. */
     val planTitle: String,
-    /** The ingredients, in the order the app shows them. */
+    /** The items, in the order the app shows them. */
     val items: List<AppFunctionChecklistItem>,
 )
 

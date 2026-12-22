@@ -14,11 +14,13 @@ import io.buszi.doughlab.feature.focaccia.resources.planner_focaccia_tags
 import io.buszi.doughlab.feature.focaccia.resources.planner_focaccia_title
 import io.buszi.doughlab.feature.focaccia.resources.topping_coarse_salt
 import io.buszi.doughlab.feature.focaccia.resources.topping_rosemary
+import io.buszi.doughlab.feature.focaccia.resources.topping_set_classic
 import org.koin.core.annotation.Single
 
 private val toppingNames = mapOf(
     FocacciaIngredientKeys.ROSEMARY to Res.string.topping_rosemary,
     FocacciaIngredientKeys.COARSE_SALT to Res.string.topping_coarse_salt,
+    FocacciaIngredientKeys.CLASSIC to Res.string.topping_set_classic,
 )
 
 @Single(binds = [PlannerDescriptor::class])

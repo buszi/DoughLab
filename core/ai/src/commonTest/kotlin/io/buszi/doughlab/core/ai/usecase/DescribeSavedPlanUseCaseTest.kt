@@ -13,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -31,13 +32,15 @@ class DescribeSavedPlanUseCaseTest {
     fun describesTheRightPlanWithItsCurrentTicks() = runTest {
         val friday = repository.startBake(repository.createPlan(PizzaConfig(PizzaStyle.NAPOLETANA).toDraft("Friday")), bakeAt)!!
         val teglia = repository.createPlan(PizzaConfig(PizzaStyle.TEGLIA).toDraft("Teglia"))
-        UpdateIngredientCheckedUseCase(repository, fakeRegistry)(friday, "maka", checked = true)
+        UpdateIngredientCheckedUseCase(repository, fakeRegistry)(friday, "bazylia", checked = true)
 
         val lines = describe(friday).lines()
         assertEquals("Title: Friday", lines.first())
         assertContains(lines, "Bake: Friday 2026-12-25 18:00")
         assertContains(lines, "Whole dough: 1040 g, hydration 65%")
-        assertContains(lines, "- Mąka: 619.31 g, ticked")
+        assertTrue(lines.any { it.startsWith("To weigh for the whole dough: flour 619.31 g, water ") })
+        assertContains(lines, "- 4, Margherita: ingredient_tomatoes 75 g, Fior di latte 80 g, Świeża bazylia 2 g, Olive oil 7 g")
+        assertContains(lines, "- Świeża bazylia: 8 g, ticked")
         assertContains(lines, "- Fior di latte: 320 g, not ticked")
         assertEquals(1, lines.count { it.endsWith(", ticked") })
         assertFalse(lines.any { it.startsWith("Biga") })

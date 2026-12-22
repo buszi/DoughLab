@@ -15,4 +15,19 @@
     <string name="topping_tomatoes">San Marzano tomatoes</string>
     <string name="topping_fior_di_latte">Fior di latte</string>
     <string name="topping_basil">Fresh basil</string>
+    <string name="topping_garlic">Garlic</string>
+    <string name="topping_oregano">Oregano</string>
+    <string name="topping_spicy_salami">Spicy salami</string>
+    <string name="topping_gorgonzola">Gorgonzola</string>
+    <string name="topping_ricotta">Ricotta</string>
+    <string name="topping_pecorino">Pecorino</string>
+    <string name="topping_ham">Cooked ham</string>
+    <string name="topping_mushrooms">Mushrooms</string>
+    <string name="topping_artichokes">Artichokes in oil</string>
+    <string name="topping_black_olives">Black olives</string>
+    <string name="topping_set_margherita">Margherita</string>
+    <string name="topping_set_marinara">Marinara</string>
+    <string name="topping_set_diavola">Diavola</string>
+    <string name="topping_set_capricciosa">Capricciosa</string>
+    <string name="topping_set_quattro_formaggi">Quattro formaggi</string>
 </resources>

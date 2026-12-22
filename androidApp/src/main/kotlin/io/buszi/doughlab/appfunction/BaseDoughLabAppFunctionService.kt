@@ -99,7 +99,8 @@ abstract class BaseDoughLabAppFunctionService : AppFunctionService() {
     }
 
     /**
-     * Gets the ingredients of a saved plan and which of them are already bought or prepared.
+     * Gets the shopping list of a saved plan and which items are already bought or prepared. The dough and staples
+     * such as oil aren't on it.
      *
      * @param planTitleOrId The ID of the plan, its title, or part of the title. If several plans have the same
      *   title, the most recently changed one is used.
@@ -112,11 +113,11 @@ abstract class BaseDoughLabAppFunctionService : AppFunctionService() {
     }
 
     /**
-     * Marks an ingredient of a saved plan as bought or prepared, or removes the mark.
+     * Marks an item on the shopping list of a saved plan as bought or prepared, or removes the mark.
      *
      * @param planId The ID of the plan.
      * @param ingredientName The name of the ingredient in the plan's checklist, or part of it. If the same name is
-     *   listed twice, such as oil for the dough and for the topping, both change.
+     *   listed twice, both change.
      * @param checked True to mark the ingredient, false to remove the mark.
      * @return The updated checklist of the plan.
      */

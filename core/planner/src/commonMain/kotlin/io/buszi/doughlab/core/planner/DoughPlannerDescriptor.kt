@@ -9,7 +9,7 @@ import org.jetbrains.compose.resources.StringResource
 /**
  * The texts all dough planners share.
  *
- * @param toppingNames names of the planner's own ingredients by their keys.
+ * @param toppingNames names of the planner's own ingredients and topping sets by their keys.
  */
 abstract class DoughPlannerDescriptor(private val toppingNames: Map<String, StringResource>) : DoughPlanner {
     override suspend fun stepTitle(titleKey: String) = loadDoughText(titleKey)

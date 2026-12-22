@@ -11,4 +11,12 @@
         <item quantity="one">%1$d pan</item>
         <item quantity="other">%1$d pans</item>
     </plurals>
+    <plurals name="for_pizzas">
+        <item quantity="one">for %1$d pizza</item>
+        <item quantity="other">for %1$d pizzas</item>
+    </plurals>
+    <plurals name="for_pans">
+        <item quantity="one">for %1$d pan</item>
+        <item quantity="other">for %1$d pans</item>
+    </plurals>
 </resources>

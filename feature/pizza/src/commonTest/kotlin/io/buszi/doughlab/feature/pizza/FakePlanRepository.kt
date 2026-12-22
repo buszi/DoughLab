@@ -22,7 +22,7 @@ class FakePlanRepository : PlanRepository {
     override suspend fun createPlan(draft: PlanDraft): String {
         val id = "${plans.value.size + 1}"
         val time = Instant.fromEpochSeconds(0)
-        plans.value += with(draft) { SavedPlan(id, plannerId, title, null, configJson, ingredients, time, time) }
+        plans.value += with(draft) { SavedPlan(id, plannerId, title, null, configJson, toppings, ingredients, time, time) }
         return id
     }
 

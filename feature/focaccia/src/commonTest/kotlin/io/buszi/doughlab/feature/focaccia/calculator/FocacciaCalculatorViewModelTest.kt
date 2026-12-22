@@ -40,7 +40,7 @@ class FocacciaCalculatorViewModelTest {
             assertEquals("focaccia", plan.plannerId)
             assertNull(plan.targetBakeAt)
             assertEquals(state.config, FocacciaConfig.fromJson(plan.configJson))
-            assertEquals(8, plan.ingredients.size)
+            assertEquals(1, plan.ingredients.size)
         } finally {
             Dispatchers.resetMain()
         }

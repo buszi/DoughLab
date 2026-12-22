@@ -53,7 +53,7 @@ class PizzaCalculatorViewModelTest {
             assertEquals("Friday" to "pizza_teglia", plan.title to plan.plannerId)
             assertNull(plan.targetBakeAt)
             assertEquals(viewModel.state.config, PizzaConfig.fromJson(plan.configJson))
-            assertEquals(9, plan.ingredients.size)
+            assertEquals(3, plan.ingredients.size)
         } finally {
             Dispatchers.resetMain()
         }

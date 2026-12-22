@@ -16,6 +16,7 @@ internal fun PlanWithIngredients.toSavedPlan() = SavedPlan(
     title = plan.title,
     targetBakeAt = plan.targetBakeEpochMillis?.let(Instant::fromEpochMilliseconds),
     configJson = plan.configJson,
+    toppings = ToppingJson.decodeSets(plan.toppingsJson),
     ingredients = ingredients.sortedBy { it.sortOrder }.map { it.toItem() },
     createdAt = Instant.fromEpochMilliseconds(plan.createdAtEpochMillis),
     updatedAt = Instant.fromEpochMilliseconds(plan.updatedAtEpochMillis),
@@ -39,6 +40,7 @@ internal fun SavedPlan.toEntity() = SavedPlanEntity(
     configJson = configJson,
     createdAtEpochMillis = createdAt.toEpochMilliseconds(),
     updatedAtEpochMillis = updatedAt.toEpochMilliseconds(),
+    toppingsJson = ToppingJson.encodeSets(toppings),
 )
 
 internal fun IngredientItem.toEntity(planId: String, sortOrder: Int) = PlanIngredientEntity(

@@ -61,15 +61,17 @@ internal fun SavedPlanCard(plan: SavedPlanCardUi, onClick: () -> Unit, modifier:
                     )
                 }
             }
-            Text(
-                text = stringResource(Res.string.home_plan_progress, plan.checkedCount, plan.ingredientCount),
-                modifier = Modifier
-                    .testTag("saved_plan_progress")
-                    .background(MaterialTheme.colorScheme.secondaryContainer, PillShape)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                style = MaterialTheme.typography.labelSmall.tabular(),
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
+            if (plan.ingredientCount > 0) {
+                Text(
+                    text = stringResource(Res.string.home_plan_progress, plan.checkedCount, plan.ingredientCount),
+                    modifier = Modifier
+                        .testTag("saved_plan_progress")
+                        .background(MaterialTheme.colorScheme.secondaryContainer, PillShape)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelSmall.tabular(),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
         }
     }
 }

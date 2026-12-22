@@ -22,11 +22,14 @@ class FakePlanRepository : PlanRepository {
     override suspend fun createPlan(draft: PlanDraft): String {
         val id = "${plans.value.size + 1}"
         val time = Instant.fromEpochSeconds(0)
-        plans.value += with(draft) { SavedPlan(id, plannerId, title, null, configJson, ingredients, time, time) }
+        plans.value += with(draft) { SavedPlan(id, plannerId, title, null, configJson, toppings, ingredients.map { it.copy(id = it.nameKey) }, time, time) }
         return id
     }
 
-    override suspend fun updatePlan(plan: SavedPlan) = error("Not used")
+    override suspend fun updatePlan(plan: SavedPlan) {
+        val withIds = plan.copy(ingredients = plan.ingredients.map { it.copy(id = it.id.ifEmpty { it.nameKey }) })
+        plans.update { plans -> plans.map { if (it.id == plan.id) withIds else it } }
+    }
 
     override suspend fun startBake(planId: String, bakeAt: Instant): String? {
         val plan = plans.value.find { it.id == planId } ?: return null

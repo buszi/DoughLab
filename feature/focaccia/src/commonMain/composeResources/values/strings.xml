@@ -5,4 +5,5 @@
     <string name="calculator_title">Focaccia calculator</string>
     <string name="topping_rosemary">Fresh rosemary</string>
     <string name="topping_coarse_salt">Coarse salt</string>
+    <string name="topping_set_classic">Rosemary and salt</string>
 </resources>

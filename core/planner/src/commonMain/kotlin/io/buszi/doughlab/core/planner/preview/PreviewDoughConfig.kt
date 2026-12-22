@@ -4,10 +4,9 @@ import io.buszi.doughlab.core.math.dough.DoughBatch
 import io.buszi.doughlab.core.math.dough.DoughFormula
 import io.buszi.doughlab.core.math.dough.DoughTimeline
 import io.buszi.doughlab.core.math.dough.EditableDoughConfig
-import io.buszi.doughlab.core.math.dough.toIngredients
 import io.buszi.doughlab.core.math.yeast.FermentationProfile
-import io.buszi.doughlab.core.model.ingredient.IngredientItem
-import io.buszi.doughlab.core.model.ingredient.IngredientRole
+import io.buszi.doughlab.core.model.topping.Topping
+import io.buszi.doughlab.core.model.topping.ToppingSet
 import kotlin.time.Instant
 
 /** A dough of no particular category, for this module's previews and tests. */
@@ -37,8 +36,15 @@ internal data class PreviewDoughConfig(
         is DoughBatch.Pans -> DoughTimeline.pans(fermentation, bakeAt)
     }
 
-    override fun ingredients() = calculate().total.toIngredients() +
-        IngredientItem(id = "basil", nameKey = "Basil", amountGrams = 8.0, role = IngredientRole.TOPPING)
+    override val classicToppings = listOf(
+        ToppingSet("margherita", "Margherita", listOf(Topping("ingredient_cheese", 80.0), Topping("Basil", 2.0), Topping("Oil", 7.0, isStaple = true))),
+        ToppingSet("ham", "Ham and cheese", listOf(Topping("ingredient_cheese", 60.0), Topping("Ham", 35.0))),
+    )
+
+    override val toppingScales = when (batch) {
+        is DoughBatch.Balls -> List(batch.count) { 1.0 }
+        is DoughBatch.Pans -> batch.gramsPerPan.map { it / 360 }
+    }
 
     override fun withFermentation(fermentation: FermentationProfile) = copy(fermentation = fermentation)
 

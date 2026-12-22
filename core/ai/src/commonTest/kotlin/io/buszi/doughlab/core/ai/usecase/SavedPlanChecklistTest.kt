@@ -9,6 +9,7 @@ import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 
 /** Covers both [GetSavedPlanChecklistUseCase] and [UpdateIngredientCheckedUseCase]. */
@@ -31,7 +32,7 @@ class SavedPlanChecklistTest {
 
         val checklist = getChecklist(friday)
         assertEquals("Piątkowa pizza", checklist.planTitle)
-        assertEquals(ChecklistItem("Fior di latte", 162.0, isChecked = false), checklist.items.single { it.name == "Fior di latte" })
+        assertEquals(ChecklistItem("Fior di latte", 160.0, isChecked = false), checklist.items.single { it.name == "Fior di latte" })
     }
 
     @Test
@@ -52,22 +53,32 @@ class SavedPlanChecklistTest {
     @Test
     fun checksAndUnchecksByName() = runTest {
         val id = save("Friday")
-        assertEquals(listOf("Mąka"), updateChecked(id, "maka", checked = true).checked())
-        assertEquals(listOf("Mąka", "Fior di latte"), updateChecked(id, "fior", checked = true).checked())
-        assertEquals(listOf("Fior di latte"), updateChecked(id, "mąka", checked = false).checked())
+        assertEquals(listOf("Świeża bazylia"), updateChecked(id, "swieza", checked = true).checked())
+        assertEquals(listOf("Fior di latte", "Świeża bazylia"), updateChecked(id, "fior", checked = true).checked())
+        assertEquals(listOf("Fior di latte"), updateChecked(id, "świeża", checked = false).checked())
         assertEquals(listOf("Fior di latte"), getChecklist(id).checked())
     }
 
     @Test
     fun checksAnIngredientListedTwice() = runTest {
-        assertEquals(listOf("Olive oil", "Olive oil"), updateChecked(save("Friday"), "olive oil", checked = true).checked())
+        val id = save("Friday")
+        repository.plans.update { plans -> plans.map { it.copy(ingredients = it.ingredients + it.ingredients.last().copy(id = "extra")) } }
+        assertEquals(listOf("Świeża bazylia", "Świeża bazylia"), updateChecked(id, "bazylia", checked = true).checked())
+    }
+
+    @Test
+    fun leavesOutTheDoughAndStaples() = runTest {
+        val id = save("Friday")
+        assertEquals(3, getChecklist(id).items.size)
+        assertFailsWith<NoSuchElementException> { updateChecked(id, "maka", checked = true) }
+        assertFailsWith<NoSuchElementException> { updateChecked(id, "olive oil", checked = true) }
     }
 
     @Test
     fun refusesUnknownIngredientsAndPlans() = runTest {
         val id = save("Friday")
         assertFailsWith<NoSuchElementException> { updateChecked(id, "pineapple", checked = true) }
-        assertFailsWith<NoSuchElementException> { updateChecked("missing", "maka", checked = true) }
+        assertFailsWith<NoSuchElementException> { updateChecked("missing", "swieza", checked = true) }
         assertFailsWith<IllegalArgumentException> { updateChecked(id, "", checked = true) }
         assertFailsWith<IllegalArgumentException> { updateChecked(id, "i", checked = true) }
         assertEquals(emptyList(), getChecklist(id).checked())

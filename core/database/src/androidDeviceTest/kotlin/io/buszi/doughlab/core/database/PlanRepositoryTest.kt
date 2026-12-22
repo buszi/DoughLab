@@ -4,10 +4,14 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import io.buszi.doughlab.core.database.entity.BakeNoteEntity
 import io.buszi.doughlab.core.database.repository.PlanRepository
+import io.buszi.doughlab.core.database.repository.ToppingSetRepository
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import io.buszi.doughlab.core.model.ingredient.IngredientRole
 import io.buszi.doughlab.core.model.plan.PlanDraft
 import io.buszi.doughlab.core.model.plan.SavedPlan
+import io.buszi.doughlab.core.model.planner.PlannerCategory
+import io.buszi.doughlab.core.model.topping.Topping
+import io.buszi.doughlab.core.model.topping.ToppingSet
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
@@ -42,6 +46,7 @@ class PlanRepositoryTest {
         plannerId = "pizza_napoletana",
         title = "Friday Napoletana",
         configJson = """{"ballCount":4}""",
+        toppings = listOf(ToppingSet("own", "Mine", listOf(Topping("Nduja", 40.0), Topping("Pepper", 0.0, isStaple = true)))),
         ingredients = listOf(
             IngredientItem("flour", "ingredient_flour", null, 619.05, 100.0, IngredientRole.FLOUR),
             IngredientItem("water", "ingredient_water", null, 402.38, 65.0, IngredientRole.WATER),
@@ -80,7 +85,7 @@ class PlanRepositoryTest {
     fun createdPlanIsReadBackUnchanged() = runBlocking {
         val saved = plan(repository.createPlan(draft))
 
-        assertEquals(draft, PlanDraft(saved.plannerId, saved.title, saved.configJson, draft.ingredients))
+        assertEquals(draft, PlanDraft(saved.plannerId, saved.title, saved.configJson, saved.toppings, draft.ingredients))
         assertEquals(draft.ingredients, saved.ingredients.zip(draft.ingredients) { item, original -> item.copy(id = original.id) })
         assertEquals(clock.now, saved.createdAt)
         assertEquals(clock.now, saved.updatedAt)
@@ -96,7 +101,7 @@ class PlanRepositoryTest {
         val bakeId = assertNotNull(repository.startBake(planId, bakeAt))
         val bake = plan(bakeId)
         assertEquals(bakeAt, bake.targetBakeAt)
-        assertEquals(listOf(original.plannerId, original.title, original.configJson), listOf(bake.plannerId, bake.title, bake.configJson))
+        assertEquals(listOf(original.plannerId, original.title, original.configJson, original.toppings), listOf(bake.plannerId, bake.title, bake.configJson, bake.toppings))
         assertEquals(draft.ingredients, bake.ingredients.zip(draft.ingredients) { item, drafted -> item.copy(id = drafted.id) })
 
         repository.setIngredientChecked(bake.ingredients[1].id, true)
@@ -112,10 +117,14 @@ class PlanRepositoryTest {
         assertNull(repository.startBake("missing", clock.now))
     }
 
-    /** All versions have the same tables, so a new database with an old version number stands in for them. */
+    /** Versions 1 to 3 have the same tables, so a new database without what version 4 added stands in for them. */
     private fun reopenAsVersion(version: Int) {
         stop()
-        SQLiteDatabase.openDatabase(context.getDatabasePath("doughlab.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { it.version = version }
+        SQLiteDatabase.openDatabase(context.getDatabasePath("doughlab.db").path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("DROP TABLE topping_set")
+            it.execSQL("ALTER TABLE saved_plan DROP COLUMN toppingsJson")
+            it.version = version
+        }
         start()
     }
 
@@ -134,7 +143,7 @@ class PlanRepositoryTest {
         reopenAsVersion(1)
 
         assertNull(plan(past).targetBakeAt)
-        assertEquals(3, plan(past).ingredients.size)
+        assertEquals(listOf("Nduja"), plan(past).ingredients.map { it.nameKey })
         assertEquals((now + 1.hours).toEpochMilliseconds(), plan(ahead).targetBakeAt?.toEpochMilliseconds())
         assertEquals(setOf(past, ahead, "$ahead-plan"), repository.observePlans().first().map { it.id }.toSet())
     }
@@ -145,16 +154,62 @@ class PlanRepositoryTest {
         val bake = plan(id)
         reopenAsVersion(2)
 
-        assertEquals(bake, plan(id))
+        assertEquals(bake.targetBakeAt, plan(id).targetBakeAt)
         val saved = plan("$id-plan")
         assertNull(saved.targetBakeAt)
-        assertEquals(draft, PlanDraft(saved.plannerId, saved.title, saved.configJson, draft.ingredients))
-        assertEquals(draft.ingredients, saved.ingredients.zip(draft.ingredients) { item, drafted -> item.copy(id = drafted.id) })
+        assertEquals(listOf(draft.plannerId, draft.title, draft.configJson), listOf(saved.plannerId, saved.title, saved.configJson))
+        assertEquals(listOf("Nduja" to false), saved.ingredients.map { it.nameKey to it.isChecked })
         // Found by its title, the bake comes first.
         assertEquals(id, repository.observePlans().first().first().id)
 
         repository.deletePlan(id)
         assertEquals(saved, plan(saved.id))
+    }
+
+    @Test
+    fun updateFromVersion3LeavesOnlyWhatToBuyOnTheList() = runBlocking {
+        fun old(key: String, role: IngredientRole) = IngredientItem(key, key, null, 10.0, null, role)
+        val id = repository.createPlan(
+            draft.copy(
+                ingredients = listOf(
+                    old("ingredient_flour", IngredientRole.FLOUR),
+                    old("ingredient_salt", IngredientRole.SALT),
+                    old("ingredient_dough_oil", IngredientRole.FAT),
+                    old("ingredient_tomatoes", IngredientRole.SAUCE),
+                    old("ingredient_fior_di_latte", IngredientRole.CHEESE),
+                    old("ingredient_topping_oil", IngredientRole.TOPPING),
+                    old("Nduja", IngredientRole.TOPPING),
+                ),
+            ),
+        )
+        repository.setIngredientChecked(plan(id).ingredients[3].id, true)
+        reopenAsVersion(3)
+
+        val updated = plan(id)
+        assertEquals(emptyList(), updated.toppings)
+        assertEquals(
+            listOf(
+                Triple("ingredient_tomatoes", IngredientRole.TOPPING, true),
+                Triple("ingredient_fior_di_latte", IngredientRole.TOPPING, false),
+                Triple("Nduja", IngredientRole.OTHER, false),
+            ),
+            updated.ingredients.map { Triple(it.nameKey, it.role, it.isChecked) },
+        )
+    }
+
+    @Test
+    fun toppingSetsAreKeptByCategory() = runBlocking {
+        val sets = app.koin.get<ToppingSetRepository>()
+        val mine = draft.toppings.single().copy(id = "")
+        val id = sets.saveToppingSet(PlannerCategory.PIZZA, mine)
+        sets.saveToppingSet(PlannerCategory.FOCACCIA, mine.copy(id = "classic", nameKey = "Onion"))
+        assertEquals(listOf(mine.copy(id = id)), sets.observeToppingSets(PlannerCategory.PIZZA).first())
+
+        sets.saveToppingSet(PlannerCategory.PIZZA, mine.copy(id = id, nameKey = "Renamed"))
+        assertEquals(listOf("Renamed"), sets.observeToppingSets(PlannerCategory.PIZZA).first().map { it.nameKey })
+        sets.deleteToppingSet(id)
+        assertEquals(emptyList(), sets.observeToppingSets(PlannerCategory.PIZZA).first())
+        assertEquals(listOf("Onion"), sets.observeToppingSets(PlannerCategory.FOCACCIA).first().map { it.nameKey })
     }
 
     @Test

@@ -5,7 +5,7 @@ import io.buszi.doughlab.core.database.repository.PlanRepository
 import io.buszi.doughlab.core.model.planner.PlannerRegistry
 import org.koin.core.annotation.Factory
 
-/** Tells what a saved plan needs and what is already bought or prepared. */
+/** Tells what to buy for a saved plan and what is already bought or prepared. */
 @Factory
 class GetSavedPlanChecklistUseCase(planRepository: PlanRepository, registry: PlannerRegistry) {
     private val reader = PlanChecklistReader(planRepository, registry)

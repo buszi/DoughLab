@@ -2,6 +2,7 @@ package io.buszi.doughlab.core.planner.plan.model
 
 import io.buszi.doughlab.core.math.dough.DoughConfig
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
+import io.buszi.doughlab.core.model.topping.ToppingSet
 
 sealed interface PlanDetailUiState {
     data object Loading : PlanDetailUiState
@@ -12,8 +13,11 @@ sealed interface PlanDetailUiState {
     data object Deleted : PlanDetailUiState
 
     /**
-     * @property config null if the saved inputs can't be read. The checklist still works then.
-     * @property names the names of ingredients and steps by their keys. Toppings typed by the user aren't in it.
+     * @property config null if the saved inputs can't be read. The shopping list still works then.
+     * @property dough what to weigh out.
+     * @property portions what goes on each pizza or pan, scaled to its size.
+     * @property toppingSets everything the user can choose for a pizza or pan, not scaled.
+     * @property names the names of toppings, topping sets and steps by their keys. Those typed by the user aren't in it.
      * @property steps chronological; empty without a [config].
      * @property isBaking whether this is a bake and not a saved plan.
      * @property newBake the schedule being picked, or null if the user isn't starting to bake.
@@ -22,11 +26,23 @@ sealed interface PlanDetailUiState {
         val title: String,
         val config: DoughConfig?,
         val dough: List<IngredientItem>,
-        val toppings: List<IngredientItem>,
+        val portions: List<ToppingSet>,
+        val toppingSets: List<ToppingSetUi>,
+        val shoppingList: List<ShoppingItemUi>,
         val names: Map<String, String>,
         val steps: List<TimelineStepUi>,
         val timer: PlanTimer,
         val isBaking: Boolean,
         val newBake: BakeScheduleUi? = null,
-    ) : PlanDetailUiState
+    ) : PlanDetailUiState {
+        private val knownToppings get() = toppingSets.flatMap { it.set.toppings } + portions.flatMap { it.toppings }
+
+        fun nameOf(key: String): String = names[key] ?: key
+
+        /** The key behind a name the user typed, so that "basil" is the same ingredient on every pizza. */
+        fun keyOf(name: String): String =
+            (knownToppings.map { it.nameKey } + toppingSets.map { it.set.nameKey }).find { nameOf(it).equals(name, ignoreCase = true) } ?: name
+
+        fun isStaple(name: String): Boolean = keyOf(name).let { key -> knownToppings.any { it.nameKey == key && it.isStaple } }
+    }
 }

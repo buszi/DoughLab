@@ -17,7 +17,7 @@ interface PlanRepository {
     /** Saves a new plan and returns its id. Ingredient ids are replaced with unique ones. */
     suspend fun createPlan(draft: PlanDraft): String
 
-    /** Overwrites the plan and its whole ingredient list, including checked state. */
+    /** Overwrites the plan and its whole ingredient list, including checked state. Items without an id get one. */
     suspend fun updatePlan(plan: SavedPlan)
 
     /**

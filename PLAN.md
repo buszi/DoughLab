@@ -241,3 +241,20 @@
   * Device tests cover the update from both earlier database versions.
   * After an update from the previous version, a plan with a running timer keeps its schedule and gets a saved plan of its own, and one whose bake time has passed is only saved.
   * The chosen time survives process death.
+
+---
+
+## Phase 10: Toppings and Shopping
+
+### Task 10.1: Toppings for Each Pizza and a Shopping List
+
+* \[x\] **Task 10.1 Complete**
+* **Scope:**
+  * Every ball or pan has its own toppings, chosen from classic sets and the user's own, on saved plans and on bakes.
+  * The checklist becomes a shopping list: total grams of all toppings, without the dough and what is always at home. The dough's weights move to a tab of their own.
+  * The assistant sees each pizza's toppings and ticks only what is on the shopping list.
+* **Acceptance Criteria:**
+  * `commonTest` covers adding up and scaling toppings, which ticks stay after a change, own and changed classic sets, and the assistant's text.
+  * Device tests cover the update of old checklists and storing topping sets.
+  * The end-to-end suite passes on a shrunk build, including different pizzas in one plan, an own set used in two plans, and a bake whose changes leave the plan alone.
+  * An unfinished set survives process death.

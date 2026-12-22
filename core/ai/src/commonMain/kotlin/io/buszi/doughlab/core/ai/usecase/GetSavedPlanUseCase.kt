@@ -2,6 +2,8 @@ package io.buszi.doughlab.core.ai.usecase
 
 import io.buszi.doughlab.core.ai.model.PlanDetails
 import io.buszi.doughlab.core.ai.model.PlanStep
+import io.buszi.doughlab.core.ai.model.PlanToppings
+import io.buszi.doughlab.core.ai.model.rounded
 import io.buszi.doughlab.core.ai.model.toCalculation
 import io.buszi.doughlab.core.database.repository.PlanRepository
 import io.buszi.doughlab.core.math.dough.DoughPlanner
@@ -32,6 +34,12 @@ class GetSavedPlanUseCase(planRepository: PlanRepository, private val registry: 
             startAt = timeline.startAt.takeIf { bakeAt != null },
             bakeAt = bakeAt,
             dough = config.toCalculation(),
+            toppings = config.toppingsFrom(plan.toppings).zip(config.toppingScales) { set, scale ->
+                PlanToppings(
+                    name = planner.ingredientName(set.nameKey),
+                    toppings = set.scaled(scale).toppings.associate { planner.ingredientName(it.nameKey) to it.grams.rounded() },
+                )
+            },
             steps = timeline.steps.map { step ->
                 PlanStep(
                     title = planner.stepTitle(step.titleKey),

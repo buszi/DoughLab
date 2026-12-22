@@ -1,6 +1,5 @@
 package io.buszi.doughlab.core.focaccia
 
-import io.buszi.doughlab.core.math.dough.DoughIngredientKeys
 import io.buszi.doughlab.core.math.dough.DoughStepKeys
 import io.buszi.doughlab.core.math.pan.RectangularPan
 import io.buszi.doughlab.core.math.pan.RoundPan
@@ -53,13 +52,14 @@ class FocacciaConfigTest {
     }
 
     @Test
-    fun listsTheDoughAndTheToppings() {
-        val items = FocacciaConfig().ingredients()
-        assertEquals(items.size, items.map { it.id }.toSet().size)
-        assertEquals(
-            listOf(DoughIngredientKeys.TOPPING_OIL to 30.0, FocacciaIngredientKeys.ROSEMARY to 3.0, FocacciaIngredientKeys.COARSE_SALT to 4.8),
-            items.takeLast(3).map { it.nameKey to it.amountGrams },
-        )
+    fun scalesToppingsWithTheAreaOfEachPan() {
+        val config = FocacciaConfig(FocacciaInput(pans = listOf(RectangularPan(40.0, 30.0), RectangularPan(30.0, 20.0))))
+        assertEquals(listOf(1.0, 0.5), config.toppingScales)
+
+        val draft = config.toDraft("Friday")
+        assertEquals(listOf("focaccia_classic", "focaccia_classic"), draft.toppings.map { it.id })
+        // Oil and coarse salt are always at home.
+        assertEquals(listOf(FocacciaIngredientKeys.ROSEMARY to 4.5), draft.ingredients.map { it.nameKey to it.amountGrams })
     }
 
     private companion object {

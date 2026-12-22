@@ -96,17 +96,66 @@ class MvpSmokeTest(unittest.TestCase):
 
         self.save_plan("Friday Napoletana")
         app.expect_text("plan_batch", "5 balls × 260 g")
-        for ingredient in ("ingredient_flour", "ingredient_water"):
+        app.tap("tab_dough")
+        app.wait_for("ingredient_flour")
+        app.tap("tab_toppings")
+        for ingredient in ("ingredient_tomatoes", "ingredient_basil"):
             app.tap(ingredient)
             app.wait_until(lambda: app.attribute(ingredient, "checked") == "true", f"{ingredient} to be checked")
 
         app.restart()
         app.expect_text("saved_plan_summary", "5 balls · 68%")
-        app.expect_text("saved_plan_progress", "2/8 prepped")
+        app.expect_text("saved_plan_progress", "2/3 prepped")
         app.tap("saved_plan_card")
         app.expect_text("plan_title", "Friday Napoletana")
-        checked = {name: app.attribute(f"ingredient_{name}", "checked") for name in ("flour", "water", "salt")}
-        self.assertEqual({"flour": "true", "water": "true", "salt": "false"}, checked)
+        app.scroll_to("ingredient_basil")
+        checked = {name: app.attribute(f"ingredient_{name}", "checked") for name in ("tomatoes", "fior_di_latte", "basil")}
+        self.assertEqual({"tomatoes": "true", "fior_di_latte": "false", "basil": "true"}, checked)
+
+    def test_each_pizza_has_its_own_toppings(self):
+        app = self.app
+        app.start_fresh()
+        app.tap(NAPOLETANA)
+        self.save_plan("Party")
+        self.assertFalse(app.is_shown("ingredient_flour"), "Essentials aren't on the shopping list")
+        app.tap("portion_1")
+        app.tap("topping_set_diavola")
+        app.wait_until_gone("topping_set_diavola")
+        app.scroll_to("ingredient_spicy_salami")
+
+        # A pizza of the user's own, which other plans can use too.
+        app.tap("portion_2")
+        app.tap("btn_create_toppings")
+        app.type("input_toppings_name", "Funghi")
+        app.type("topping_0_name", "Porcini")
+        app.type("topping_0_grams", "45")
+        app.tap("btn_save_toppings")
+        app.wait_until_gone("btn_save_toppings")
+        app.scroll_to("ingredient_custom")
+
+        # The bake gets a copy, so its pizzas can change without the plan's.
+        app.tap("btn_start_baking")
+        app.tap("btn_confirm_baking")
+        app.wait_for("btn_end_baking")
+        app.tap("tab_toppings")
+        app.tap("portion_1")
+        app.tap("topping_set_margherita")
+        app.wait_until_gone("topping_set_margherita")
+        app.scroll_to("btn_add_topping")
+        self.assertFalse(app.is_shown("ingredient_spicy_salami"))
+        app.scroll_to("btn_end_baking")
+        app.tap("btn_end_baking")
+        app.tap("btn_confirm_end_baking")
+        app.tap("saved_plan_card")
+        app.scroll_to("ingredient_spicy_salami")
+        app.tap("btn_back")
+
+        app.tap(TEGLIA)
+        self.save_plan("Teglia")
+        app.tap("portion_0")
+        app.tap("topping_set_own")
+        app.wait_until_gone("topping_set_own")
+        app.scroll_to("ingredient_custom")
 
     def test_teglia_scales_with_pan_dimensions(self):
         app = self.app
@@ -144,7 +193,7 @@ class MvpSmokeTest(unittest.TestCase):
 
         app.restart()
         app.expect_text("saved_plan_summary", "1 pan · 100%")
-        app.expect_text("saved_plan_progress", "1/8 prepped")
+        app.expect_text("saved_plan_progress", "1/1 prepped")
         app.tap("saved_plan_card")
         app.expect_text("plan_title", "Friday focaccia")
 

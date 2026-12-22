@@ -32,7 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** @param onAdd receives 0 grams when no amount was given. */
 @Composable
-internal fun AddToppingDialog(onAdd: (name: String, grams: Double) -> Unit, onDismiss: () -> Unit) {
+internal fun AddItemDialog(onAdd: (name: String, grams: Double) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var amount by rememberSaveable { mutableStateOf("") }
     val grams = parseGrams(amount)
@@ -85,6 +85,6 @@ internal fun parseGrams(text: String): Double? =
 
 @PreviewLightDark
 @Composable
-private fun AddToppingDialogPreview() {
-    PreviewSurface { AddToppingDialog({ _, _ -> }, {}) }
+private fun AddItemDialogPreview() {
+    PreviewSurface { AddItemDialog({ _, _ -> }, {}) }
 }

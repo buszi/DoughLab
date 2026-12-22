@@ -1,12 +1,13 @@
 package io.buszi.doughlab.core.math.dough
 
 import io.buszi.doughlab.core.math.timeline.PrepTimeline
+import io.buszi.doughlab.core.math.topping.shoppingList
 import io.buszi.doughlab.core.math.yeast.FermentationProfile
-import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import io.buszi.doughlab.core.model.plan.PlanDraft
 import io.buszi.doughlab.core.model.time.TimeCalculator
-import kotlinx.datetime.LocalTime
+import io.buszi.doughlab.core.model.topping.ToppingSet
 import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
 
 private val dinnerTime = LocalTime(19, 0)
 
@@ -28,7 +29,12 @@ interface DoughConfig {
 
     fun timeline(bakeAt: Instant): PrepTimeline
 
-    fun ingredients(): List<IngredientItem>
+
+    /** The classic toppings of this category. New plans start with the first one. */
+    val classicToppings: List<ToppingSet>
+
+    /** How much of a [ToppingSet] each ball or pan needs, in the order of [batch]. */
+    val toppingScales: List<Double>
 
     fun toJson(): String
 
@@ -39,10 +45,18 @@ interface DoughConfig {
         return timeCalculator.nextAt(dinnerTime, notBefore = now + preparation)
     }
 
-    fun toDraft(title: String) = PlanDraft(
-        plannerId = plannerId,
-        title = title.trim(),
-        configJson = toJson(),
-        ingredients = ingredients(),
-    )
+    /** One set for each ball or pan: the [chosen] ones, or the first classic where there is none. */
+    fun toppingsFrom(chosen: List<ToppingSet>): List<ToppingSet> =
+        List(toppingScales.size) { chosen.getOrNull(it) ?: classicToppings.first() }
+
+    fun toDraft(title: String): PlanDraft {
+        val toppings = toppingsFrom(emptyList())
+        return PlanDraft(
+            plannerId = plannerId,
+            title = title.trim(),
+            configJson = toJson(),
+            toppings = toppings,
+            ingredients = shoppingList(toppings, toppingScales),
+        )
+    }
 }

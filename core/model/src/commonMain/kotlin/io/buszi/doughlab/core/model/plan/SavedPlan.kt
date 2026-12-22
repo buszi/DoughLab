@@ -1,6 +1,7 @@
 package io.buszi.doughlab.core.model.plan
 
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
+import io.buszi.doughlab.core.model.topping.ToppingSet
 import kotlin.time.Instant
 
 /**
@@ -8,6 +9,9 @@ import kotlin.time.Instant
  *
  * @property targetBakeAt when to bake, or null if this is a saved plan and not a bake.
  * @property configJson the planner's own inputs, serialized by the planner that created the plan.
+ * @property toppings what goes on each pizza or pan, before scaling to its size. Plans saved before toppings
+ * could be chosen have none.
+ * @property ingredients the shopping list. The dough isn't in it.
  */
 data class SavedPlan(
     val id: String,
@@ -15,6 +19,7 @@ data class SavedPlan(
     val title: String,
     val targetBakeAt: Instant?,
     val configJson: String,
+    val toppings: List<ToppingSet>,
     val ingredients: List<IngredientItem>,
     val createdAt: Instant,
     val updatedAt: Instant,

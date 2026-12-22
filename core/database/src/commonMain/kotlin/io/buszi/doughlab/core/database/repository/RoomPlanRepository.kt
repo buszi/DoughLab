@@ -30,7 +30,7 @@ internal class RoomPlanRepository(
     override suspend fun startBake(planId: String, bakeAt: Instant): String? {
         val plan = observePlan(planId).first() ?: return null
         val ingredients = plan.ingredients.map { it.copy(isChecked = false) }
-        return create(PlanDraft(plan.plannerId, plan.title, plan.configJson, ingredients), bakeAt)
+        return create(PlanDraft(plan.plannerId, plan.title, plan.configJson, plan.toppings, ingredients), bakeAt)
     }
 
     private suspend fun create(draft: PlanDraft, bakeAt: Instant?): String {
@@ -41,6 +41,7 @@ internal class RoomPlanRepository(
             title = draft.title,
             targetBakeAt = bakeAt,
             configJson = draft.configJson,
+            toppings = draft.toppings,
             ingredients = draft.ingredients.map { it.copy(id = newId()) },
             createdAt = now,
             updatedAt = now,
@@ -63,7 +64,9 @@ internal class RoomPlanRepository(
 
     private suspend fun save(plan: SavedPlan) = planDao.savePlan(
         plan = plan.toEntity(),
-        ingredients = plan.ingredients.mapIndexed { index, item -> item.toEntity(plan.id, sortOrder = index) },
+        ingredients = plan.ingredients.mapIndexed { index, item ->
+            item.copy(id = item.id.ifEmpty { newId() }).toEntity(plan.id, sortOrder = index)
+        },
     )
 
     private fun newId(): String = Uuid.random().toString()

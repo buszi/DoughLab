@@ -17,4 +17,16 @@
         <item quantity="many">%1$d blach</item>
         <item quantity="other">%1$d blachy</item>
     </plurals>
+    <plurals name="for_pizzas">
+        <item quantity="one">na %1$d pizzę</item>
+        <item quantity="few">na %1$d pizze</item>
+        <item quantity="many">na %1$d pizz</item>
+        <item quantity="other">na %1$d pizzy</item>
+    </plurals>
+    <plurals name="for_pans">
+        <item quantity="one">na %1$d blachę</item>
+        <item quantity="few">na %1$d blachy</item>
+        <item quantity="many">na %1$d blach</item>
+        <item quantity="other">na %1$d blachy</item>
+    </plurals>
 </resources>

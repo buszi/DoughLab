@@ -16,7 +16,7 @@ data object FocacciaCalculatorRoute : NavKey
 /**
  * One saved plan, or one bake.
  *
- * @property showTimeline opens the timeline instead of the ingredients.
+ * @property showTimeline opens the timeline instead of the toppings.
  */
 @Serializable
 data class FocacciaPlanRoute(val planId: String, val showTimeline: Boolean = false) : NavKey
@@ -40,7 +40,7 @@ fun EntryProviderScope<NavKey>.focacciaEntries(onBack: () -> Unit, onReplace: (r
     entry<FocacciaPlanRoute> { route ->
         PlanDetailScreen(
             planId = route.planId,
-            initialTab = if (route.showTimeline) PlanTab.TIMELINE else PlanTab.INGREDIENTS,
+            initialTab = if (route.showTimeline) PlanTab.TIMELINE else PlanTab.TOPPINGS,
             onBack = onBack,
             onBakeStarted = { bakeId -> onReplace(FocacciaPlanRoute(bakeId, showTimeline = true)) },
         )

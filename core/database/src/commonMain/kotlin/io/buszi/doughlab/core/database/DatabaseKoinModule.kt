@@ -2,6 +2,7 @@ package io.buszi.doughlab.core.database
 
 import io.buszi.doughlab.core.database.dao.BakeNoteDao
 import io.buszi.doughlab.core.database.dao.PlanDao
+import io.buszi.doughlab.core.database.dao.ToppingSetDao
 import io.buszi.doughlab.core.model.ModelKoinModule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -14,10 +15,16 @@ import org.koin.core.annotation.Single
 class DatabaseKoinModule {
     @Single
     fun database(factory: DatabaseBuilderFactory): AppDatabase =
-        factory.create().addMigrations(forgetPastBakeTimes, separateBakesFromPlans).setQueryCoroutineContext(Dispatchers.IO).build()
+        factory.create()
+            .addMigrations(forgetPastBakeTimes, separateBakesFromPlans, turnChecklistsIntoShoppingLists)
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .build()
 
     @Single
     fun planDao(database: AppDatabase): PlanDao = database.planDao()
+
+    @Single
+    fun toppingSetDao(database: AppDatabase): ToppingSetDao = database.toppingSetDao()
 
     @Single
     fun bakeNoteDao(database: AppDatabase): BakeNoteDao = database.bakeNoteDao()

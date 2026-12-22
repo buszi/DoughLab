@@ -186,11 +186,12 @@ Registers two planners sharing `:core:pizza`:
 * **Outputs:**
   * Exact gram breakdown for one dough + dough weight for each pan + timeline. The dough rises in one piece, is divided into the pans and proofs there before baking.
 
-#### C. Pizza Ingredient & Topping Planner
+#### C. Toppings and the Shopping List (shared by all doughs, in `:core:planner`)
 
-* Attached to any calculated pizza batch (and persisted when saved).
-* `PizzaIngredients` in `:core:pizza` scales Margherita presets plus user-added custom toppings: per ball for Napoletana (75 g San Marzano tomatoes, 80 g Fior di Latte, 2 g basil, 7 g olive oil, within the AVPN 2024 ranges), per cm² of pan for Teglia (0.125 g tomatoes, 0.135 g Fior di Latte).
-* Produces a **unified checkable shopping & mise-en-place list** combining Dough Ingredients + Toppings, grouped by `IngredientRole` or shopping category.
+* Every ball or pan of a plan has its own `ToppingSet`, such as a Margherita. New plans start with the first classic set of the category on all of them.
+* Classics come from `:core:<category>`. The user can change them, restore them, and add sets of their own, for use in any plan of the category. Plans keep copies, so changing a set only affects the plan it was opened from.
+* Pizza classics, with grams for one ball: Margherita (75 g San Marzano tomatoes, 80 g Fior di Latte), Marinara, Diavola, Capricciosa and Quattro formaggi. Sources are in `PizzaToppings`. A pan needs as much as one ball for every 600 cm².
+* **Shopping list:** the toppings of all balls or pans added up, plus items added by hand. The dough's ingredients and toppings marked as always at home (`isStaple`, such as oil or oregano) aren't on it. When toppings change, a tick stays unless more is needed than before.
 
 ### 5.3 Focaccia Module (`:feature:focaccia`)
 
@@ -202,7 +203,7 @@ One planner (`focaccia`) for a soft, very wet focaccia, using `:core:focaccia`:
   * Hydration (default `80.0` %, range `70.0..100.0`)
   * Olive oil (default `4.0` %, range `0.0..10.0`) and salt (default `2.0` %, range `1.5..3.0`)
   * Fermentation profile with 48 h in total by default, of which `2 h` for the first rise and `5 h` for the final rise in the pan. The yeast estimate is doubled as in Teglia
-* **Toppings:** per cm² of pan: 0.025 g olive oil, 0.0025 g rosemary, 0.004 g coarse salt. The last two are estimates, since recipes don't weigh them.
+* **Toppings:** one classic set for a 40 x 30 cm pan: 30 g olive oil, 3 g rosemary, 5 g coarse salt. The last two are estimates, since recipes don't weigh them.
 
 ### 5.4 Baking and the Active Fermentation Timer (Live Updates)
 
@@ -227,14 +228,15 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `configJson: String` (serialized planner-specific input config so any future plugin persists cleanly without schema migrations)
    * `createdAtEpochMillis: Long`
    * `updatedAtEpochMillis: Long`
-2. `PlanIngredientEntity`
+   * `toppingsJson: String` (one `ToppingSet` for each ball or pan; an empty list means the classic one)
+2. `PlanIngredientEntity` (the shopping list)
    * `id: String`
    * `planId: String` (FK -> `SavedPlanEntity.id`, `ON DELETE CASCADE`)
    * `name: String`
    * `customLabel: String?`
    * `amountGrams: Double`
    * `bakersPercentage: Double?`
-   * `role: String` (`IngredientRole.name`)
+   * `role: String` (`IngredientRole.name`: `TOPPING` if it follows from the toppings, `OTHER` if added by hand)
    * `isChecked: Boolean`
    * `sortOrder: Int`
 3. `BakeNoteEntity` (lightweight hook for bake history & AI queries)
@@ -243,6 +245,11 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `rating: Int?`
    * `notes: String`
    * `createdAtEpochMillis: Long`
+4. `ToppingSetEntity` (sets made by the user, and classics they changed under the original id)
+   * `id: String`
+   * `category: String` (`PlannerCategory.name`)
+   * `name: String`
+   * `toppingsJson: String`
 
 ### Room KMP Implementation Rules (`expect/actual` Builder)
 
@@ -326,7 +333,7 @@ The tools of the in-app assistant (8.3), built with `androidx.appfunctions`. The
 3. `createAndSavePizzaPlan(title: String, dough: AppFunctionDoughRequest): AppFunctionSavedPlan`
    * Calculates dough + default toppings and persists a new `SavedPlanEntity` + `PlanIngredientEntity` list in Room.
 4. `getSavedPlanChecklist(planTitleOrId: String): AppFunctionChecklist`
-   * Returns ingredients and checked/unchecked status for a saved plan.
+   * Returns the shopping list of a saved plan, with what is already bought or prepared.
 5. `updateIngredientChecked(planId: String, ingredientName: String, checked: Boolean): AppFunctionChecklist`
    * Marks an ingredient bought/prepped.
 6. `getSavedPlan(planTitleOrId: String): AppFunctionPlan`

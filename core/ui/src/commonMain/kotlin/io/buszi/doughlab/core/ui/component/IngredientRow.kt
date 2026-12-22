@@ -33,6 +33,8 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * @param amount formatted weight, e.g. "630 g".
+ * @param onCheckedChange null for a plain row that can't be ticked.
+ * @param supportingText small second line, e.g. "for 4 pizzas".
  * @param bakersPercentage formatted baker's percentage, or null to hide the pill.
  */
 @Composable
@@ -40,27 +42,42 @@ fun IngredientRow(
     name: String,
     amount: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
+    supportingText: String? = null,
     bakersPercentage: String? = null,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .then(
+                if (onCheckedChange == null) {
+                    Modifier
+                } else {
+                    Modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+                },
+            )
             .heightIn(min = 52.dp)
             .padding(vertical = 8.dp)
             .alpha(if (checked) 0.5f else 1f),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundedCheckbox(checked)
-        Text(
-            text = name,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            textDecoration = if (checked) TextDecoration.LineThrough else null,
-        )
+        if (onCheckedChange != null) RoundedCheckbox(checked)
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.bodyLarge,
+                textDecoration = if (checked) TextDecoration.LineThrough else null,
+            )
+            if (supportingText != null) {
+                Text(
+                    text = supportingText,
+                    style = MaterialTheme.typography.bodyMedium.tabular(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (bakersPercentage != null) {
             Text(
                 text = bakersPercentage,
@@ -111,9 +128,9 @@ private fun RoundedCheckbox(checked: Boolean) {
 private fun IngredientRowPreview() {
     PreviewSurface {
         Column(Modifier.padding(horizontal = 16.dp)) {
-            IngredientRow(name = "Flour", amount = "619 g", bakersPercentage = "100%", checked = false, onCheckedChange = {})
+            IngredientRow(name = "Flour", amount = "619 g", bakersPercentage = "100%", checked = false, onCheckedChange = null)
             IngredientRow(name = "Salt", amount = "17.3 g", bakersPercentage = "2.8%", checked = true, onCheckedChange = {})
-            IngredientRow(name = "Fresh basil", amount = "8 g", checked = false, onCheckedChange = {})
+            IngredientRow(name = "Fresh basil", amount = "8 g", checked = false, onCheckedChange = {}, supportingText = "for 4 pizzas")
         }
     }
 }

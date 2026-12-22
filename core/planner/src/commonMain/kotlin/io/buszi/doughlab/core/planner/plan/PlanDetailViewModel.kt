@@ -5,8 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.buszi.doughlab.core.ai.assistant.CulinaryAssistant
 import io.buszi.doughlab.core.database.repository.PlanRepository
+import io.buszi.doughlab.core.database.repository.ToppingSetRepository
 import io.buszi.doughlab.core.math.dough.DoughConfig
+import io.buszi.doughlab.core.math.dough.DoughIngredientKeys
 import io.buszi.doughlab.core.math.dough.DoughPlanner
+import io.buszi.doughlab.core.math.dough.toIngredients
+import io.buszi.doughlab.core.math.topping.countWith
+import io.buszi.doughlab.core.math.topping.withToppings
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import io.buszi.doughlab.core.model.ingredient.IngredientRole
 import io.buszi.doughlab.core.model.plan.SavedPlan
@@ -15,33 +20,46 @@ import io.buszi.doughlab.core.model.session.FermentationSession
 import io.buszi.doughlab.core.model.session.FermentationSessionTracker
 import io.buszi.doughlab.core.model.session.SessionStep
 import io.buszi.doughlab.core.model.time.TimeCalculator
+import io.buszi.doughlab.core.model.topping.ToppingSet
 import io.buszi.doughlab.core.planner.plan.model.BakeDraft
 import io.buszi.doughlab.core.planner.plan.model.BakeScheduleUi
 import io.buszi.doughlab.core.planner.plan.model.PlanDetailUiState
 import io.buszi.doughlab.core.planner.plan.model.PlanTimer
+import io.buszi.doughlab.core.planner.plan.model.ShoppingItemUi
 import io.buszi.doughlab.core.planner.plan.model.TimelineStepUi
+import io.buszi.doughlab.core.planner.plan.model.ToppingSetOrigin
+import io.buszi.doughlab.core.planner.plan.model.ToppingSetUi
 import io.buszi.doughlab.core.ui.component.PrepTimelineStatus
 import io.buszi.respawn.respawnMutableStateFlow
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.koin.android.annotation.KoinViewModel
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.Provided
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @KoinViewModel
 class PlanDetailViewModel(
     @InjectedParam private val planId: String,
     savedStateHandle: SavedStateHandle,
     private val planRepository: PlanRepository,
+    private val toppingSetRepository: ToppingSetRepository,
     private val plannerRegistry: PlannerRegistry,
     private val timeCalculator: TimeCalculator,
     @Provided private val sessionTracker: FermentationSessionTracker,
@@ -57,36 +75,82 @@ class PlanDetailViewModel(
     /** The id of each bake started here, to open it. */
     val startedBakeIds: Flow<String> = startedBakes.receiveAsFlow()
 
+    /** Events run one after another, because changing toppings rewrites the whole shopping list. */
+    private val eventMutex = Mutex()
+
     private var isDeleting = false
 
     val uiState: StateFlow<PlanDetailUiState> = combine(
         planRepository.observePlan(planId),
         sessionTracker.activeSession,
         timeCalculator.everyMinute(),
-        mutableBakeDraft,
+        combine(mutableBakeDraft, observeToppingSets(), ::Pair),
         ::createState,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanDetailUiState.Loading)
 
     fun onEvent(event: PlanDetailEvent) {
         viewModelScope.launch {
-            when (event) {
-                is PlanDetailEvent.CheckIngredient -> planRepository.setIngredientChecked(event.id, event.checked)
-                is PlanDetailEvent.AddTopping -> planRepository.addIngredient(planId, topping(event))
-                is PlanDetailEvent.RemoveTopping -> planRepository.deleteIngredient(event.id)
-                PlanDetailEvent.ScheduleBake -> suggestBakeTime()
-                is PlanDetailEvent.MoveBakeDay -> moveBake { timeCalculator.plusDays(it, event.days) }
-                is PlanDetailEvent.MoveBakeTime -> moveBake { it + event.minutes.minutes }
-                PlanDetailEvent.DismissSchedule -> mutableBakeDraft.value = BakeDraft()
-                PlanDetailEvent.StartBaking -> startBaking()
-                PlanDetailEvent.StartTimer -> startTimer()
-                PlanDetailEvent.StopTimer -> sessionTracker.stop()
-                PlanDetailEvent.DeletePlan -> {
-                    isDeleting = true
-                    stopOwnTimer()
-                    planRepository.deletePlan(planId)
-                }
+            eventMutex.withLock { handle(event) }
+        }
+    }
+
+    private suspend fun handle(event: PlanDetailEvent) {
+        when (event) {
+            is PlanDetailEvent.CheckIngredient -> planRepository.setIngredientChecked(event.id, event.checked)
+            is PlanDetailEvent.AddItem -> planRepository.addIngredient(planId, item(event))
+            is PlanDetailEvent.RemoveItem -> planRepository.deleteIngredient(event.id)
+            is PlanDetailEvent.ChooseToppings -> chooseToppings(event)
+            is PlanDetailEvent.SaveToppings -> saveToppings(event)
+            is PlanDetailEvent.DeleteToppings -> toppingSetRepository.deleteToppingSet(event.setId)
+            PlanDetailEvent.ScheduleBake -> suggestBakeTime()
+            is PlanDetailEvent.MoveBakeDay -> moveBake { timeCalculator.plusDays(it, event.days) }
+            is PlanDetailEvent.MoveBakeTime -> moveBake { it + event.minutes.minutes }
+            PlanDetailEvent.DismissSchedule -> mutableBakeDraft.value = BakeDraft()
+            PlanDetailEvent.StartBaking -> startBaking()
+            PlanDetailEvent.StartTimer -> startTimer()
+            PlanDetailEvent.StopTimer -> sessionTracker.stop()
+            PlanDetailEvent.DeletePlan -> {
+                isDeleting = true
+                stopOwnTimer()
+                planRepository.deletePlan(planId)
             }
         }
+    }
+
+    /** The user's sets come after the classic ones. Those they changed stay in their place. */
+    private fun observeToppingSets(): Flow<List<ToppingSetUi>> = planRepository.observePlan(planId)
+        .map { plan -> plan?.planner() to plan?.readConfig()?.classicToppings.orEmpty() }
+        .distinctUntilChanged()
+        .flatMapLatest { (planner, classics) ->
+            if (planner == null) return@flatMapLatest flowOf(emptyList())
+            toppingSetRepository.observeToppingSets(planner.category).map { saved ->
+                val savedById = saved.associateBy { it.id }
+                val classicIds = classics.map { it.id }.toSet()
+                classics.map { classic ->
+                    savedById[classic.id]?.let { ToppingSetUi(it, ToppingSetOrigin.CHANGED_CLASSIC) }
+                        ?: ToppingSetUi(classic, ToppingSetOrigin.CLASSIC)
+                } + saved.filter { it.id !in classicIds }.map { ToppingSetUi(it, ToppingSetOrigin.OWN) }
+            }
+        }
+
+    private suspend fun chooseToppings(event: PlanDetailEvent.ChooseToppings) {
+        val chosen = observeToppingSets().first().find { it.set.id == event.setId }?.set ?: return
+        changeToppings { index, set -> if (index == event.portion) chosen else set }
+    }
+
+    private suspend fun saveToppings(event: PlanDetailEvent.SaveToppings) {
+        val category = planRepository.observePlan(planId).first()?.planner()?.category ?: return
+        val saved = event.set.copy(id = toppingSetRepository.saveToppingSet(category, event.set))
+        changeToppings { index, set -> if (index == event.portion || set.id == saved.id) saved else set }
+    }
+
+    private suspend fun changeToppings(change: (index: Int, set: ToppingSet) -> ToppingSet) {
+        val plan = planRepository.observePlan(planId).first() ?: return
+        val config = plan.readConfig() ?: return
+        val toppings = config.toppingsFrom(plan.toppings).mapIndexed(change)
+        planRepository.updatePlan(
+            plan.copy(toppings = toppings, ingredients = plan.ingredients.withToppings(toppings, config.toppingScales)),
+        )
     }
 
     private suspend fun suggestBakeTime() {
@@ -110,9 +174,9 @@ class PlanDetailViewModel(
         if (sessionTracker.activeSession.value?.planId == planId) sessionTracker.stop()
     }
 
-    /** The repository gives the topping its id. */
-    private fun topping(event: PlanDetailEvent.AddTopping) =
-        IngredientItem(id = "", nameKey = event.name.trim(), amountGrams = event.grams, role = IngredientRole.TOPPING)
+    /** The repository gives the item its id. */
+    private fun item(event: PlanDetailEvent.AddItem) =
+        IngredientItem(id = "", nameKey = event.name.trim(), amountGrams = event.grams, role = IngredientRole.OTHER)
 
     private suspend fun startTimer() {
         val plan = planRepository.observePlan(planId).first() ?: return
@@ -132,19 +196,22 @@ class PlanDetailViewModel(
         plan: SavedPlan?,
         session: FermentationSession?,
         now: Instant,
-        draft: BakeDraft,
+        choices: Pair<BakeDraft, List<ToppingSetUi>>,
     ): PlanDetailUiState {
+        val (draft, toppingSets) = choices
         if (plan == null) return if (isDeleting) PlanDetailUiState.Deleted else PlanDetailUiState.NotFound
         val planner = plan.planner()
         val config = plan.readConfig()
-        val (dough, toppings) = plan.ingredients.partition { it.role in DOUGH_ROLES }
+        val portions = config?.run { toppingsFrom(plan.toppings).zip(toppingScales) { set, scale -> set.scaled(scale) } }.orEmpty()
         val steps = config?.steps(plan.targetBakeAt, now).orEmpty()
         return PlanDetailUiState.Ready(
             title = plan.title,
             config = config,
-            names = planner?.names(plan, steps).orEmpty(),
-            dough = dough,
-            toppings = toppings,
+            names = planner?.names(steps, plan.ingredients, portions + toppingSets.map { it.set }).orEmpty(),
+            dough = config?.calculate()?.total?.toIngredients().orEmpty(),
+            portions = portions,
+            toppingSets = toppingSets,
+            shoppingList = plan.ingredients.map { it.toShoppingItem(portions) },
             steps = steps,
             timer = when {
                 steps.isEmpty() || plan.targetBakeAt.let { it == null || it <= now } -> PlanTimer.UNAVAILABLE
@@ -160,12 +227,29 @@ class PlanDetailViewModel(
 
     private fun SavedPlan.readConfig(): DoughConfig? = planner()?.readConfig(configJson)
 
-    private suspend fun DoughPlanner.names(plan: SavedPlan, steps: List<TimelineStepUi>): Map<String, String> = buildMap {
+    private suspend fun DoughPlanner.names(
+        steps: List<TimelineStepUi>,
+        ingredients: List<IngredientItem>,
+        sets: List<ToppingSet>,
+    ): Map<String, String> = buildMap {
         for (step in steps) put(step.titleKey, stepTitle(step.titleKey))
-        for (item in plan.ingredients) {
-            val name = ingredientName(item.nameKey)
-            if (name != item.nameKey) put(item.nameKey, name)
+        val keys = ingredients.map { it.nameKey } + sets.map { it.nameKey } + sets.flatMap { set -> set.toppings.map { it.nameKey } } + DOUGH_KEYS
+        for (key in keys.toSet()) {
+            val name = ingredientName(key)
+            if (name != key) put(key, name)
         }
+    }
+
+    private fun IngredientItem.toShoppingItem(portions: List<ToppingSet>): ShoppingItemUi {
+        val isAddedByHand = role != IngredientRole.TOPPING
+        return ShoppingItemUi(
+            id = id,
+            nameKey = nameKey,
+            grams = amountGrams,
+            isChecked = isChecked,
+            portionCount = if (isAddedByHand) 0 else portions.countWith(nameKey),
+            isAddedByHand = isAddedByHand,
+        )
     }
 
     private fun DoughConfig.schedule(bakeAt: Instant, now: Instant): BakeScheduleUi {
@@ -196,13 +280,12 @@ class PlanDetailViewModel(
     }
 
     private companion object {
-        val DOUGH_ROLES = setOf(
-            IngredientRole.FLOUR,
-            IngredientRole.WATER,
-            IngredientRole.YEAST,
-            IngredientRole.SALT,
-            IngredientRole.FAT,
-            IngredientRole.PREFERMENT,
+        val DOUGH_KEYS = listOf(
+            DoughIngredientKeys.FLOUR,
+            DoughIngredientKeys.WATER,
+            DoughIngredientKeys.SALT,
+            DoughIngredientKeys.YEAST,
+            DoughIngredientKeys.DOUGH_OIL,
         )
     }
 }

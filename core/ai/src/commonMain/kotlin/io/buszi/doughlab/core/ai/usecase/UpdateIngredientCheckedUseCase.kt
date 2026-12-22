@@ -11,8 +11,7 @@ class UpdateIngredientCheckedUseCase(private val planRepository: PlanRepository,
     private val reader = PlanChecklistReader(planRepository, registry)
 
     /**
-     * @param ingredientName part of the name is enough. If it is listed twice, like the oil for the dough
-     * and for the topping, both change.
+     * @param ingredientName part of the name is enough. If it is listed twice, both change.
      * @throws NoSuchElementException if the plan or the ingredient doesn't exist.
      * @throws IllegalArgumentException if the name is empty or fits several ingredients.
      */

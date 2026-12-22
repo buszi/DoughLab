@@ -10,6 +10,7 @@ kotlin {
             api(project(":core:database"))
             implementation(libs.kotlinx.datetime)
             implementation(libs.respawn)
+            implementation(libs.kotlinx.serialization.json)
         }
     }
 }

@@ -17,7 +17,7 @@ data class PizzaCalculatorRoute(val plannerId: String) : NavKey
 /**
  * One saved plan, or one bake.
  *
- * @property showTimeline opens the timeline instead of the ingredients.
+ * @property showTimeline opens the timeline instead of the toppings.
  */
 @Serializable
 data class PizzaPlanRoute(val planId: String, val showTimeline: Boolean = false) : NavKey
@@ -42,7 +42,7 @@ fun EntryProviderScope<NavKey>.pizzaEntries(onBack: () -> Unit, onReplace: (rout
     entry<PizzaPlanRoute> { route ->
         PlanDetailScreen(
             planId = route.planId,
-            initialTab = if (route.showTimeline) PlanTab.TIMELINE else PlanTab.INGREDIENTS,
+            initialTab = if (route.showTimeline) PlanTab.TIMELINE else PlanTab.TOPPINGS,
             onBack = onBack,
             onBakeStarted = { bakeId -> onReplace(PizzaPlanRoute(bakeId, showTimeline = true)) },
         )

@@ -7,8 +7,8 @@ import io.buszi.doughlab.core.math.dough.EditableDoughConfig
 import io.buszi.doughlab.core.math.dough.PrefermentMode
 import io.buszi.doughlab.core.math.timeline.PrepTimeline
 import io.buszi.doughlab.core.math.yeast.FermentationProfile
-import io.buszi.doughlab.core.model.ingredient.IngredientItem
-import io.buszi.doughlab.core.pizza.ingredient.PizzaIngredients
+import io.buszi.doughlab.core.model.topping.ToppingSet
+import io.buszi.doughlab.core.pizza.ingredient.PizzaToppings
 import io.buszi.doughlab.core.pizza.napoletana.NapoletanaCalculator
 import io.buszi.doughlab.core.pizza.napoletana.NapoletanaInput
 import io.buszi.doughlab.core.pizza.teglia.TegliaCalculator
@@ -75,10 +75,13 @@ data class PizzaConfig(
         PizzaStyle.TEGLIA -> PizzaTimeline.teglia(teglia, bakeAt)
     }
 
-    override fun ingredients(): List<IngredientItem> = when (style) {
-        PizzaStyle.NAPOLETANA -> PizzaIngredients.napoletana(napoletana)
-        PizzaStyle.TEGLIA -> PizzaIngredients.teglia(teglia)
-    }
+    override val classicToppings: List<ToppingSet> get() = PizzaToppings.classics
+
+    override val toppingScales: List<Double>
+        get() = when (style) {
+            PizzaStyle.NAPOLETANA -> List(napoletana.ballCount) { 1.0 }
+            PizzaStyle.TEGLIA -> teglia.pans.map(PizzaToppings::scaleFor)
+        }
 
     override fun toJson(): String = DoughConfigJson.encode(serializer(), this)
 

@@ -18,6 +18,7 @@ kotlin {
             api(project(":core:model"))
             api(libs.kotlinx.coroutines.core)
             implementation(libs.androidx.room3.runtime)
+            implementation(libs.kotlinx.serialization.json)
         }
         androidMain.dependencies {
             implementation(libs.androidx.sqlite.framework)

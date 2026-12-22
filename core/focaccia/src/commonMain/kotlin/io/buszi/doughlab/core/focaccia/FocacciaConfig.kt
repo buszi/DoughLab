@@ -7,7 +7,7 @@ import io.buszi.doughlab.core.math.dough.DoughTimeline
 import io.buszi.doughlab.core.math.dough.EditableDoughConfig
 import io.buszi.doughlab.core.math.timeline.PrepTimeline
 import io.buszi.doughlab.core.math.yeast.FermentationProfile
-import io.buszi.doughlab.core.model.ingredient.IngredientItem
+import io.buszi.doughlab.core.model.topping.ToppingSet
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
@@ -29,7 +29,9 @@ data class FocacciaConfig(
 
     override fun timeline(bakeAt: Instant): PrepTimeline = DoughTimeline.pans(input.fermentation, bakeAt)
 
-    override fun ingredients(): List<IngredientItem> = FocacciaIngredients.of(input)
+    override val classicToppings: List<ToppingSet> get() = FocacciaToppings.classics
+
+    override val toppingScales: List<Double> get() = input.pans.map(FocacciaToppings::scaleFor)
 
     override fun withFermentation(fermentation: FermentationProfile): FocacciaConfig =
         copy(input = input.copy(fermentation = fermentation))

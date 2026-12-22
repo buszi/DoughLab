@@ -24,7 +24,8 @@ class CreateAndSavePizzaPlanUseCaseTest {
         assertEquals(listOf("pizza_napoletana", "Friday"), listOf(saved.plannerId, saved.title))
         assertNull(saved.targetBakeAt)
         assertEquals(6, PizzaConfig.fromJson(saved.configJson)?.napoletana?.ballCount)
-        assertEquals(8, saved.ingredients.size)
+        assertEquals(3, saved.ingredients.size)
+        assertEquals(6, saved.toppings.size)
         assertEquals(1560.0, result.dough.totalDoughGrams)
     }
 

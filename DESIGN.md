@@ -88,7 +88,7 @@
    * Used for Ball Count, Ball Weight, Dimensions.
    * Label on top, large tabular value in center, `-` and `+` circular `48.dp` icon buttons on left/right.
 4. **`IngredientRow`**
-   * Checkable row (`minHeight = 52.dp`) with custom rounded checkbox, ingredient name (left, `weight(1f)`), optional baker's % pill, and bold tabular gram value (right).
+   * Checkable row (`minHeight = 52.dp`) with custom rounded checkbox, ingredient name (left, `weight(1f)`), optional baker's % pill, and bold tabular gram value (right). Can have a small second line, and no checkbox where there is nothing to tick.
    * Checked state applies `0.5f` alpha + strikethrough on label.
 5. **`PrepTimelineItem`**
    * Vertical timeline rail (`2.dp` line + circular node dot; active node in `secondary`, completed in `outlineVariant`, upcoming in `primary`).
@@ -144,12 +144,13 @@
    * **Saved plan:** the total time (`Takes 24 h from start to baking`) and a `"Start baking"` button.
    * **While baking:** `Start Wed 19:00 · Bake Sat 19:00`, a prominent `"Start Live Timer"` pill button (`secondary` / Olive Sage fill) and an `"End baking"` text button, which asks first and then leads back to Home. It takes the place of the delete button, so that a bake isn't mistaken for the plan.
    * **Start Baking Sheet:** day and time steppers (30 min) for both the start and the bake. Moving one moves the other by the same amount, since the dough's total time is fixed. Opens on the first 19:00 that leaves enough time. A start in the past shows a warning in `error`; a bake time in the past also disables the button.
-2. **Tab Switcher:** Segmented control switching between **Ingredients** and **Timeline**.
-3. **Ingredients Tab:**
-   * Grouped by section header:
-     * **Dough** (Flour, Water, Salt, Yeast — auto-calculated totals), with a line above saying what goes into the biga, or how much dough each of several pans gets.
-     * **Toppings** (San Marzano Tomatoes, Fior di Latte, Fresh Basil, Olive Oil — scaled per ball/pan) + `"+ Add Topping"` text button. Each topping has a remove button.
-   * Uses `IngredientRow` with instant Room persistence on check/uncheck.
+2. **Tab Switcher:** Segmented control switching between **Toppings**, **Dough** and **Timeline**.
+3. **Toppings Tab:**
+   * **Pizzas** (or **Pans**): one card for each ball or pan with its number, the name of its toppings and what is in them. Tapping opens the toppings sheet.
+   * **Shopping list:** `IngredientRow`s with total grams and `for 4 pizzas`, ticked with instant Room persistence, and `"+ Add item"`. Only items added by hand have a remove button. A line above says that essentials aren't listed.
+   * **Toppings sheet:** the classic and own sets, the current one ticked, each with an edit button, and `"+ Create your own"`. Choosing one closes the sheet.
+   * **Toppings editor:** covers the screen, so that a swipe can't lose what was typed. A name, then for each ingredient its name, grams for this ball or pan and an `Always at home` chip. Own sets can be deleted and changed classics restored.
+   * **Dough Tab:** Flour, Water, Salt, Yeast and Oil as rows without a checkbox, with a line above saying what goes into the biga, or how much dough each of several pans gets.
 4. **Timeline Tab:**
    * Vertical list of `PrepTimelineItem`s with dates and the current stage highlighted while baking. Otherwise each shows how long after the start it begins (`After 2 h`).
 5. **Assistant Action:**

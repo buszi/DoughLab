@@ -3,15 +3,19 @@ package io.buszi.doughlab.core.planner.plan
 import androidx.lifecycle.SavedStateHandle
 import io.buszi.doughlab.core.math.dough.DoughIngredientKeys
 import io.buszi.doughlab.core.math.dough.DoughStepKeys
-import io.buszi.doughlab.core.model.plan.PlanDraft
 import io.buszi.doughlab.core.model.time.TimeCalculator
 import io.buszi.doughlab.core.planner.FakePlanRepository
 import io.buszi.doughlab.core.planner.FakeSessionTracker
+import io.buszi.doughlab.core.planner.FakeToppingSetRepository
 import io.buszi.doughlab.core.planner.assistant.FakeAssistant
 import io.buszi.doughlab.core.planner.fakeRegistry
 import io.buszi.doughlab.core.planner.plan.component.parseGrams
 import io.buszi.doughlab.core.planner.plan.model.PlanDetailUiState
 import io.buszi.doughlab.core.planner.plan.model.PlanTimer
+import io.buszi.doughlab.core.planner.plan.model.ToppingDraft
+import io.buszi.doughlab.core.planner.plan.model.ToppingSetDraft
+import io.buszi.doughlab.core.planner.plan.model.ToppingSetOrigin
+import io.buszi.doughlab.core.planner.plan.model.ToppingSetUi
 import io.buszi.doughlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.doughlab.core.ui.component.PrepTimelineStatus
 import kotlin.test.AfterTest
@@ -29,6 +33,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -44,13 +49,14 @@ class PlanDetailViewModelTest {
     private val bakeAt = Instant.parse("2026-12-25T18:00:00Z")
     private var now = bakeAt - 48.hours
     private val repository = FakePlanRepository()
+    private val toppingSets = FakeToppingSetRepository()
     private val sessionTracker = FakeSessionTracker()
     private val timeCalculator = TimeCalculator(
         clock = object : Clock { override fun now() = now },
         timeZoneProvider = { TimeZone.UTC },
     )
     private var openedId = "1"
-    private val viewModel by lazy { PlanDetailViewModel(openedId, SavedStateHandle(), repository, fakeRegistry, timeCalculator, sessionTracker, FakeAssistant()) }
+    private val viewModel by lazy { PlanDetailViewModel(openedId, SavedStateHandle(), repository, toppingSets, fakeRegistry, timeCalculator, sessionTracker, FakeAssistant()) }
 
     private val ready get() = assertIs<PlanDetailUiState.Ready>(viewModel.uiState.value)
 
@@ -65,27 +71,89 @@ class PlanDetailViewModelTest {
         isBaking: Boolean = true,
         body: suspend TestScope.() -> Unit,
     ) = runTest(UnconfinedTestDispatcher()) {
-        val ingredients = PreviewDoughConfig().ingredients()
-        repository.createPlan(PlanDraft("preview", "Friday", configJson, ingredients))
+        repository.createPlan(PreviewDoughConfig().toDraft("Friday").copy(configJson = configJson))
         if (isBaking) openedId = repository.startBake("1", bakeAt)!!
         backgroundScope.launch { viewModel.uiState.collect {} }
         body()
     }
 
+    private val shoppingList get() = ready.shoppingList.associate { it.nameKey to it.grams }
+
     @Test
-    fun splitsTheListIntoDoughAndToppings() = test {
+    fun showsDoughPizzasAndTheShoppingListApart() = test {
         assertEquals("Friday", ready.title)
         assertEquals(4, ready.dough.size)
-        assertEquals("Basil", ready.toppings.single().nameKey)
+        assertEquals(List(4) { "Margherita" }, ready.portions.map { it.nameKey })
+        assertEquals(mapOf("ingredient_cheese" to 320.0, "Basil" to 8.0), shoppingList)
+        assertEquals(listOf(4, 4), ready.shoppingList.map { it.portionCount })
     }
 
     @Test
-    fun savesChecksAndCustomToppings() = test(isBaking = false) {
-        viewModel.onEvent(PlanDetailEvent.CheckIngredient(DoughIngredientKeys.WATER, checked = true))
-        assertEquals(listOf(DoughIngredientKeys.WATER), ready.dough.filter { it.isChecked }.map { it.nameKey })
+    fun choosingToppingsForOnePizzaChangesTheShoppingList() = test(isBaking = false) {
+        viewModel.onEvent(PlanDetailEvent.CheckIngredient("Basil", checked = true))
+        viewModel.onEvent(PlanDetailEvent.AddItem("Lemonade", 0.0))
+        viewModel.onEvent(PlanDetailEvent.ChooseToppings(portion = 1, setId = "ham"))
 
-        viewModel.onEvent(PlanDetailEvent.AddTopping(" Nduja ", 60.0))
-        assertEquals("Nduja" to 60.0, ready.toppings.last().run { nameKey to amountGrams })
+        assertEquals(listOf("Margherita", "Ham and cheese", "Margherita", "Margherita"), ready.portions.map { it.nameKey })
+        assertEquals(mapOf("ingredient_cheese" to 300.0, "Basil" to 6.0, "Ham" to 35.0, "Lemonade" to 0.0), shoppingList)
+        assertEquals(listOf("Basil"), ready.shoppingList.filter { it.isChecked }.map { it.nameKey })
+        assertEquals(1, ready.shoppingList.single { it.nameKey == "Ham" }.portionCount)
+    }
+
+    @Test
+    fun ownToppingsAreSavedAndUsed() = test(isBaking = false) {
+        val draft = ToppingSetDraft(name = " Funghi ", toppings = listOf(ToppingDraft("name of INGREDIENT_CHEESE", "90,5"), ToppingDraft("Mushrooms"), ToppingDraft()))
+        assertTrue(draft.canSave)
+        viewModel.onEvent(PlanDetailEvent.SaveToppings(2, draft.toToppingSet(scale = 1.0, ready::keyOf)))
+
+        assertEquals("Funghi", ready.portions[2].nameKey)
+        assertEquals(330.5, shoppingList["ingredient_cheese"])
+        assertEquals(0.0, shoppingList["Mushrooms"])
+        assertEquals("own1" to ToppingSetOrigin.OWN, ready.toppingSets.last().run { set.id to origin })
+
+        // Deleting it only takes it off the list to choose from.
+        viewModel.onEvent(PlanDetailEvent.DeleteToppings("own1"))
+        assertEquals(listOf("margherita", "ham"), ready.toppingSets.map { it.set.id })
+        assertEquals("Funghi", ready.portions[2].nameKey)
+    }
+
+    @Test
+    fun aChangedClassicReplacesItInThisPlanAndCanBeRestored() = test(isBaking = false) {
+        viewModel.onEvent(PlanDetailEvent.ChooseToppings(0, "ham"))
+        val classic = ready.toppingSets.first().set
+        viewModel.onEvent(PlanDetailEvent.SaveToppings(0, classic.copy(toppings = classic.toppings.take(1))))
+
+        assertEquals(mapOf("ingredient_cheese" to 320.0), shoppingList)
+        assertEquals(listOf(ToppingSetOrigin.CHANGED_CLASSIC, ToppingSetOrigin.CLASSIC), ready.toppingSets.map { it.origin })
+
+        viewModel.onEvent(PlanDetailEvent.DeleteToppings(classic.id))
+        assertEquals(ToppingSetUi(classic, ToppingSetOrigin.CLASSIC), ready.toppingSets.first())
+    }
+
+    @Test
+    fun plansWithoutChosenToppingsGetTheFirstClassic() = test {
+        repository.plans.update { plans -> plans.map { it.copy(toppings = emptyList()) } }
+        assertEquals(List(4) { "Margherita" }, ready.portions.map { it.nameKey })
+    }
+
+    @Test
+    fun toppingsOfABakeLeaveThePlanAlone() = test {
+        val plan = repository.plans.value.first()
+        viewModel.onEvent(PlanDetailEvent.ChooseToppings(0, "ham"))
+
+        assertEquals("Ham and cheese", ready.portions.first().nameKey)
+        assertEquals(plan, repository.plans.value.first())
+    }
+
+    @Test
+    fun savesTicksAndItemsAddedByHand() = test(isBaking = false) {
+        viewModel.onEvent(PlanDetailEvent.CheckIngredient("ingredient_cheese", checked = true))
+        assertEquals(listOf("ingredient_cheese"), ready.shoppingList.filter { it.isChecked }.map { it.nameKey })
+
+        viewModel.onEvent(PlanDetailEvent.AddItem(" Nduja ", 60.0))
+        assertEquals(Triple("Nduja", 60.0, true), ready.shoppingList.last().run { Triple(nameKey, grams, isAddedByHand) })
+        viewModel.onEvent(PlanDetailEvent.RemoveItem("Nduja"))
+        assertEquals(2, ready.shoppingList.size)
     }
 
     @Test
@@ -108,17 +176,14 @@ class PlanDetailViewModelTest {
     }
 
     @Test
-    fun keepsTheChecklistWhenTheInputsCannotBeRead() = test(configJson = "{}") {
+    fun keepsTheShoppingListWhenTheInputsCannotBeRead() = test(configJson = "{}") {
         assertNull(ready.config)
         assertEquals(emptyList(), ready.steps)
-        assertEquals(4, ready.dough.size)
+        assertEquals(2, ready.shoppingList.size)
     }
 
     @Test
-    fun removesAToppingAndDeletesThePlan() = test(isBaking = false) {
-        viewModel.onEvent(PlanDetailEvent.RemoveTopping("basil"))
-        assertEquals(0, ready.toppings.size)
-
+    fun deletesThePlan() = test(isBaking = false) {
         viewModel.onEvent(PlanDetailEvent.DeletePlan)
         assertEquals(PlanDetailUiState.Deleted, viewModel.uiState.value)
         assertEquals(emptyList(), repository.plans.value)
@@ -174,8 +239,8 @@ class PlanDetailViewModelTest {
         assertTrue(ready.isBaking)
         assertEquals(bakeAt, ready.steps.last().startAt)
         val plan = repository.plans.value.first()
-        viewModel.onEvent(PlanDetailEvent.CheckIngredient(ready.dough.first().id, checked = true))
-        viewModel.onEvent(PlanDetailEvent.AddTopping("Nduja", 60.0))
+        viewModel.onEvent(PlanDetailEvent.CheckIngredient(ready.shoppingList.first().id, checked = true))
+        viewModel.onEvent(PlanDetailEvent.AddItem("Nduja", 60.0))
         viewModel.onEvent(PlanDetailEvent.StartTimer)
         viewModel.onEvent(PlanDetailEvent.DeletePlan)
 
