@@ -99,15 +99,23 @@ class MvpSmokeTest(unittest.TestCase):
         app.tap("tab_dough")
         app.wait_for("ingredient_flour")
         app.tap("tab_toppings")
+        app.wait_for("ingredient_tomatoes")
+        self.assertEqual("false", app.attribute("ingredient_tomatoes", "checkable"), "Only bakes have something to tick")
+        app.tap("btn_start_baking")
+        app.tap("btn_confirm_baking")
+        app.wait_for("btn_end_baking")
+        app.tap("tab_toppings")
         for ingredient in ("ingredient_tomatoes", "ingredient_basil"):
+            app.scroll_to(ingredient)
             app.tap(ingredient)
             app.wait_until(lambda: app.attribute(ingredient, "checked") == "true", f"{ingredient} to be checked")
 
         app.restart()
         app.expect_text("saved_plan_summary", "5 balls · 68%")
-        self.assertFalse(app.is_shown("saved_plan_progress"), "Only bakes show what is prepped")
-        app.tap("saved_plan_card")
+        app.expect_text("saved_plan_progress", "2/3 prepped")
+        app.tap("active_plan_card")
         app.expect_text("plan_title", "Friday Napoletana")
+        app.tap("tab_toppings")
         app.scroll_to("ingredient_basil")
         checked = {name: app.attribute(f"ingredient_{name}", "checked") for name in ("tomatoes", "fior_di_latte", "basil")}
         self.assertEqual({"tomatoes": "true", "fior_di_latte": "false", "basil": "true"}, checked)
@@ -188,11 +196,11 @@ class MvpSmokeTest(unittest.TestCase):
 
         self.save_plan("Friday focaccia")
         app.expect_text("plan_batch", "1 pan")
-        app.tap("ingredient_rosemary")
-        app.wait_until(lambda: app.attribute("ingredient_rosemary", "checked") == "true", "the rosemary to be checked")
+        app.wait_for("ingredient_rosemary")
 
         app.restart()
         app.expect_text("saved_plan_summary", "1 pan · 100%")
+        self.assertFalse(app.is_shown("saved_plan_progress"), "Only bakes show what is prepped")
         app.tap("saved_plan_card")
         app.expect_text("plan_title", "Friday focaccia")
 

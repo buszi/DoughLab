@@ -191,7 +191,7 @@ Registers two planners sharing `:core:pizza`:
 * Every ball or pan of a plan has its own `ToppingSet`, such as a Margherita. New plans start with the first classic set of the category on all of them.
 * Classics come from `:core:<category>`. The user can change them, restore them, and add sets of their own, for use in any plan of the category. Plans keep copies, so changing a set only affects the plan it was opened from.
 * Pizza classics, with grams for one ball: Margherita (75 g San Marzano tomatoes, 80 g Fior di Latte), Marinara, Diavola, Capricciosa and Quattro formaggi. Sources are in `PizzaToppings`. A pan needs as much as one ball for every 600 cm².
-* **Shopping list:** the toppings of all balls or pans added up, plus items added by hand. The dough's ingredients and toppings marked as always at home (`isStaple`, such as oil or oregano) aren't on it. When toppings change, a tick stays unless more is needed than before.
+* **Shopping list:** the toppings of all balls or pans added up, plus items added by hand. The dough's ingredients and toppings marked as always at home (`isStaple`, such as oil or oregano) aren't on it. Only a bake's list can be ticked, by the user or the assistant. When toppings change, a tick stays unless more is needed than before.
 
 ### 5.3 Focaccia Module (`:feature:focaccia`)
 

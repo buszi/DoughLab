@@ -147,7 +147,7 @@
 2. **Tab Switcher:** Segmented control switching between **Toppings**, **Dough** and **Timeline**.
 3. **Toppings Tab:**
    * **Pizzas** (or **Pans**): one card for each ball or pan with its number, the name of its toppings and what is in them. Tapping opens the toppings sheet.
-   * **Shopping list:** `IngredientRow`s with total grams and `for 4 pizzas`, ticked with instant Room persistence, and `"+ Add item"`. Only items added by hand have a remove button. A line above says that essentials aren't listed.
+   * **Shopping list:** `IngredientRow`s with total grams and `for 4 pizzas`, ticked with instant Room persistence while baking and without checkboxes in a saved plan, and `"+ Add item"`. Only items added by hand have a remove button. A line above says that essentials aren't listed.
    * **Toppings sheet:** the classic and own sets, the current one ticked, each with an edit button, and `"+ Create your own"`. Choosing one closes the sheet.
    * **Toppings editor:** covers the screen, so that a swipe can't lose what was typed. A name, then for each ingredient its name, grams for this ball or pan and an `Always at home` chip. Own sets can be deleted and changed classics restored.
    * **Dough Tab:** Flour, Water, Salt, Yeast and Oil as rows without a checkbox, with a line above saying what goes into the biga, or how much dough each of several pans gets.

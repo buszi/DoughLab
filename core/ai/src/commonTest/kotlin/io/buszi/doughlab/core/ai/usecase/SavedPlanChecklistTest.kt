@@ -9,6 +9,7 @@ import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 
@@ -21,6 +22,8 @@ class SavedPlanChecklistTest {
 
     private suspend fun save(title: String, style: PizzaStyle = PizzaStyle.TEGLIA): String =
         repository.createPlan(PizzaConfig(style).toDraft(title))
+
+    private suspend fun bake(title: String): String = repository.startBake(save(title), Instant.parse("2026-12-25T18:00:00Z"))!!
 
     private fun PlanChecklist.checked() = items.filter { it.isChecked }.map { it.name }
 
@@ -52,7 +55,7 @@ class SavedPlanChecklistTest {
 
     @Test
     fun checksAndUnchecksByName() = runTest {
-        val id = save("Friday")
+        val id = bake("Friday")
         assertEquals(listOf("Świeża bazylia"), updateChecked(id, "swieza", checked = true).checked())
         assertEquals(listOf("Fior di latte", "Świeża bazylia"), updateChecked(id, "fior", checked = true).checked())
         assertEquals(listOf("Fior di latte"), updateChecked(id, "świeża", checked = false).checked())
@@ -60,15 +63,22 @@ class SavedPlanChecklistTest {
     }
 
     @Test
-    fun checksAnIngredientListedTwice() = runTest {
+    fun ticksOnlyBakes() = runTest {
         val id = save("Friday")
+        assertFailsWith<IllegalArgumentException> { updateChecked(id, "bazylia", checked = true) }
+        assertEquals(emptyList(), getChecklist(id).checked())
+    }
+
+    @Test
+    fun checksAnIngredientListedTwice() = runTest {
+        val id = bake("Friday")
         repository.plans.update { plans -> plans.map { it.copy(ingredients = it.ingredients + it.ingredients.last().copy(id = "extra")) } }
         assertEquals(listOf("Świeża bazylia", "Świeża bazylia"), updateChecked(id, "bazylia", checked = true).checked())
     }
 
     @Test
     fun leavesOutTheDoughAndStaples() = runTest {
-        val id = save("Friday")
+        val id = bake("Friday")
         assertEquals(3, getChecklist(id).items.size)
         assertFailsWith<NoSuchElementException> { updateChecked(id, "maka", checked = true) }
         assertFailsWith<NoSuchElementException> { updateChecked(id, "olive oil", checked = true) }
@@ -76,7 +86,7 @@ class SavedPlanChecklistTest {
 
     @Test
     fun refusesUnknownIngredientsAndPlans() = runTest {
-        val id = save("Friday")
+        val id = bake("Friday")
         assertFailsWith<NoSuchElementException> { updateChecked(id, "pineapple", checked = true) }
         assertFailsWith<NoSuchElementException> { updateChecked("missing", "swieza", checked = true) }
         assertFailsWith<IllegalArgumentException> { updateChecked(id, "", checked = true) }

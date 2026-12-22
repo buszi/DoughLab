@@ -113,7 +113,8 @@ abstract class BaseDoughLabAppFunctionService : AppFunctionService() {
     }
 
     /**
-     * Marks an item on the shopping list of a saved plan as bought or prepared, or removes the mark.
+     * Marks an item on the shopping list of a plan being baked as bought or prepared, or removes the mark. Fails for a
+     * saved plan that isn't being baked.
      *
      * @param planId The ID of the plan.
      * @param ingredientName The name of the ingredient in the plan's checklist, or part of it. If the same name is

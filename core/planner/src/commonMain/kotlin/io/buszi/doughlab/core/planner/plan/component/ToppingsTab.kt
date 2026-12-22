@@ -47,7 +47,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.doughlab.core.ui.resources.Res as CoreRes
 
-/** What goes on each pizza or pan, and what to buy for all of them. */
+/** What goes on each pizza or pan, and what to buy for all of them. Only a bake has something to tick. */
 @Composable
 internal fun ToppingsTab(
     plan: PlanDetailUiState.Ready,
@@ -86,7 +86,7 @@ internal fun ToppingsTab(
                 name = plan.nameOf(item.nameKey),
                 isKnown = item.nameKey in plan.names,
                 batch = batch,
-                onCheckedChange = { onCheckedChange(item.id, it) },
+                onCheckedChange = { checked: Boolean -> onCheckedChange(item.id, checked) }.takeIf { plan.isBaking },
                 onRemove = { onRemoveItem(item.id) },
             )
         }
@@ -130,14 +130,18 @@ private fun PortionCard(label: String, name: String, toppings: String, onClick: 
     }
 }
 
-/** Only items added by hand can be removed here. The others follow from the pizzas. */
+/**
+ * Only items added by hand can be removed here. The others follow from the pizzas.
+ *
+ * @param onCheckedChange null in a saved plan, which is only a template.
+ */
 @Composable
 private fun ShoppingRow(
     item: ShoppingItemUi,
     name: String,
     isKnown: Boolean,
     batch: DoughBatch?,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: ((Boolean) -> Unit)?,
     onRemove: () -> Unit,
 ) {
     val tag = if (isKnown) item.nameKey else "ingredient_custom"
@@ -145,7 +149,7 @@ private fun ShoppingRow(
         IngredientRow(
             name = name,
             amount = if (item.grams > 0) gramsText(item.grams) else "",
-            checked = item.isChecked,
+            checked = item.isChecked && onCheckedChange != null,
             onCheckedChange = onCheckedChange,
             modifier = Modifier.weight(1f).testTag(tag),
             supportingText = if (item.portionCount > 0) forPortionsText(batch, item.portionCount) else null,
@@ -166,6 +170,13 @@ private fun ShoppingRow(
 @Composable
 private fun ToppingsTabPreview() {
     PreviewSurface { ToppingsTab(previewPlan(PreviewDoughConfig()), {}, { _, _ -> }, {}, {}, Modifier.padding(16.dp)) }
+}
+
+@PreviewLightDark
+@Composable
+private fun SavedPlanToppingsPreview() {
+    val plan = previewPlan(PreviewDoughConfig(), isBaking = false)
+    PreviewSurface { ToppingsTab(plan, {}, { _, _ -> }, {}, {}, Modifier.padding(16.dp)) }
 }
 
 @PreviewLightDark

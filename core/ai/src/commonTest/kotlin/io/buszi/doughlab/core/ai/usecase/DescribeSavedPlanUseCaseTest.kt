@@ -56,6 +56,8 @@ class DescribeSavedPlanUseCaseTest {
         assertContains(lines, "This is a saved plan and not a bake, so it has no dates. The user picks them with the \"Start baking\" button.")
         assertFalse(lines.any { it.startsWith("Bake: ") || "202" in it })
         assertContains(lines, "- Step step_cold_ferment: 18h, 4 °C")
+        assertContains(lines, "- Świeża bazylia: 8 g")
+        assertFalse(lines.any { it.endsWith("ticked") })
         assertContains(lines, "- Step step_bake")
     }
 

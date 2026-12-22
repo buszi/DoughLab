@@ -43,10 +43,17 @@ class DescribeSavedPlanUseCase(
                 val toppings = set.toppings.map { (name, grams) -> if (grams > 0) "$name ${format(grams)} g" else name }
                 appendLine("- ${index + 1}, ${set.name}: ${toppings.joinToString()}")
             }
-            appendLine("Shopping list for all of them, the only things to tick. Dough ingredients and staples aren't on it:")
+            val isBaking = plan.bakeAt != null
+            val ticks = if (isBaking) "the only things to tick" else "which can be ticked only after \"Start baking\""
+            appendLine("Shopping list for all of them, $ticks. Dough ingredients and staples aren't on it:")
             getChecklist(planId).items.forEach { item ->
                 val amount = if (item.amountGrams > 0) ": ${format(item.amountGrams)} g" else ""
-                appendLine("- ${item.name}$amount, ${if (item.isChecked) "ticked" else "not ticked"}")
+                val tick = when {
+                    !isBaking -> ""
+                    item.isChecked -> ", ticked"
+                    else -> ", not ticked"
+                }
+                appendLine("- ${item.name}$amount$tick")
             }
             if (plan.steps.isNotEmpty()) {
                 appendLine("Steps:")
