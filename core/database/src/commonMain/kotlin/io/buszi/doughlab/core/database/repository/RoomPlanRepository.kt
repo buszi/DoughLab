@@ -47,6 +47,8 @@ internal class RoomPlanRepository(
     override suspend fun setIngredientChecked(ingredientId: String, checked: Boolean) =
         planDao.setIngredientChecked(ingredientId, checked)
 
+    override suspend fun deleteIngredient(ingredientId: String) = planDao.deleteIngredient(ingredientId)
+
     override suspend fun deletePlan(planId: String) = planDao.deletePlan(planId)
 
     private suspend fun save(plan: SavedPlan) = planDao.savePlan(

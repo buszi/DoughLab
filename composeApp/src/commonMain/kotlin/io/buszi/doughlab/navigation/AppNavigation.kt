@@ -29,6 +29,10 @@ internal fun AppNavigation(modifier: Modifier = Modifier) {
     fun open(route: NavKey) {
         if (backStack.last() != route) backStack.add(route)
     }
+    // Going back from a saved plan leads home, not to a calculator that would save it again.
+    fun replaceCurrent(route: NavKey) {
+        backStack[backStack.lastIndex] = route
+    }
     fun goBack() {
         if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
     }
@@ -42,8 +46,8 @@ internal fun AppNavigation(modifier: Modifier = Modifier) {
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider {
-            homeEntries(onOpenPlanner = ::open)
-            pizzaEntries(onBack = ::goBack)
+            homeEntries(onOpen = ::open)
+            pizzaEntries(onBack = ::goBack, onPlanSaved = ::replaceCurrent)
         },
     )
 }

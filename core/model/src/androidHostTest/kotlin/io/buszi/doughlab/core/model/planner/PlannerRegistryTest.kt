@@ -43,5 +43,7 @@ class PlannerRegistryTest {
         override val iconRes: DrawableResource get() = error("Not used")
         override val searchTagsRes: List<StringResource> = emptyList()
         override val route = object : NavKey {}
+        override fun planRoute(planId: String) = route
+        override suspend fun describePlan(configJson: String): String? = null
     }
 }

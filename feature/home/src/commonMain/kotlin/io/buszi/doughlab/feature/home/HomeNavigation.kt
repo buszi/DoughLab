@@ -15,7 +15,7 @@ val homeRoutes = SerializersModule {
     polymorphic(NavKey::class) { subclass(HomeRoute::class) }
 }
 
-/** @param onOpenPlanner receives the planner's own navigation route. */
-fun EntryProviderScope<NavKey>.homeEntries(onOpenPlanner: (route: NavKey) -> Unit) {
-    entry<HomeRoute> { HomeScreen(onOpenPlanner) }
+/** @param onOpen receives the navigation route of a planner or a saved plan. */
+fun EntryProviderScope<NavKey>.homeEntries(onOpen: (route: NavKey) -> Unit) {
+    entry<HomeRoute> { HomeScreen(onOpen) }
 }

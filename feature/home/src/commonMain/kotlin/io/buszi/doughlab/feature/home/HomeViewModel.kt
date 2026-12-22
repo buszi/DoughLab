@@ -62,7 +62,7 @@ class HomeViewModel(
         selectedCategory.value = category
     }
 
-    private fun createState(
+    private suspend fun createState(
         query: String,
         category: PlannerCategory?,
         planners: List<LocalizedPlanner>,
@@ -82,12 +82,14 @@ class HomeViewModel(
                 .filter { category == null || plannersById[it.plannerId]?.descriptor?.category == category }
                 .filter { search.matches(it.title, plannersById[it.plannerId]?.title.orEmpty()) }
                 .map {
+                    val planner = plannersById[it.plannerId]
                     SavedPlanCardUi(
                         id = it.id,
                         title = it.title,
-                        plannerTitle = plannersById[it.plannerId]?.title.orEmpty(),
+                        summary = planner?.descriptor?.describePlan(it.configJson) ?: planner?.title.orEmpty(),
                         checkedCount = it.checkedCount,
                         ingredientCount = it.ingredientCount,
+                        route = planner?.descriptor?.planRoute(it.id),
                     )
                 },
             isFiltered = category != null || !search.isEmpty,

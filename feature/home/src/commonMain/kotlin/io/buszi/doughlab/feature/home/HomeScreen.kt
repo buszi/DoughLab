@@ -12,7 +12,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal fun HomeScreen(
-    onOpenPlanner: (route: NavKey) -> Unit,
+    onOpen: (route: NavKey) -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -27,6 +27,6 @@ internal fun HomeScreen(
         uiState = uiState,
         searchState = searchState,
         onCategorySelect = viewModel::onCategorySelect,
-        onPlannerClick = onOpenPlanner,
+        onOpen = onOpen,
     )
 }

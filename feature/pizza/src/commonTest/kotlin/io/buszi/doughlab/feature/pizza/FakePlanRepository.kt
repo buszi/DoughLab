@@ -1,0 +1,44 @@
+package io.buszi.doughlab.feature.pizza
+
+import io.buszi.doughlab.core.database.repository.PlanRepository
+import io.buszi.doughlab.core.model.ingredient.IngredientItem
+import io.buszi.doughlab.core.model.plan.PlanDraft
+import io.buszi.doughlab.core.model.plan.SavedPlan
+import io.buszi.doughlab.core.model.plan.SavedPlanSummary
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlin.time.Instant
+
+/** Keeps plans in memory under the ids "1", "2" and so on. */
+class FakePlanRepository : PlanRepository {
+    val plans = MutableStateFlow(emptyList<SavedPlan>())
+
+    override fun observePlans(): Flow<List<SavedPlanSummary>> = error("Not used")
+
+    override fun observePlan(planId: String): Flow<SavedPlan?> = plans.map { plans -> plans.find { it.id == planId } }
+
+    override suspend fun createPlan(draft: PlanDraft): String {
+        val id = "${plans.value.size + 1}"
+        val time = Instant.fromEpochSeconds(0)
+        plans.value += with(draft) { SavedPlan(id, plannerId, title, targetBakeAt, configJson, ingredients, time, time) }
+        return id
+    }
+
+    override suspend fun updatePlan(plan: SavedPlan) = error("Not used")
+
+    override suspend fun addIngredient(planId: String, ingredient: IngredientItem) =
+        updateIngredients { it + ingredient.copy(id = ingredient.nameKey) }
+
+    override suspend fun setIngredientChecked(ingredientId: String, checked: Boolean) =
+        updateIngredients { items -> items.map { if (it.id == ingredientId) it.copy(isChecked = checked) else it } }
+
+    override suspend fun deleteIngredient(ingredientId: String) =
+        updateIngredients { items -> items.filter { it.id != ingredientId } }
+
+    override suspend fun deletePlan(planId: String) = plans.update { plans -> plans.filter { it.id != planId } }
+
+    private fun updateIngredients(change: (List<IngredientItem>) -> List<IngredientItem>) =
+        plans.update { plans -> plans.map { it.copy(ingredients = change(it.ingredients)) } }
+}

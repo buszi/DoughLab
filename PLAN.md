@@ -118,7 +118,7 @@
 
 ### Task 4.3: Save Plan, Topping Planner & Ingredient Checklist (`:feature:pizza`)
 
-* \[ \] **Task 4.3 Complete**
+* \[x\] **Task 4.3 Complete**
 * **Scope:**
   * Wire `"Save Plan"` action to persist `SavedPlanEntity` + auto-scaled dough ingredients + default pizza toppings (San Marzano tomatoes, Fior di Latte, basil, olive oil) into Room.
   * Build `PlanDetailScreen` with `Ingredients` and `Timeline` tabs, grouped `IngredientRow` checklist, and `"+ Add Topping"` dialog.

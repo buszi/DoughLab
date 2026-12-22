@@ -15,6 +15,7 @@ kotlin {
             implementation(project(":core:database"))
             implementation(project(":core:ai"))
             implementation(libs.kotlinx.datetime)
+            implementation(libs.kotlinx.serialization.json)
             implementation(libs.respawn)
         }
         getByName("androidDeviceTest").dependencies {

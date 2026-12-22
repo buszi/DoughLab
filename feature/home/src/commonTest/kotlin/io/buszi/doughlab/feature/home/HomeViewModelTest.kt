@@ -29,6 +29,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class, InternalResourceApi::class)
@@ -119,7 +120,16 @@ class HomeViewModelTest {
         viewModel.loadTexts()
 
         assertEquals("pl-title_napoletana", state.planners.first().title)
-        assertEquals("pl-title_napoletana", state.savedPlans.first().plannerTitle)
+        assertEquals("pl-title_napoletana", state.savedPlans.first().summary)
+    }
+
+    @Test
+    fun describesAndOpensPlansThroughTheirPlanner() = test {
+        plans.value = listOf(plan("1", "bread", "Loaf", configJson = "2 loaves"), plan("2", "removed", "Old plan"))
+
+        assertEquals("2 loaves", state.savedPlans.first().summary)
+        assertEquals(FakePlanRoute("1"), state.savedPlans.first().route)
+        assertNull(state.savedPlans.last().route)
     }
 
     @Test
@@ -129,8 +139,8 @@ class HomeViewModelTest {
         assertEquals(listOf("1", "2", "3", "4"), state.planIds())
     }
 
-    private fun plan(id: String, plannerId: String, title: String) =
-        SavedPlanSummary(id, plannerId, title, targetBakeAt = null, configJson = "{}", ingredientCount = 8, checkedCount = 2)
+    private fun plan(id: String, plannerId: String, title: String, configJson: String = "") =
+        SavedPlanSummary(id, plannerId, title, targetBakeAt = null, configJson = configJson, ingredientCount = 8, checkedCount = 2)
 
     private class FakePlanner(override val id: String, override val category: PlannerCategory, tags: String) : PlannerDescriptor {
         override val titleRes = string("title_$id")
@@ -139,8 +149,13 @@ class HomeViewModelTest {
         override val searchTagsRes = listOf(string(tags))
         override val route = object : NavKey {}
 
+        override fun planRoute(planId: String) = FakePlanRoute(planId)
+        override suspend fun describePlan(configJson: String) = configJson.ifEmpty { null }
+
         private fun string(key: String) = StringResource(key, key, emptySet())
     }
+
+    private data class FakePlanRoute(val planId: String) : NavKey
 
     private class FakePlanRepository(private val plans: Flow<List<SavedPlanSummary>>) : PlanRepository {
         override fun observePlans() = plans
@@ -149,6 +164,7 @@ class HomeViewModelTest {
         override suspend fun updatePlan(plan: SavedPlan) = error("Not used")
         override suspend fun addIngredient(planId: String, ingredient: IngredientItem) = error("Not used")
         override suspend fun setIngredientChecked(ingredientId: String, checked: Boolean) = error("Not used")
+        override suspend fun deleteIngredient(ingredientId: String) = error("Not used")
         override suspend fun deletePlan(planId: String) = error("Not used")
     }
 }

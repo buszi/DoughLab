@@ -122,7 +122,7 @@ internal fun ResultsCard(uiState: PizzaCalculatorUiState, modifier: Modifier = M
 }
 
 @Composable
-private fun batchText(config: PizzaConfig): String = when (config.style) {
+internal fun batchText(config: PizzaConfig): String = when (config.style) {
     PizzaStyle.NAPOLETANA -> config.napoletana.run {
         pluralStringResource(Res.plurals.ball_count_and_weight, ballCount, ballCount, gramsText(ballWeightGrams.toDouble()))
     }

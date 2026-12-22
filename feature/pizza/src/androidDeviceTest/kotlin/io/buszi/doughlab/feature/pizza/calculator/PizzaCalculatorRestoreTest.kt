@@ -6,6 +6,10 @@ import io.buszi.doughlab.core.math.pan.RectangularPan
 import io.buszi.doughlab.core.math.pan.RoundPan
 import io.buszi.doughlab.core.model.time.TimeCalculator
 import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorEvent.UpdateTeglia
+import io.buszi.doughlab.core.database.repository.PlanRepository
+import io.buszi.doughlab.core.model.ingredient.IngredientItem
+import io.buszi.doughlab.core.model.plan.PlanDraft
+import io.buszi.doughlab.core.model.plan.SavedPlan
 import io.buszi.respawn.RespawnDefaults
 import kotlinx.datetime.TimeZoneContext
 import org.junit.Test
@@ -19,6 +23,7 @@ class PizzaCalculatorRestoreTest {
     private fun viewModel(savedState: SavedStateHandle) = PizzaCalculatorViewModel(
         plannerId = "pizza_teglia",
         savedStateHandle = savedState,
+        planRepository = UnusedPlanRepository,
         timeCalculator = TimeCalculator(
             clock = object : Clock { override fun now() = Instant.parse("2026-12-22T10:00:00Z") },
             timeZoneProvider = { TimeZoneContext.System.get("Europe/Warsaw") },
@@ -37,4 +42,15 @@ class PizzaCalculatorRestoreTest {
 
         assertEquals(before.uiState.value, after.uiState.value)
     }
+}
+
+private object UnusedPlanRepository : PlanRepository {
+    override fun observePlans() = error("Not used")
+    override fun observePlan(planId: String) = error("Not used")
+    override suspend fun createPlan(draft: PlanDraft) = error("Not used")
+    override suspend fun updatePlan(plan: SavedPlan) = error("Not used")
+    override suspend fun addIngredient(planId: String, ingredient: IngredientItem) = error("Not used")
+    override suspend fun setIngredientChecked(ingredientId: String, checked: Boolean) = error("Not used")
+    override suspend fun deleteIngredient(ingredientId: String) = error("Not used")
+    override suspend fun deletePlan(planId: String) = error("Not used")
 }

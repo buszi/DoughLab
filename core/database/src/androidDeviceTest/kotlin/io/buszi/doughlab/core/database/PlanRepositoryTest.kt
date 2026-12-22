@@ -133,6 +133,14 @@ class PlanRepositoryTest {
     }
 
     @Test
+    fun deletingAnIngredientKeepsTheOthers() = runBlocking {
+        val id = repository.createPlan(draft)
+        repository.deleteIngredient(plan(id).ingredients[1].id)
+
+        assertEquals(listOf("ingredient_flour", "Nduja"), plan(id).ingredients.map { it.nameKey })
+    }
+
+    @Test
     fun listShowsNewestFirstWithProgress() = runBlocking {
         val older = repository.createPlan(draft)
         clock.now += 1.hours

@@ -112,6 +112,8 @@ interface PlannerDescriptor {
     val iconRes: DrawableResource
     val searchTagsRes: List<StringResource> // Localized keywords for EN/PL search
     val route: NavKey                       // Type-safe Navigation 3 route
+    fun planRoute(planId: String): NavKey   // Route to one of its saved plans
+    suspend fun describePlan(configJson: String): String? // e.g., "4 balls · 65%"
 }
 ```
 
@@ -181,7 +183,7 @@ Registers two planners sharing `:core:pizza`:
 #### C. Pizza Ingredient & Topping Planner
 
 * Attached to any calculated pizza batch (and persisted when saved).
-* Scales per-ball or per-pan presets (e.g., San Marzano tomatoes \~75g/ball, Fior di Latte \~80g/ball, fresh basil, Parmigiano, olive oil) plus user-added custom toppings.
+* `PizzaIngredients` in `:core:pizza` scales Margherita presets plus user-added custom toppings: per ball for Napoletana (75 g San Marzano tomatoes, 80 g Fior di Latte, 2 g basil, 7 g olive oil, within the AVPN 2024 ranges), per cm² of pan for Teglia (0.125 g tomatoes, 0.135 g Fior di Latte).
 * Produces a **unified checkable shopping & mise-en-place list** combining Dough Ingredients + Toppings, grouped by `IngredientRole` or shopping category.
 
 #### D. Active Fermentation Timer (Live Updates)

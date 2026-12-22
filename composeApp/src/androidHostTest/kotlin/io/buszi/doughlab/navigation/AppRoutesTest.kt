@@ -24,7 +24,7 @@ class AppRoutesTest {
             .koin.get<PlannerRegistry>().planners
         assertTrue(planners.isNotEmpty())
 
-        for (route in planners.map { it.route } + HomeRoute) {
+        for (route in planners.flatMap { listOf(it.route, it.planRoute("1")) } + HomeRoute) {
             assertEquals(route, json.decodeFromString(serializer, json.encodeToString(serializer, route)))
         }
     }

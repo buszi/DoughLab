@@ -114,7 +114,7 @@
 
 **Layout:** `Scaffold` with TopAppBar, scrollable input body, and a sticky bottom **Live Results Summary** card (or expandable bottom sheet).
 
-1. **Top Bar:** Back button, title (`Pizza Calculator`), and primary `Save Plan` button (added with saving in Task 4.3).
+1. **Top Bar:** Back button, title (`Pizza Calculator`), and primary `Save Plan` button that asks for a name; the saved plan then replaces the calculator, so Back leads home.
 2. **Mode Switcher:** Material 3 `SingleChoiceSegmentedButtonRow` (`Napoletana` | `Teglia`).
 3. **Input Controls (Napoletana mode):**
    * Row of 2 `TactileStepperCard`s: **Ball Count** (`4`) and **Ball Weight** (`260 g`).
@@ -134,12 +134,13 @@
 **Layout:** `Scaffold` with TopAppBar, tabbed content, and a floating `"Ask Assistant"` extended FAB / pill.
 
 1. **Header Block:**
+   * Delete button in the top bar, with a confirmation dialog.
    * Plan title (`Friday Napoletana`), metadata chips (`4 × 260g`, `65%`, `Biga`), and a prominent `"Start Live Timer"` pill button (`secondary` / Olive Sage fill).
 2. **Tab Switcher:** Segmented control switching between **Ingredients** and **Timeline**.
 3. **Ingredients Tab:**
    * Grouped by section header:
-     * **Dough** (Flour, Water, Salt, Yeast — auto-calculated).
-     * **Toppings** (San Marzano Tomatoes, Fior di Latte, Fresh Basil, Olive Oil — scaled per ball/pan) + `"+ Add Topping"` text button.
+     * **Dough** (Flour, Water, Salt, Yeast — auto-calculated totals), with a line above saying what goes into the biga, or how much dough each of several pans gets.
+     * **Toppings** (San Marzano Tomatoes, Fior di Latte, Fresh Basil, Olive Oil — scaled per ball/pan) + `"+ Add Topping"` text button. Each topping has a remove button.
    * Uses `IngredientRow` with instant Room persistence on check/uncheck.
 4. **Timeline Tab:**
    * Vertical list of `PrepTimelineItem`s anchored to the target bake time, highlighting the current active stage.

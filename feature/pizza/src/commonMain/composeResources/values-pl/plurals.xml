@@ -5,6 +5,12 @@
         <item quantity="many">%1$d kulek × %2$s</item>
         <item quantity="other">%1$d kulki × %2$s</item>
     </plurals>
+    <plurals name="ball_count_short">
+        <item quantity="one">%1$d kulka</item>
+        <item quantity="few">%1$d kulki</item>
+        <item quantity="many">%1$d kulek</item>
+        <item quantity="other">%1$d kulki</item>
+    </plurals>
     <plurals name="pan_count">
         <item quantity="one">%1$d blacha</item>
         <item quantity="few">%1$d blachy</item>

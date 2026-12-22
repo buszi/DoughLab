@@ -23,4 +23,10 @@ interface PlannerDescriptor {
 
     /** Type-safe `@Serializable` navigation route. */
     val route: NavKey
+
+    /** Route to one of this planner's saved plans. */
+    fun planRoute(planId: String): NavKey
+
+    /** One localized line about a saved plan, e.g. "4 balls · 65%", or null if [configJson] can't be read. */
+    suspend fun describePlan(configJson: String): String?
 }

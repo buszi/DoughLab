@@ -3,6 +3,7 @@ package io.buszi.doughlab.feature.pizza.planner
 import io.buszi.doughlab.core.model.planner.PlannerCategory
 import io.buszi.doughlab.core.model.planner.PlannerDescriptor
 import io.buszi.doughlab.feature.pizza.PizzaCalculatorRoute
+import io.buszi.doughlab.feature.pizza.PizzaPlanRoute
 import io.buszi.doughlab.feature.pizza.resources.Res
 import io.buszi.doughlab.feature.pizza.resources.ic_napoletana
 import io.buszi.doughlab.feature.pizza.resources.planner_napoletana_subtitle
@@ -19,6 +20,10 @@ internal class NapoletanaPlannerDescriptor : PlannerDescriptor {
     override val iconRes = Res.drawable.ic_napoletana
     override val searchTagsRes = listOf(Res.string.planner_napoletana_tags)
     override val route = PizzaCalculatorRoute(ID)
+
+    override fun planRoute(planId: String) = PizzaPlanRoute(planId)
+
+    override suspend fun describePlan(configJson: String) = describePizzaPlan(configJson)
 
     companion object {
         const val ID = "pizza_napoletana"

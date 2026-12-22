@@ -46,6 +46,9 @@ interface PlanDao {
     @Query("UPDATE plan_ingredient SET isChecked = :checked WHERE id = :ingredientId")
     suspend fun setIngredientChecked(ingredientId: String, checked: Boolean)
 
+    @Query("DELETE FROM plan_ingredient WHERE id = :ingredientId")
+    suspend fun deleteIngredient(ingredientId: String)
+
     @Query("DELETE FROM saved_plan WHERE id = :planId")
     suspend fun deletePlan(planId: String)
 

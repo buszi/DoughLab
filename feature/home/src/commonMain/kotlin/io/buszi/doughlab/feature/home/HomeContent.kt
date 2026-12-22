@@ -50,7 +50,7 @@ internal fun HomeContent(
     uiState: HomeUiState,
     searchState: TextFieldState,
     onCategorySelect: (PlannerCategory?) -> Unit,
-    onPlannerClick: (route: NavKey) -> Unit,
+    onOpen: (route: NavKey) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Two columns on phones, more on wide screens, one in a narrow bubble.
@@ -82,7 +82,7 @@ internal fun HomeContent(
                     title = planner.title,
                     subtitle = planner.subtitle,
                     icon = painterResource(planner.icon),
-                    onClick = { onPlannerClick(planner.route) },
+                    onClick = { onOpen(planner.route) },
                     modifier = Modifier.testTag("planner_card_${planner.id}"),
                 )
             }
@@ -90,7 +90,7 @@ internal fun HomeContent(
         if (uiState.savedPlans.isNotEmpty()) {
             sectionHeader(Res.string.home_section_saved_plans)
             items(uiState.savedPlans, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { plan ->
-                SavedPlanCard(plan, Modifier.testTag("saved_plan_card"))
+                SavedPlanCard(plan, onClick = { plan.route?.let(onOpen) }, Modifier.testTag("saved_plan_card"))
             }
         } else if (!uiState.isFiltered) {
             sectionHeader(Res.string.home_section_saved_plans)
@@ -129,7 +129,7 @@ private val previewState = HomeUiState(
         PlannerCardUi("napoletana", "Pizza Napoletana", "55–75% hydr.", CoreRes.drawable.ic_check, HomeRoute),
         PlannerCardUi("teglia", "Teglia alla Romana", "Any pan · 80% hydr.", CoreRes.drawable.ic_check, HomeRoute),
     ),
-    savedPlans = listOf(SavedPlanCardUi("1", "Friday Napoletana", "Pizza Napoletana", 4, 8)),
+    savedPlans = listOf(SavedPlanCardUi("1", "Friday Napoletana", "4 balls · 65%", 4, 8, HomeRoute)),
 )
 
 @PreviewLightDark
@@ -146,7 +146,7 @@ private fun HomeContentNoResultsPreview() {
             uiState = previewState.copy(planners = emptyList(), savedPlans = emptyList(), isFiltered = true),
             searchState = rememberTextFieldState("lasagne"),
             onCategorySelect = {},
-            onPlannerClick = {},
+            onOpen = {},
         )
     }
 }

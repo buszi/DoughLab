@@ -2,11 +2,15 @@ package io.buszi.doughlab.core.ui.format
 
 import androidx.compose.runtime.Composable
 import io.buszi.doughlab.core.ui.resources.Res
+import io.buszi.doughlab.core.ui.resources.number_decimal_separator
+import io.buszi.doughlab.core.ui.resources.number_grouping_separator
 import io.buszi.doughlab.core.ui.resources.unit_celsius
 import io.buszi.doughlab.core.ui.resources.unit_centimeters
 import io.buszi.doughlab.core.ui.resources.unit_grams
 import io.buszi.doughlab.core.ui.resources.unit_hours
+import io.buszi.doughlab.core.ui.resources.unit_minutes
 import io.buszi.doughlab.core.ui.resources.unit_percent
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -26,3 +30,20 @@ fun celsiusText(celsius: Double): String =
 @Composable
 fun centimetersText(centimeters: Double): String =
     stringResource(Res.string.unit_centimeters, rememberNumberFormat().format(centimeters, 1))
+
+/** "20 min", "2 h" or "1 h 40 min" */
+@Composable
+fun durationText(minutes: Int): String {
+    val hours = minutes / 60
+    val rest = minutes % 60
+    return listOfNotNull(
+        if (hours > 0) hoursText(hours.toDouble()) else null,
+        if (rest > 0 || hours == 0) stringResource(Res.string.unit_minutes, rest) else null,
+    ).joinToString(" ")
+}
+
+/** [percentText] for use outside of Compose. */
+suspend fun loadPercentText(percent: Double, decimals: Int = 1): String {
+    val format = NumberFormat(getString(Res.string.number_decimal_separator), getString(Res.string.number_grouping_separator))
+    return getString(Res.string.unit_percent, format.format(percent, decimals))
+}

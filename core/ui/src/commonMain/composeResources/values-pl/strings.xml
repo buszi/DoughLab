@@ -13,6 +13,7 @@
     <string name="unit_grams">%1$s g</string>
     <string name="unit_percent">%1$s%</string>
     <string name="unit_hours">%1$s h</string>
+    <string name="unit_minutes">%1$d min</string>
     <string name="unit_celsius">%1$s°C</string>
     <string name="unit_centimeters">%1$s cm</string>
     <string-array name="weekdays_short">

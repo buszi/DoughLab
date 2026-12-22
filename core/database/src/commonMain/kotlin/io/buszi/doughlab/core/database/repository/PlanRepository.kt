@@ -24,5 +24,7 @@ interface PlanRepository {
 
     suspend fun setIngredientChecked(ingredientId: String, checked: Boolean)
 
+    suspend fun deleteIngredient(ingredientId: String)
+
     suspend fun deletePlan(planId: String)
 }
