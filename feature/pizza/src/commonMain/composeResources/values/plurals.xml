@@ -1,0 +1,10 @@
+<resources>
+    <plurals name="ball_count_and_weight">
+        <item quantity="one">%1$d ball × %2$s</item>
+        <item quantity="other">%1$d balls × %2$s</item>
+    </plurals>
+    <plurals name="pan_count">
+        <item quantity="one">%1$d pan</item>
+        <item quantity="other">%1$d pans</item>
+    </plurals>
+</resources>

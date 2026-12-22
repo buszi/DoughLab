@@ -25,6 +25,10 @@ Read the relevant section before starting a task; don't work from memory of them
 - `:core:ui` holds `DoughLabTheme`, the shared components and the font. Use `TextStyle.tabular()` for numbers. Dialogs and bottom sheets need `Modifier.exposeTestTags()` on their content, since they don't inherit it from `App()`.
 - Generated resources are `<module namespace>.resources.Res`.
 - Feature modules apply `doughlab.feature` (Compose, Koin, serialization, `:core:model`, `:core:ui`). Navigation is Navigation 3: each feature exposes its `NavKey` routes, a `SerializersModule` listing all of them (a missing one crashes when the back stack is saved) and an `EntryProviderScope<NavKey>` extension, all wired in `AppNavigation.kt`; `:feature:home` opens planners only through `PlannerDescriptor.route`.
+- Screen state that must survive process death goes through Respawn: one small `@Serializable` class in `savedStateHandle.respawnMutableStateFlow(...)`, with derived values recalculated. Test it on a device, since JVM tests have no `Bundle`.
+- Results passed back between screens go through Boomerang (`io.github.buszi.boomerang`), not yet added. For panes or sheets that stay visible, use its `ObservableBoomerangStore`.
+- The current time, time zone and calendar maths come from the injected `core.model.time.TimeCalculator`, never from `Clock.System` or `TimeZoneContext` in a ViewModel. Tests give it a fixed clock and zone.
+- Numbers, units and dates are formatted with `core.ui.format`, never by hand.
 - Koin silently ignores annotations on `actual` classes, and the config check doesn't notice. Provide them through an annotated function in `androidMain` instead.
 - Room is Room 3: package `androidx.room3`, not `androidx.room`. Features use `PlanRepository`, never DAOs or entities. Changing an entity needs a version bump and a migration; commit the new file in `core/database/schemas/`.
 
@@ -45,6 +49,7 @@ Appium skips installing an APK whose `versionCode` is already on the device, so 
 
 ## Hard rules
 
+- No underscore prefixes. The private mutable side of a state is prefixed `mutable`: `mutableUiState` behind `uiState`.
 - One model per file, named after the type. Group related models into subpackages (e.g. `core.model.ingredient`, `core.model.planner`).
 - `commonMain` never imports `android.*` or `java.*`. Use `kotlin.uuid.Uuid`, `kotlinx.datetime`, `kotlinx.serialization`.
 - `:feature:*` depends only on `:core:*`, never on another feature. Only `:composeApp` aggregates features.

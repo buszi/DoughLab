@@ -2,6 +2,7 @@ package io.buszi.doughlab.core.pizza.teglia
 
 import io.buszi.doughlab.core.math.pan.RectangularPan
 import io.buszi.doughlab.core.math.pan.RoundPan
+import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,7 +49,7 @@ class TegliaCalculatorTest {
     @Test
     fun yeastIsInTheRangeOfPublishedRecipes() {
         // Published 24 h fridge recipes use roughly 3-5 g of fresh yeast per kg of flour
-        val percent = TegliaCalculator.calculate(TegliaInput()).yeastPercent
+        val percent = TegliaCalculator.calculate(TegliaInput(fermentation = FermentationProfile(28.0, 1.0, 3.0, roomCelsius = 21.0))).yeastPercent
 
         assertEquals(0.4, percent, 0.1)
     }

@@ -2,14 +2,14 @@ package io.buszi.doughlab.core.database
 
 import io.buszi.doughlab.core.database.dao.BakeNoteDao
 import io.buszi.doughlab.core.database.dao.PlanDao
+import io.buszi.doughlab.core.model.ModelKoinModule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
-import kotlin.time.Clock
 
-@Module
+@Module(includes = [ModelKoinModule::class])
 @ComponentScan("io.buszi.doughlab.core.database")
 class DatabaseKoinModule {
     @Single
@@ -21,7 +21,4 @@ class DatabaseKoinModule {
 
     @Single
     fun bakeNoteDao(database: AppDatabase): BakeNoteDao = database.bakeNoteDao()
-
-    @Single
-    fun clock(): Clock = Clock.System
 }

@@ -6,44 +6,45 @@ import kotlin.math.pow
 /**
  * Fresh yeast needed for a direct dough, as a percentage of flour.
  *
- * Uses TXCraig1's baker's yeast prediction model (pizzamaking.com, topic 26831), the chart most
- * Neapolitan dough calculators are built on. Yeast speed follows the growth curve of Gänzle, Ehmann
- * & Hammes (1998) with Craig's fitted coefficients. Dough is treated as being at the given
- * temperature right away, so time spent cooling down and warming up is not modelled.
+ * Uses the empirical formula common in Italian pizza calculators, as published on
+ * massimodesantis.com/calcolatore-impasti-pizza-e-focaccia.html. An hour in the fridge counts as a
+ * tenth of an hour at room temperature. The formula ignores the fridge's temperature; here that tenth
+ * holds at 4 °C and is scaled for other temperatures.
  *
- * Real doughs vary with flour, salt and fridge, so treat the result as a starting point. AVPN's own
- * examples (2008 regulations, 23 °C) use roughly half as much.
+ * Real doughs vary with flour and fridge, so treat the result as a starting point. TXCraig1's chart,
+ * the other widely used model, gives about a third more for a three-day dough.
  */
 object YeastEstimator {
-    // rate(T) = x^B * e^(C * x), where x = 45 - T. The published scale factor cancels out.
-    private const val MAX_GROWTH_CELSIUS = 45.0
-    private const val B = 2.037020784
-    private const val C = -0.198964236
+    private const val FRIDGE_HOUR = 0.1
+    private const val FRIDGE_CELSIUS = 4.0
 
-    // Anchor: 0.048% instant yeast is ready in 12 h at 70 °F.
-    private const val ANCHOR_CELSIUS = 21.1111
-    private const val ANCHOR_HOURS = 12.0
-    private const val ANCHOR_INSTANT_PERCENT = 0.048
-    private const val EXPONENT = -1.6
-
-    /** AVPN and Craig both use 3 g of fresh yeast for 1 g of dry. */
-    private const val FRESH_PER_INSTANT = 3.0
+    /** Above this the formula would ask for more yeast again, so its author caps it here. */
+    private const val MAX_HYDRATION_PERCENT = 4.2 / 0.061
 
     private val FRESH_PERCENT = 0.01..3.0
 
-    fun freshYeastPercent(fermentation: FermentationProfile): Double {
+    fun freshYeastPercent(
+        fermentation: FermentationProfile,
+        hydrationPercent: Double,
+        saltPercent: Double,
+        oilPercent: Double = 0.0,
+    ): Double {
         val hours = with(fermentation) {
-            roomHours * relativeRate(roomCelsius) + coldHours * relativeRate(coldCelsius)
+            roomHours + coldHours * FRIDGE_HOUR * growthRate(coldCelsius) / growthRate(FRIDGE_CELSIUS)
         }
-        val instantPercent = ANCHOR_INSTANT_PERCENT * (hours / ANCHOR_HOURS).pow(EXPONENT)
-        return (instantPercent * FRESH_PER_INSTANT).coerceIn(FRESH_PERCENT)
+        val saltPerLiter = saltPercent / hydrationPercent * 1000
+        val oilPerLiter = oilPercent / hydrationPercent * 1000
+        val hydration = hydrationPercent.coerceAtMost(MAX_HYDRATION_PERCENT)
+
+        val inhibition = (1 + saltPerLiter / 200) * (1 + oilPerLiter / 300)
+        val waterFactor = 4.2 * hydration - 80 - 0.0305 * hydration * hydration
+        val yeastPerFlour = 2250 * inhibition / (waterFactor * fermentation.roomCelsius.pow(2.5) * hours.pow(1.2))
+        return (yeastPerFlour * 100).coerceIn(FRESH_PERCENT)
     }
 
-    /** Yeast speed compared with the anchor temperature. */
-    private fun relativeRate(celsius: Double): Double = rate(celsius) / rate(ANCHOR_CELSIUS)
-
-    private fun rate(celsius: Double): Double {
-        val x = MAX_GROWTH_CELSIUS - celsius
-        return x.pow(B) * exp(C * x)
+    /** Yeast growth curve of Gänzle, Ehmann & Hammes (1998) with TXCraig1's coefficients, unscaled. */
+    private fun growthRate(celsius: Double): Double {
+        val x = 45 - celsius
+        return x.pow(2.037020784) * exp(-0.198964236 * x)
     }
 }

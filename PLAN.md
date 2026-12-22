@@ -105,7 +105,7 @@
 
 ### Task 4.2: Pizza Calculator — Napoletana & Teglia UI (`:feature:pizza`)
 
-* \[ \] **Task 4.2 Complete**
+* \[x\] **Task 4.2 Complete**
 * **Scope:**
   * Register `NapoletanaPlannerDescriptor` and `TegliaPlannerDescriptor` with `@Single(binds = [PlannerDescriptor::class])` in `PizzaKoinModule`.
   * Build `PizzaCalculatorScreen` / `PizzaCalculatorContent` + `@KoinViewModel PizzaCalculatorViewModel` with `Napoletana | Teglia` segmented switcher, `TactileStepperCard`s, hydration slider + preset chips, preferment/yeast/salt controls, fermentation bottom sheet, and sticky **Live Results** card.

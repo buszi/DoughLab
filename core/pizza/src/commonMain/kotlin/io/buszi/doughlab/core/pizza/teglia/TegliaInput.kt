@@ -3,6 +3,7 @@ package io.buszi.doughlab.core.pizza.teglia
 import io.buszi.doughlab.core.math.pan.Pan
 import io.buszi.doughlab.core.math.pan.RectangularPan
 import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
+import kotlinx.serialization.Serializable
 
 /**
  * @property pans every pan to fill; sizes and shapes can differ. One dough is made for all of them.
@@ -10,18 +11,14 @@ import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
  * @property yeastPercentOverride fresh yeast relative to flour, or null to estimate it from
  * [fermentation].
  */
+@Serializable
 data class TegliaInput(
     val pans: List<Pan> = listOf(RectangularPan(lengthCm = 40.0, widthCm = 30.0)),
     val surfaceFactor: Double = 0.60,
     val hydrationPercent: Double = 80.0,
     val oilPercent: Double = 2.5,
     val saltPercent: Double = 2.5,
-    val fermentation: FermentationProfile = FermentationProfile(
-        roomHours = 4.0,
-        roomCelsius = 21.0,
-        coldHours = 24.0,
-        coldCelsius = 4.0,
-    ),
+    val fermentation: FermentationProfile = FermentationProfile(totalHours = 24.0, firstRiseHours = 2.0, finalRiseHours = 4.0),
     val yeastPercentOverride: Double? = null,
 ) {
     init {

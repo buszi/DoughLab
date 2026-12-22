@@ -10,7 +10,8 @@ object NapoletanaCalculator {
     fun calculate(input: NapoletanaInput): DoughBreakdown {
         val bigaFlourPercent = input.bigaFlourPercent.takeIf { input.prefermentMode == PrefermentMode.BIGA }
         val yeastPercent = if (bigaFlourPercent == null) {
-            input.yeastPercentOverride ?: YeastEstimator.freshYeastPercent(input.fermentation)
+            input.yeastPercentOverride
+                ?: YeastEstimator.freshYeastPercent(input.fermentation, input.hydrationPercent, input.saltPercent)
         } else {
             (input.yeastPercentOverride ?: Biga.FRESH_YEAST_PERCENT) * bigaFlourPercent / 100.0
         }

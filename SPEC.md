@@ -161,7 +161,7 @@ Registers two planners sharing `:core:pizza`:
   * Salt (`Double` %, default `2.8`, range `1.5..3.5`)
   * Yeast: fresh only in the MVP. Dry yeast, sourdough starter and poolish are out of scope until needed.
   * Preferment mode: `DIRECT`, `BIGA` (with configurable biga flour % `20..100%`, default `100`; the rest is fresh flour added to the final dough). Biga follows Giorilli: 44% water and 1% fresh yeast, both relative to the biga flour, ripened 16 h at 18°C before the fermentation profile starts
-  * Fermentation profile: Room Temp hours & °C, Cold Retardation hours & °C (auto-estimates yeast % of a direct dough with TXCraig1's yeast prediction model, with manual override option)
+  * Fermentation profile: total time from kneading to baking (default `24 h`), of which a first rise (incl. kneading, `2 h`) and a final rise (incl. dividing, `4 h`) at room temperature; the fridge gets the remainder. Plus room (default `24°C`) and fridge (`4°C`) temperature. Auto-estimates yeast % of a direct dough with the empirical Italian formula (see `YeastEstimator`), with manual override option
 * **Outputs:**
   * Exact gram breakdown (flour(s), water, salt, fresh yeast; split into Biga + Final Dough if Biga is enabled).
   * Back-calculated prep timeline anchored to a target bake time (e.g., *"Eat at Saturday 19:00"*).
@@ -174,7 +174,7 @@ Registers two planners sharing `:core:pizza`:
   * Hydration (`Double` %, default `80.0`, range `70.0..90.0`)
   * Olive oil (`Double` %, default `2.5`, range `0.0..5.0`)
   * Salt (`Double` %, default `2.5`)
-  * Cold Fermentation duration (default 24–48h at 4°C)
+  * Fermentation profile as in Napoletana (default 24 h in total). The yeast estimate is doubled, as the formula's author does for pan pizza
 * **Outputs:**
   * Exact gram breakdown for one dough + dough weight for each pan + timeline. The dough rises in one piece, is divided into the pans and proofs there before baking.
 

@@ -2,6 +2,7 @@ package io.buszi.doughlab.core.pizza.napoletana
 
 import io.buszi.doughlab.core.pizza.dough.PrefermentMode
 import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
+import kotlinx.serialization.Serializable
 
 /**
  * @property bigaFlourPercent share of total flour that goes into the biga; the rest is added fresh to the
@@ -11,6 +12,7 @@ import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
  * @property yeastPercentOverride fresh yeast, or null to calculate it. Relative to the flour it is
  * mixed with: all of it for a direct dough, only the biga's flour for a biga.
  */
+@Serializable
 data class NapoletanaInput(
     val ballCount: Int = 4,
     val ballWeightGrams: Int = 260,
@@ -40,12 +42,10 @@ data class NapoletanaInput(
         val BIGA_FLOUR_PERCENT = 20.0..100.0
         val YEAST_PERCENT = 0.01..3.0
 
-        /** A ripe biga goes straight to a same-day rise; a direct dough gets a day in the fridge. */
-        fun defaultFermentation(mode: PrefermentMode): FermentationProfile = FermentationProfile(
-            roomHours = 4.0,
-            roomCelsius = 21.0,
-            coldHours = if (mode == PrefermentMode.BIGA) 0.0 else 24.0,
-            coldCelsius = 4.0,
-        )
+        /** A ripe biga goes straight to a same-day rise; a direct dough gets a night in the fridge. */
+        fun defaultFermentation(mode: PrefermentMode): FermentationProfile = when (mode) {
+            PrefermentMode.DIRECT -> FermentationProfile(totalHours = 24.0, firstRiseHours = 2.0, finalRiseHours = 4.0)
+            PrefermentMode.BIGA -> FermentationProfile(totalHours = 4.0, firstRiseHours = 1.0, finalRiseHours = 3.0)
+        }
     }
 }

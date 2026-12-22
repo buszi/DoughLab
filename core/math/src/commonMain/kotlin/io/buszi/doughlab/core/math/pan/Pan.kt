@@ -1,5 +1,8 @@
 package io.buszi.doughlab.core.math.pan
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 sealed interface Pan {
     val areaCm2: Double
 

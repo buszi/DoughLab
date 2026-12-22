@@ -17,9 +17,6 @@ object PizzaTimeline {
     private const val SHAPE_MINUTES = 15
     private const val DIVIDE_INTO_PANS_MINUTES = 10
 
-    /** Room-temperature time spent as one mass; the rest is the final proof, e.g. 1 h + 3 h. */
-    private const val BULK_RISE_SHARE = 0.25
-
     fun napoletana(input: NapoletanaInput, bakeAt: Instant): PrepTimeline = generate(bakeAt) {
         if (input.prefermentMode == PrefermentMode.BIGA) {
             add(TimelineStage(PizzaStepKeys.MIX_BIGA, MIX_BIGA_MINUTES))
@@ -44,23 +41,23 @@ object PizzaTimeline {
     private fun generate(bakeAt: Instant, stages: MutableList<TimelineStage>.() -> Unit): PrepTimeline =
         PrepTimelineGenerator.generate(buildList(stages), PizzaStepKeys.BAKE, bakeAt)
 
-    /** Mix, bulk rise, fridge, [divide] and final proof. Phases without time are left out. */
+    /**
+     * Mix, bulk rise, fridge, [divide] and final proof. Mixing and dividing happen within the first and
+     * final rise, so the steps add up to the total time. A fridge phase of no length is left out.
+     */
     private fun MutableList<TimelineStage>.addDough(
         fermentation: FermentationProfile,
         divide: TimelineStage,
         finalProofKey: String,
     ) {
-        val roomMinutes = (fermentation.roomHours * 60).roundToInt()
-        val bulkMinutes = (roomMinutes * BULK_RISE_SHARE).roundToInt()
+        val coldMinutes = minutes(fermentation.coldHours)
 
         add(TimelineStage(PizzaStepKeys.MIX_DOUGH, MIX_DOUGH_MINUTES))
-        addTimed(PizzaStepKeys.BULK_RISE, bulkMinutes, fermentation.roomCelsius)
-        addTimed(PizzaStepKeys.COLD_FERMENT, (fermentation.coldHours * 60).roundToInt(), fermentation.coldCelsius)
+        add(TimelineStage(PizzaStepKeys.BULK_RISE, minutes(fermentation.firstRiseHours) - MIX_DOUGH_MINUTES, fermentation.roomCelsius))
+        if (coldMinutes > 0) add(TimelineStage(PizzaStepKeys.COLD_FERMENT, coldMinutes, fermentation.coldCelsius))
         add(divide)
-        addTimed(finalProofKey, roomMinutes - bulkMinutes, fermentation.roomCelsius)
+        add(TimelineStage(finalProofKey, minutes(fermentation.finalRiseHours) - divide.durationMinutes, fermentation.roomCelsius))
     }
 
-    private fun MutableList<TimelineStage>.addTimed(titleKey: String, minutes: Int, celsius: Double) {
-        if (minutes > 0) add(TimelineStage(titleKey, minutes, celsius))
-    }
+    private fun minutes(hours: Double): Int = (hours * 60).roundToInt()
 }

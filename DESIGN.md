@@ -114,7 +114,7 @@
 
 **Layout:** `Scaffold` with TopAppBar, scrollable input body, and a sticky bottom **Live Results Summary** card (or expandable bottom sheet).
 
-1. **Top Bar:** Back button, title (`Pizza Calculator`), and primary `Save Plan` button.
+1. **Top Bar:** Back button, title (`Pizza Calculator`), and primary `Save Plan` button (added with saving in Task 4.3).
 2. **Mode Switcher:** Material 3 `SingleChoiceSegmentedButtonRow` (`Napoletana` | `Teglia`).
 3. **Input Controls (Napoletana mode):**
    * Row of 2 `TactileStepperCard`s: **Ball Count** (`4`) and **Ball Weight** (`260 g`).
@@ -122,11 +122,12 @@
    * **Dough Profile Card:**
      * Preferment segmented chips (`Direct` | `Biga`) + conditional biga flour % slider when Biga is selected.
      * Salt compact stepper (`2.8%`).
-   * **Fermentation Summary Row:** Tappable card (`24h Cold (4°C) + 4h RT (21°C) · Target: Sat 19:00`) opening a bottom sheet to tweak hours, temperatures, and target bake time.
+   * **Fermentation Summary Row:** Tappable card (`72 h in total: 66 h in the fridge (4°C) and 6 h at room temperature (24°C)`, `Start Wed 19:00 · Bake Sat 19:00`) opening a bottom sheet: total time first, then the first and final rise taken out of it, the calculated fridge time, temperatures, and target bake time.
 4. **Input Controls (Teglia mode):**
    * Replaces Ball Count/Weight with a list of pans, each with a Shape toggle (`Rect` | `Round`), its own Dimensions (`40 × 30 cm`), its dough weight and a remove button, plus an `"+ Add pan"` button and a Surface Factor slider (`0.45–0.75 g/cm²`). Adds Olive Oil % stepper (`2.5%`).
 5. **Live Results Card (Sticky bottom / expandable):**
-   * High-contrast `surfaceContainerLowest` card with `Total Dough: 1,040 g` header and clean tabular rows for Flour, Water, Salt, Yeast (with both grams and `%`).
+   * High-contrast `surfaceContainerLowest` card with `Total Dough: 1,040 g` header and clean tabular rows for Flour, Water, Salt, Yeast (with both grams and `%`). With a biga it expands to a Biga / Final dough table.
+   * When the window is wider than tall, the card sits beside the inputs instead of below them.
 
 ### Screen 3: Plan Detail — Checklist & Timeline (`:feature:pizza`)
 

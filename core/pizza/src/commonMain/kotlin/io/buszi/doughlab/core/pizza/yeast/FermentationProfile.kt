@@ -1,24 +1,40 @@
 package io.buszi.doughlab.core.pizza.yeast
 
-/** Total time from adding the yeast to baking, split into room-temperature and fridge hours. */
+import kotlinx.serialization.Serializable
+
+/**
+ * The time from kneading to baking. The dough starts and ends at room temperature; whatever those two
+ * rises leave of the total is spent in the fridge.
+ *
+ * @property totalHours everything, including kneading and dividing.
+ * @property firstRiseHours from the start of kneading until the fridge.
+ * @property finalRiseHours from leaving the fridge until baking.
+ */
+@Serializable
 data class FermentationProfile(
-    val roomHours: Double,
-    val roomCelsius: Double,
-    val coldHours: Double,
-    val coldCelsius: Double,
+    val totalHours: Double,
+    val firstRiseHours: Double,
+    val finalRiseHours: Double,
+    val roomCelsius: Double = 24.0,
+    val coldCelsius: Double = 4.0,
 ) {
     init {
-        require(roomHours in ROOM_HOURS) { "Room temperature hours must be in $ROOM_HOURS, was $roomHours" }
+        require(totalHours in TOTAL_HOURS) { "Total time must be in $TOTAL_HOURS h, was $totalHours" }
+        require(firstRiseHours >= MIN_RISE_HOURS) { "First rise must last at least $MIN_RISE_HOURS h, was $firstRiseHours" }
+        require(finalRiseHours >= MIN_RISE_HOURS) { "Final rise must last at least $MIN_RISE_HOURS h, was $finalRiseHours" }
+        require(roomHours <= totalHours) { "Rises of $roomHours h don't fit in $totalHours h" }
         require(roomCelsius in ROOM_CELSIUS) { "Room temperature must be in $ROOM_CELSIUS °C, was $roomCelsius" }
-        require(coldHours in COLD_HOURS) { "Cold hours must be in $COLD_HOURS, was $coldHours" }
         require(coldCelsius in COLD_CELSIUS) { "Fridge temperature must be in $COLD_CELSIUS °C, was $coldCelsius" }
-        require(roomHours + coldHours >= 1.0) { "Fermentation must last at least 1 hour" }
     }
 
+    val roomHours: Double get() = firstRiseHours + finalRiseHours
+    val coldHours: Double get() = totalHours - roomHours
+
     companion object {
-        val ROOM_HOURS = 0.0..48.0
+        /** Leaves room for kneading in the first rise and for dividing the dough in the final one. */
+        const val MIN_RISE_HOURS = 0.5
+        val TOTAL_HOURS = 2 * MIN_RISE_HOURS..120.0
         val ROOM_CELSIUS = 12.0..35.0
-        val COLD_HOURS = 0.0..120.0
         val COLD_CELSIUS = 1.0..10.0
     }
 }

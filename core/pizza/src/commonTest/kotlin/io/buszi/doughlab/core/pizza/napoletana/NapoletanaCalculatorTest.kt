@@ -2,7 +2,7 @@ package io.buszi.doughlab.core.pizza.napoletana
 
 import io.buszi.doughlab.core.pizza.dough.DoughPortion
 import io.buszi.doughlab.core.pizza.dough.PrefermentMode
-import io.buszi.doughlab.core.pizza.yeast.YeastEstimator
+import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -87,14 +87,15 @@ class NapoletanaCalculatorTest {
     }
 
     @Test
-    fun directDoughEstimatesYeastFromFermentation() {
-        val input = NapoletanaInput()
-
-        assertEquals(
-            YeastEstimator.freshYeastPercent(input.fermentation),
-            NapoletanaCalculator.calculate(input).yeastPercent,
-            1e-9,
+    fun yeastMatchesARecipeThatWorked() {
+        // Baked at home: 1 kg of flour, 72 h with 2 h + 4 h at room temperature, about 0.7 g of fresh yeast
+        val input = NapoletanaInput(
+            ballCount = 6,
+            ballWeightGrams = 280,
+            fermentation = FermentationProfile(totalHours = 72.0, firstRiseHours = 2.0, finalRiseHours = 4.0),
         )
+
+        assertEquals(0.72, NapoletanaCalculator.calculate(input).total.yeastGrams, 0.01)
     }
 
     @Test
