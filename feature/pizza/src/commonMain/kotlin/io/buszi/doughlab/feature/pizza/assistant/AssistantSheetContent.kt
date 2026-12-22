@@ -37,9 +37,11 @@ import io.buszi.doughlab.core.ui.theme.Spacing
 import io.buszi.doughlab.feature.pizza.resources.Res
 import io.buszi.doughlab.feature.pizza.resources.ask_assistant
 import io.buszi.doughlab.feature.pizza.resources.assistant_busy
+import io.buszi.doughlab.feature.pizza.resources.assistant_done
 import io.buszi.doughlab.feature.pizza.resources.assistant_downloading
 import io.buszi.doughlab.feature.pizza.resources.assistant_failed
 import io.buszi.doughlab.feature.pizza.resources.assistant_hint
+import io.buszi.doughlab.feature.pizza.resources.assistant_not_done
 import io.buszi.doughlab.feature.pizza.resources.assistant_not_set_up
 import io.buszi.doughlab.feature.pizza.resources.assistant_send
 import io.buszi.doughlab.feature.pizza.resources.assistant_waiting
@@ -125,6 +127,13 @@ private fun Message(message: AssistantMessage, pendingAction: AssistantAction?) 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             is AssistantReply.Text -> Text(reply.text, Modifier.testTag("assistant_reply"))
+            is AssistantReply.Changes -> Text(
+                text = listOfNotNull(
+                    reply.done.names()?.let { stringResource(Res.string.assistant_done, it) },
+                    reply.notDone.names()?.let { stringResource(Res.string.assistant_not_done, it) },
+                ).joinToString("\n"),
+                modifier = Modifier.testTag("assistant_reply"),
+            )
             is AssistantReply.Problem -> Text(
                 text = stringResource(reply.problem.textRes),
                 modifier = Modifier.testTag("assistant_reply"),
@@ -133,6 +142,8 @@ private fun Message(message: AssistantMessage, pendingAction: AssistantAction?) 
         }
     }
 }
+
+private fun List<AssistantAction>.names(): String? = takeIf { it.isNotEmpty() }?.joinToString { it.name }
 
 private val AssistantProblem.textRes: StringResource
     get() = when (this) {
@@ -154,6 +165,13 @@ private fun ConversationPreview() {
     val messages = listOf(
         AssistantMessage("I only have 420 g of flour", AssistantReply.Text("That makes 2 balls of 260 g, with 110 g of flour to spare.")),
         AssistantMessage("And with biga?", AssistantReply.Problem(AssistantProblem.BUSY)),
+        AssistantMessage(
+            prompt = "Tick the salt and the oil",
+            reply = AssistantReply.Changes(
+                done = listOf(AssistantAction.CheckIngredient("Salt", checked = true)),
+                notDone = listOf(AssistantAction.CheckIngredient("Olive oil", checked = true)),
+            ),
+        ),
         AssistantMessage("Tick the flour"),
     )
     PreviewSurface { AssistantSheetContent(AssistantUiState(messages, AssistantAction.CheckIngredient("Flour", checked = true)), {}, {}) }

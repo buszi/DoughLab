@@ -83,13 +83,7 @@ class GeminiNanoAssistant(
             }
             val conversation = conversations[planId] ?: startConversation(model, planId).also { conversations[planId] = it }
             conversation.confirm = confirm
-            val answer = conversation.runner.getOrCreateSession(planId)
-                .runAsync(Content.builder().text(question(prompt, planId)).build())
-                .textTokens()
-                .fold("") { text, token -> text + token }
-                .trim()
-            if (answer.isEmpty()) error("The model gave an empty answer")
-            AssistantReply.Text(answer)
+            answer(conversation, planId, question(prompt, planId))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -100,6 +94,33 @@ class GeminiNanoAssistant(
             if (problem == AssistantProblem.FAILED) endConversation(planId)
             AssistantReply.Problem(problem)
         }
+    }
+
+    private suspend fun answer(conversation: Conversation, planId: String, question: String): AssistantReply {
+        var message = question
+        repeat(MAX_ROUNDS) {
+            val answer = conversation.runner.getOrCreateSession(planId)
+                .runAsync(Content.builder().text(message).build())
+                .textTokens()
+                .fold("") { text, token -> text + token }
+                .trim()
+            val calls = WrittenCallParser.parse(answer, PlanTool.NAMES)
+            if (calls.isEmpty()) {
+                check(answer.isNotEmpty() && "<ctrl" !in answer) { "The model gave a damaged answer: $answer" }
+                return AssistantReply.Text(answer)
+            }
+
+            val results = calls.map { call -> call to conversation.tools.getValue(call.name).execute(call.args) }
+            val changes = results.mapNotNull { (call, result) ->
+                conversation.tools.getValue(call.name).actionFor(call.args)?.let { it to (PlanTool.ERROR !in result) }
+            }
+            if (changes.size == calls.size) {
+                val (done, notDone) = changes.partition { (_, isDone) -> isDone }
+                return AssistantReply.Changes(done.map { it.first }, notDone.map { it.first })
+            }
+            message = results.joinToString("\n", postfix = "\nNow answer my question.") { (call, result) -> "Result of ${call.name}: $result" }
+        }
+        error("The model keeps writing function calls")
     }
 
     override fun endConversation(planId: String) {
@@ -125,6 +146,7 @@ class GeminiNanoAssistant(
         val tools = AppFunctionAgentTools.discover(context)
             .filter { it.name in PlanTool.NAMES }
             .map { tool -> PlanTool(tool, planId) { conversation.confirm(it) } }
+        conversation.tools = tools.associateBy { it.name }
         // Android needs a moment to find the functions after an installation.
         check(tools.isNotEmpty()) { "Android hasn't found the app's functions yet" }
         val agent = Agent.builder()
@@ -167,6 +189,7 @@ class GeminiNanoAssistant(
 
     private class Conversation {
         lateinit var runner: AgentRunner
+        var tools: Map<String, PlanTool> = emptyMap()
 
         @Volatile
         var confirm: suspend (AssistantAction) -> Boolean = { false }
@@ -175,10 +198,13 @@ class GeminiNanoAssistant(
     private companion object {
         const val TAG = "GeminiNanoAssistant"
 
+        /** How many times the model may write out function calls before it has to answer. */
+        const val MAX_ROUNDS = 3
+
         val INSTRUCTIONS = """
             You help with homemade pizza in the DoughLab app. Every message has the plan open on the user's screen, then a question. "This plan", "the dough" or "it" means that plan.
             Answer questions about it from that text, and copy its numbers and times exactly. Use the newest text, because the plan can change.
-            To tick or untick an ingredient, call updateIngredientChecked with planId "${PlanTool.OPEN_PLAN}".
+            To tick or untick an ingredient, call updateIngredientChecked with planId "${PlanTool.OPEN_PLAN}" and only the name of the ingredient, without its amount.
             For the amounts of a different dough, call calculatePizzaDough. Never calculate them yourself.
             Call createAndSavePizzaPlan only when the user asks to save a new plan. The dough of a saved plan can't be changed.
             Yeast is always fresh yeast.

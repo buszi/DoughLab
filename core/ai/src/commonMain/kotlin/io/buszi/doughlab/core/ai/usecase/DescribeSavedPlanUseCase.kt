@@ -36,7 +36,7 @@ class DescribeSavedPlanUseCase(
             }
             appendLine("Ingredients:")
             getChecklist(planId).items.forEach { item ->
-                val amount = if (item.amountGrams > 0) " ${format(item.amountGrams)} g" else ""
+                val amount = if (item.amountGrams > 0) ": ${format(item.amountGrams)} g" else ""
                 appendLine("- ${item.name}$amount, ${if (item.isChecked) "ticked" else "not ticked"}")
             }
             if (plan.steps.isNotEmpty()) {

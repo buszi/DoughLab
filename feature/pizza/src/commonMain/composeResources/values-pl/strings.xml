@@ -113,6 +113,8 @@
     <string name="assistant_downloading">Telefon pobiera model asystenta. Spróbuj ponownie za kilka minut.</string>
     <string name="assistant_busy">Asystent jest zajęty albo osiągnął chwilowy limit. Spróbuj później.</string>
     <string name="assistant_failed">Asystent nie zdołał odpowiedzieć. Spróbuj zapytać inaczej.</string>
+    <string name="assistant_done">Gotowe: %1$s</string>
+    <string name="assistant_not_done">Bez zmian: %1$s</string>
     <string name="assistant_action_save">Zapisać nowy plan „%1$s”?</string>
     <string name="assistant_action_check">Odhaczyć „%1$s” w tym planie?</string>
     <string name="assistant_action_uncheck">Cofnąć odhaczenie „%1$s” w tym planie?</string>

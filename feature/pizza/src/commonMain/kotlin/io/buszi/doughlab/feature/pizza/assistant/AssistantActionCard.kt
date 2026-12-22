@@ -40,7 +40,7 @@ internal fun AssistantActionCard(action: AssistantAction, onConfirm: (isConfirme
         Column(Modifier.padding(Spacing.cardPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = when (action) {
-                    is AssistantAction.SavePlan -> stringResource(Res.string.assistant_action_save, action.title)
+                    is AssistantAction.SavePlan -> stringResource(Res.string.assistant_action_save, action.name)
                     is AssistantAction.CheckIngredient -> stringResource(
                         if (action.checked) Res.string.assistant_action_check else Res.string.assistant_action_uncheck,
                         action.name,

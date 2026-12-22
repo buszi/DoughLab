@@ -113,6 +113,8 @@
     <string name="assistant_downloading">The phone is downloading the assistant’s model. Try again in a few minutes.</string>
     <string name="assistant_busy">The assistant is busy or has reached its limit for now. Try again later.</string>
     <string name="assistant_failed">The assistant couldn’t answer. Try asking in another way.</string>
+    <string name="assistant_done">Done: %1$s</string>
+    <string name="assistant_not_done">Not changed: %1$s</string>
     <string name="assistant_action_save">Save a new plan called “%1$s”?</string>
     <string name="assistant_action_check">Tick “%1$s” on this plan?</string>
     <string name="assistant_action_uncheck">Untick “%1$s” on this plan?</string>

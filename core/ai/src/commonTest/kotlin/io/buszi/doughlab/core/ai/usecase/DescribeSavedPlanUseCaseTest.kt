@@ -35,8 +35,8 @@ class DescribeSavedPlanUseCaseTest {
         assertEquals("Title: Friday", lines.first())
         assertContains(lines, "Bake: Friday 2026-12-25 18:00")
         assertContains(lines, "Whole dough: 1040 g, hydration 65%")
-        assertContains(lines, "- Mąka 619.31 g, ticked")
-        assertContains(lines, "- Fior di latte 320 g, not ticked")
+        assertContains(lines, "- Mąka: 619.31 g, ticked")
+        assertContains(lines, "- Fior di latte: 320 g, not ticked")
         assertEquals(1, lines.count { it.endsWith(", ticked") })
         assertFalse(lines.any { it.startsWith("Biga") })
 
