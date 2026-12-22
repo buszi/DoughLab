@@ -5,13 +5,14 @@ import io.buszi.kitchenlab.core.model.ModelKoinModule
 import io.buszi.kitchenlab.core.model.planner.PlannerRegistry
 import io.buszi.kitchenlab.feature.focaccia.FocacciaKoinModule
 import io.buszi.kitchenlab.feature.pizza.PizzaKoinModule
+import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
 import org.koin.dsl.koinApplication
 import org.koin.ksp.generated.module
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** A route missing from [appRoutes] would crash the app when it goes to the background. */
 class AppRoutesTest {
@@ -24,7 +25,7 @@ class AppRoutesTest {
             .koin.get<PlannerRegistry>().planners
         assertTrue(planners.isNotEmpty())
 
-        for (route in planners.flatMap { listOf(it.route, it.planRoute("1"), it.planRoute("1", showTimeline = true)) } + AppSection.entries.map { it.root }) {
+        for (route in planners.flatMap { listOf(it.route, it.planRoute("1"), it.planRoute("1", showTimeline = true)) } + AppSection.entries.map { it.root } + RecipeEditorRoute("1")) {
             assertEquals(route, json.decodeFromString(serializer, json.encodeToString(serializer, route)))
         }
     }

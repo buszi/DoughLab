@@ -44,6 +44,7 @@ Read the relevant section before starting a task; don't work from memory of them
 - The app's version is `kitchenlab` in `gradle/libs.versions.toml`. The user starts `.github/workflows/release.yml` by hand to release it as `v<version>`. The `versionCode` is calculated from it in both `androidApp/build.gradle.kts` and `GitHubRelease`: keep them the same. Raise the version only when the user asks.
 - Release builds are shrunk by R8, whose version is pinned in `libs.versions.toml`. Code reached only by reflection can break there while debug builds work, so after adding a library or serialization, build a release APK with a throwaway key and run the end-to-end tests on it with `--apk`.
 - `:core:recipe` holds written recipes and depends on no other module. `AmountRecognizer` turns typed steps and notes into `ScalableText`, `Recipe.scaled` gives a copy only for reading, and amounts are shown through `rounded()` if the recipe is scaled and `exact()` if not. Never rename the values of `RecipeUnit` or the serial names, since recipes are saved with them. Features read and save recipes through `RecipeRepository`, and new fields need a default.
+- The recipe editor works on a `RecipeDraft`, which keeps what was typed even if it can't be saved yet, and `toDraft` and `toRecipe` convert it. A new recipe field needs both. Change a `ScalableText` with `retyped` and `withScaling`, never by recognising it again, or the user's choice of what scales is lost.
 - Numbers, units and dates are formatted with `core.ui.format`, never by hand.
 - Koin silently ignores annotations on `actual` classes, and the config check doesn't notice. Provide them through an annotated function in `androidMain` instead.
 - Room is Room 3: package `androidx.room3`, not `androidx.room`. Features use `PlanRepository`, never DAOs or entities. Changing an entity needs a version bump and a migration; commit the new file in `core/database/schemas/`.
@@ -65,7 +66,7 @@ Pass several tasks to one `./gradlew` call rather than starting several: paralle
 python3 e2e/mvp_smoke_test.py --udid <emulator>  # whole app through Appium, on a clean install
 ```
 
-The end-to-end tests delete the app's data, so run them on a separate emulator, never on the one with the user's plans. Start one with `-read-only -port <port>`, which leaves the saved image alone, and check that it is yours and running before using it: if the user's own emulator is open, it won't start. Update them when a flow or test tag they use changes.
+The end-to-end tests delete the app's data, so run them on a separate emulator, never on the one with the user's plans. Start one with `-read-only -port <port>`, which leaves the saved image alone, and check that it is yours and running before using it: if the user's own emulator is open, it won't start. Update them when a flow or test tag they use changes. In a long list, use `scroll_in` instead of `scroll_to`, which starts from the top each time.
 
 Appium skips installing an APK whose `versionCode` is already on the device, so it silently tests an old build. Set `appium:enforceAppInstall` to true, or run `:androidApp:installDebug` first.
 
@@ -81,7 +82,7 @@ Appium skips installing an APK whose `versionCode` is already on the device, so 
 - `:core:math` and `:core:<category>` formulas get `commonTest` coverage before any UI uses them.
 - Split screens into stateful `*Screen` (ViewModel) and stateless `*Content(uiState, onEvent)`.
 - Every component and screen has at least one preview in its own file: `@PreviewLightDark`, wrapped in `PreviewSurface`, showing its meaningful states. Sample text in previews may be hardcoded.
-- No hardcoded UI strings: every label, unit and search tag goes in both `values/` (EN) and `values-pl/` (PL).
+- No hardcoded UI strings: every label, unit and search tag goes in both `values/` (EN) and `values-pl/` (PL). Don't escape apostrophes there: Compose resources would show the backslash. Use `’`.
 - Every interactive element and key readout gets a stable `Modifier.testTag`; Appium locates by tag, never by text.
 - Numeric readouts use tabular numerals (`tnum`); touch targets are at least `48.dp`.
 - No `BundledSQLiteDriver` on Android. No API keys in version control: the repository is public.

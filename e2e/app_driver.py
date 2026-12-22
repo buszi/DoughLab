@@ -86,6 +86,11 @@ class AppDriver:
     def type(self, tag: str, text: str):
         self._on_element(tag, "POST", "value", {"text": text})
 
+    def replace_text(self, tag: str, text: str):
+        """Appium's own typing may add to the text that is already there."""
+        self._on_element(tag, "POST", "clear", {})
+        self.type(tag, text)
+
     def text(self, tag: str) -> str:
         return self._on_element(tag, "GET", "text")
 
@@ -103,6 +108,26 @@ class AppDriver:
             return self.is_shown(tag)
 
         self.wait_until(scroll, f"{tag} to scroll into view")
+
+    def scroll_in(self, container: str, tag: str):
+        """Like scroll_to, but from where the list is now, which is much faster in a long one."""
+        for direction in ["down"] * 8 + ["up"] * 25:
+            if self.is_shown(tag):
+                return
+            gesture = {"elementId": self._find(container), "direction": direction, "percent": 0.5, "speed": 4000}
+            self._call("POST", f"{self.session}/execute/sync", {"script": "mobile: scrollGesture", "args": [gesture]})
+        self.wait_for(tag)
+
+    def back_until(self, tag: str):
+        """Goes back until something shows, since the first time may only hide the keyboard."""
+        for _ in range(2):
+            self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            try:
+                self.wait_for(tag, seconds=3)
+                return
+            except AssertionError:
+                pass
+        self.wait_for(tag, seconds=0)
 
     def expect_text(self, tag: str, expected: str):
         self.scroll_to(tag)

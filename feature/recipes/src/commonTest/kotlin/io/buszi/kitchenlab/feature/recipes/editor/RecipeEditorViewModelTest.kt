@@ -1,0 +1,219 @@
+package io.buszi.kitchenlab.feature.recipes.editor
+
+import androidx.lifecycle.SavedStateHandle
+import io.buszi.kitchenlab.core.recipe.model.IngredientSection
+import io.buszi.kitchenlab.core.recipe.model.Quantity
+import io.buszi.kitchenlab.core.recipe.model.Recipe
+import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
+import io.buszi.kitchenlab.core.recipe.model.RecipeStep
+import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
+import io.buszi.kitchenlab.core.recipe.model.StepSection
+import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
+import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
+import io.buszi.kitchenlab.core.recipe.text.withScaling
+import io.buszi.kitchenlab.core.ui.format.NumberFormat
+import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
+import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
+import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
+import io.buszi.kitchenlab.feature.recipes.editor.model.DraftProblems
+import io.buszi.kitchenlab.feature.recipes.editor.model.EntryProblem
+import io.buszi.kitchenlab.feature.recipes.editor.model.RecipeEditorEffect
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RecipeEditorViewModelTest {
+
+    private val polish = NumberFormat(",", " ")
+    private val lasagna = Recipe(
+        title = "Lasagna",
+        servings = 6.0,
+        ingredientSections = listOf(
+            IngredientSection(
+                title = null,
+                ingredients = listOf(
+                    RecipeIngredient("pasta", "Pasta", Quantity.Amount(1250.0, unit = RecipeUnit.GRAM)),
+                    RecipeIngredient("garlic", "Garlic", Quantity.Amount(4.0, 5.0, RecipeUnit.CLOVE), recognize("about 20 g, sliced")),
+                ),
+            ),
+            IngredientSection(
+                title = "Béchamel",
+                ingredients = listOf(
+                    RecipeIngredient("milk", "Milk", Quantity.Amount(0.5, unit = RecipeUnit.TABLESPOON)),
+                    RecipeIngredient("nutmeg", "Nutmeg", Quantity.TextOnly("a pinch")),
+                ),
+            ),
+        ),
+        stepSections = listOf(StepSection("Béchamel", listOf(RecipeStep("Heat", recognize("Heat 1,5 l in a 3 l pot").withScaling(3, false))))),
+        mainIngredientId = "pasta",
+    )
+    private val repository = FakeRecipeRepository(listOf(FakeRecipeRepository.saved("lasagna", lasagna)))
+    private val effects = mutableListOf<RecipeEditorEffect>()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun test(recipeId: String?, block: suspend TestScope.(RecipeEditorViewModel) -> Unit) = runTest {
+        val viewModel = RecipeEditorViewModel(RecipeEditorRoute(recipeId), SavedStateHandle(), repository)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.collect { effects += it } }
+        viewModel.load(polish)
+        block(viewModel)
+    }
+
+    private val RecipeEditorViewModel.draft get() = uiState.value.draft
+
+    private fun RecipeEditorViewModel.addIngredient(change: DraftEntry.Ingredient.() -> DraftEntry.Ingredient) {
+        onEvent(RecipeEditorEvent.AddIngredient)
+        onEvent(RecipeEditorEvent.ChangeEntry((draft.ingredients.last() as DraftEntry.Ingredient).change()))
+    }
+
+    private fun RecipeEditorViewModel.addStep(title: String, text: String) {
+        onEvent(RecipeEditorEvent.AddStep)
+        onEvent(RecipeEditorEvent.ChangeEntry((draft.steps.last() as DraftEntry.Step).copy(title = title, text = recognize(text))))
+    }
+
+    @Test
+    fun savesANewRecipe() = test(null) { viewModel ->
+        assertFalse(viewModel.draft.hasChanges)
+        viewModel.onEvent(RecipeEditorEvent.ChangeTitle(" Soup "))
+        viewModel.onEvent(RecipeEditorEvent.ChangeServings("4"))
+        viewModel.addIngredient { copy(name = "Stock ", from = "1,5", unit = DisplayUnit.LITER, note = recognize("or 1 l and wine ")) }
+        viewModel.onEvent(RecipeEditorEvent.SetMain(viewModel.draft.ingredients.last().id, isMain = true))
+        viewModel.addIngredient { copy(name = "Carrots", from = "2", to = "3", unit = DisplayUnit.NONE) }
+        viewModel.onEvent(RecipeEditorEvent.AddIngredientHeading)
+        viewModel.onEvent(RecipeEditorEvent.ChangeEntry(DraftEntry.Heading(viewModel.draft.ingredients.last().id, "To serve")))
+        viewModel.addIngredient { copy(name = "Dill", isTextOnly = true, words = "a handful", from = "abandoned") }
+        viewModel.onEvent(RecipeEditorEvent.AddIngredient)
+        viewModel.addStep("", "Boil for 20 min.")
+        assertTrue(viewModel.draft.hasChanges)
+
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        assertEquals(listOf<RecipeEditorEffect>(RecipeEditorEffect.Close), effects)
+        val recipe = repository.recipes.value.first().recipe!!
+        val (stock, carrots, dill) = recipe.ingredients
+        assertEquals("Soup" to 4.0, recipe.title to recipe.servings)
+        assertEquals(stock.id, recipe.mainIngredientId)
+        assertEquals(RecipeIngredient(stock.id, "Stock", Quantity.Amount(1500.0, unit = RecipeUnit.MILLILITER), recognize("or 1 l and wine")), stock)
+        assertEquals(Quantity.Amount(2.0, 3.0, RecipeUnit.NONE), carrots.quantity)
+        assertEquals(Quantity.TextOnly("a handful"), dill.quantity)
+        assertEquals(listOf(null to 2, "To serve" to 1), recipe.ingredientSections.map { it.title to it.ingredients.size })
+        assertEquals(listOf(StepSection(null, listOf(RecipeStep("", recognize("Boil for 20 min."))))), recipe.stepSections)
+    }
+
+    @Test
+    fun openingAndSavingChangesNothing() = test("lasagna") { viewModel ->
+        val pasta = viewModel.draft.ingredients.first() as DraftEntry.Ingredient
+        assertEquals("1,25" to DisplayUnit.KILOGRAM, pasta.from to pasta.unit)
+        assertFalse(viewModel.draft.hasChanges)
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        assertEquals(lasagna, repository.recipes.value.single().recipe)
+    }
+
+    @Test
+    fun keepsWhatWasTypedIfTheRecipeIsGone() = test("lasagna") { viewModel ->
+        viewModel.onEvent(RecipeEditorEvent.ChangeTitle("Lasagna al forno"))
+        repository.recipes.value = emptyList()
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        assertEquals("Lasagna al forno", repository.recipes.value.single().title)
+    }
+
+    @Test
+    fun closesIfThereIsNothingToEdit() = test("missing") {
+        assertEquals(listOf<RecipeEditorEffect>(RecipeEditorEffect.Close), effects)
+    }
+
+    @Test
+    fun pointsOutMistakesOnlyAfterSaving() = test(null) { viewModel ->
+        viewModel.addIngredient { copy(from = "2") }
+        val nameless = viewModel.draft.ingredients.last().id
+        viewModel.addIngredient { copy(name = "Garlic", from = "5", to = "4") }
+        val garlic = viewModel.draft.ingredients.last().id
+        viewModel.addStep("Title only", "")
+        val step = viewModel.draft.steps.last().id
+        assertEquals(DraftProblems(), viewModel.uiState.value.problems)
+
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        assertEquals(
+            DraftProblems(
+                hasNoTitle = true,
+                hasWrongServings = true,
+                entries = mapOf(nameless to setOf(EntryProblem.NO_NAME), garlic to setOf(EntryProblem.WRONG_AMOUNT), step to setOf(EntryProblem.NO_TEXT)),
+            ),
+            viewModel.uiState.value.problems,
+        )
+        assertEquals(RecipeEditorEffect.ShowProblem(null), effects.last())
+
+        viewModel.onEvent(RecipeEditorEvent.ChangeTitle("Soup"))
+        viewModel.onEvent(RecipeEditorEvent.ChangeServings("0"))
+        assertTrue(viewModel.uiState.value.problems.hasWrongServings)
+        viewModel.onEvent(RecipeEditorEvent.ChangeServings("2"))
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        assertEquals(RecipeEditorEffect.ShowProblem(nameless), effects.last())
+        assertEquals(nameless, viewModel.draft.openEntryId)
+        assertEquals(1, repository.recipes.value.size)
+
+        viewModel.addIngredient { copy(name = "Unfinished") }
+        assertEquals(DraftProblems(), viewModel.uiState.value.problems)
+    }
+
+    @Test
+    fun reordersWithinOneList() = test("lasagna") { viewModel ->
+        fun ids() = viewModel.draft.ingredients.map { if (it is DraftEntry.Heading) it.title else it.id }
+        viewModel.onEvent(RecipeEditorEvent.MoveEntry("milk", isDown = false))
+        assertEquals(listOf("pasta", "garlic", "milk", "Béchamel", "nutmeg"), ids())
+        viewModel.onEvent(RecipeEditorEvent.MoveEntryTo("pasta", "nutmeg"))
+        assertEquals(listOf("garlic", "milk", "Béchamel", "nutmeg", "pasta"), ids())
+        viewModel.onEvent(RecipeEditorEvent.MoveEntry("pasta", isDown = true))
+        viewModel.onEvent(RecipeEditorEvent.MoveEntryTo("pasta", viewModel.draft.steps.last().id))
+        assertEquals(listOf("garlic", "milk", "Béchamel", "nutmeg", "pasta"), ids())
+
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        val sections = repository.recipes.value.single().recipe!!.ingredientSections
+        assertEquals(listOf(null to listOf("garlic", "milk"), "Béchamel" to listOf("nutmeg", "pasta")), sections.map { s -> s.title to s.ingredients.map { it.id } })
+    }
+
+    @Test
+    fun bringsBackARemovedEntry() = test("lasagna") { viewModel ->
+        val before = viewModel.draft.ingredients
+        viewModel.onEvent(RecipeEditorEvent.RemoveEntry("pasta"))
+        assertEquals(before.drop(1), viewModel.draft.ingredients)
+        assertNull(viewModel.draft.validMainIngredientId)
+        assertEquals(RecipeEditorEffect.OfferUndo, effects.last())
+        viewModel.onEvent(RecipeEditorEvent.UndoRemove)
+        viewModel.onEvent(RecipeEditorEvent.UndoRemove)
+        assertEquals(before, viewModel.draft.ingredients)
+        assertEquals("pasta", viewModel.draft.validMainIngredientId)
+    }
+
+    @Test
+    fun onlyASingleNumberCanBeTheMainAmount() = test("lasagna") { viewModel ->
+        val pasta = viewModel.draft.ingredients.first() as DraftEntry.Ingredient
+        for (changed in listOf(pasta.copy(to = "2"), pasta.copy(isTextOnly = true), pasta.copy(from = ""))) {
+            viewModel.onEvent(RecipeEditorEvent.ChangeEntry(changed))
+            assertNull(viewModel.draft.validMainIngredientId)
+        }
+        // The choice comes back with the amount.
+        viewModel.onEvent(RecipeEditorEvent.ChangeEntry(pasta.copy(from = "2")))
+        assertEquals("pasta", viewModel.draft.validMainIngredientId)
+        viewModel.onEvent(RecipeEditorEvent.ChangeEntry(pasta.copy(to = "2")))
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        assertNull(repository.recipes.value.single().recipe!!.mainIngredientId)
+    }
+}

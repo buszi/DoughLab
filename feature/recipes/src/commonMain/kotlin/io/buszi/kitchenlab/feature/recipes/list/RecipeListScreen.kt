@@ -4,18 +4,46 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.buszi.kitchenlab.feature.recipes.list.component.DeleteRecipeDialog
+import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.recipe_copy_title
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.koin.compose.viewmodel.koinViewModel
 
+/** @param onEdit receives null for a new recipe. */
 @Composable
-internal fun RecipeListScreen(viewModel: RecipeListViewModel = koinViewModel()) {
+internal fun RecipeListScreen(onEdit: (recipeId: String?) -> Unit, viewModel: RecipeListViewModel = koinViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val searchState = rememberTextFieldState()
+    var deletedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(searchState) {
         snapshotFlow { searchState.text.toString() }.collect(viewModel::onQueryChange)
     }
 
-    RecipeListContent(uiState, searchState)
+    RecipeListContent(
+        uiState = uiState,
+        searchState = searchState,
+        onEdit = onEdit,
+        onDuplicate = { recipe -> scope.launch { viewModel.duplicate(recipe.id, getString(Res.string.recipe_copy_title, recipe.title)) } },
+        onDelete = { deletedId = it.id },
+    )
+    uiState.recipes.find { it.id == deletedId }?.let { recipe ->
+        DeleteRecipeDialog(
+            recipeTitle = recipe.title,
+            onDelete = {
+                viewModel.delete(recipe.id)
+                deletedId = null
+            },
+            onDismiss = { deletedId = null },
+        )
+    }
 }

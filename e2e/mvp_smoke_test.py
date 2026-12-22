@@ -116,6 +116,111 @@ class MvpSmokeTest(unittest.TestCase):
         app.adb("shell", "input", "keyevent", "KEYCODE_BACK")
         app.wait_for("home_search_bar")
 
+    def test_recipe_is_written_in_english(self):
+        self.check_recipe_editor("en-US", decimal="1.5", stock="Bring 1.3 l of stock to a boil in a 3 l pot.", copy="Barley with squash (copy)")
+
+    def test_recipe_is_written_in_polish(self):
+        self.check_recipe_editor("pl-PL", decimal="1,5", stock="Zagotuj 1,3 l bulionu w garnku 3 l.", copy="Barley with squash (kopia)")
+
+    def check_recipe_editor(self, locale: str, decimal: str, stock: str, copy: str):
+        """Writes an invented recipe with every kind of quantity, a note and six steps."""
+        app = self.app
+        app.start_fresh(locale)
+        app.tap("section_recipes")
+        app.tap("btn_add_recipe")
+        self.fill("input_recipe_title", "Barley with squash")
+        self.fill("input_servings", "8")
+
+        self.add_ingredient("Pearl barley", "500")
+        self.press("switch_main")
+        self.add_ingredient("Squash", decimal, unit="kilogram")
+        self.add_ingredient("Cream", "200", unit="milliliter")
+        self.add_ingredient("Shallots", "2", unit="none")
+        self.add_ingredient("Garlic", "4", "5", unit="clove", note="about 20 g, sliced")
+        self.find("input_note_amount_0")
+        self.add_ingredient("Oil", "2", unit="tablespoon")
+        self.add_ingredient("Salt", "0.5", unit="teaspoon")
+        self.add_ingredient("Lemons", "1", unit="piece")
+        self.press("btn_add_ingredient_section")
+        self.fill("input_section", "To serve")
+        self.press("btn_add_ingredient")
+        self.fill("input_ingredient_name", "Thyme")
+        self.press("quantity_text")
+        self.fill("input_words", "a few sprigs")
+
+        # The app ends in the background in the middle of a card.
+        app.return_after_process_death()
+        app.wait_for("input_words")
+        self.assertEqual("a few sprigs", app.text("input_words"))
+
+        self.add_step("Stock", stock)
+        self.press("input_step_text_amount_1")
+        for number in range(2, 7):
+            self.add_step(f"Step {number}", f"Cook for {number} min.")
+        self.find("input_recipe_title")
+        self.press("ingredient_9")
+        app.wait_for("input_words")
+        self.press("ingredient_9")
+        app.wait_for("label_wont_scale")
+
+        app.tap("btn_save_recipe")
+        app.expect_text("recipe_title", "Barley with squash")
+        summary = app.text("recipe_summary")
+        self.assertIn("500", summary)
+        self.assertIn("8", summary)
+
+        app.tap("recipe_menu")
+        app.tap("menu_duplicate")
+        app.expect_text("recipe_title", copy)
+        app.tap("recipe_card")
+        app.expect_text("input_recipe_title", copy)
+        app.tap("btn_close_editor")
+        app.tap("recipe_menu")
+        app.tap("menu_delete")
+        app.tap("btn_confirm_delete")
+        app.expect_text("recipe_title", "Barley with squash")
+
+        # Unsaved changes aren't lost without asking.
+        app.tap("recipe_card")
+        app.replace_text("input_servings", "6")
+        app.back_until("btn_keep_editing")
+        app.tap("btn_keep_editing")
+        app.expect_text("input_servings", "6")
+        app.tap("btn_close_editor")
+        app.tap("btn_discard")
+        app.wait_for("recipe_card")
+        self.assertEqual(summary, app.text("recipe_summary"))
+
+    def fill(self, tag: str, text: str):
+        self.find(tag)
+        self.app.type(tag, text)
+
+    def press(self, tag: str):
+        self.find(tag)
+        self.app.tap(tag)
+
+    def find(self, tag: str):
+        self.app.scroll_in("editor_list", tag)
+
+    def add_ingredient(self, name: str, amount: str, to: str = "", unit: str = "gram", note: str = ""):
+        app = self.app
+        self.press("btn_add_ingredient")
+        self.fill("input_ingredient_name", name)
+        self.fill("input_from", amount)
+        if to:
+            self.fill("input_to", to)
+        if unit != "gram":
+            self.press("input_unit")
+            app.tap(f"unit_{unit}")
+        if note:
+            self.fill("input_note", note)
+
+    def add_step(self, title: str, text: str):
+        app = self.app
+        self.press("btn_add_step")
+        self.fill("input_step_title", title)
+        self.fill("input_step_text", text)
+
     def test_napoletana_plan_survives_restart(self):
         app = self.app
         app.start_fresh()

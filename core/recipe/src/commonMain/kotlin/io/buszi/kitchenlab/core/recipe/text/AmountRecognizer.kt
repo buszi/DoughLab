@@ -4,6 +4,7 @@ import io.buszi.kitchenlab.core.recipe.model.Quantity
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import io.buszi.kitchenlab.core.recipe.model.ScalableText
 import io.buszi.kitchenlab.core.recipe.model.TextPart
+import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
 
 /**
  * Finds amounts such as "1,3 l" or "150-200 g" in English and Polish texts. Only weight and volume units count,
@@ -52,6 +53,12 @@ object AmountRecognizer {
         }
         if (end < text.length) parts += TextPart.Plain(text.substring(end))
         return ScalableText(parts)
+    }
+
+    /** Reads a number typed on its own, such as "1,5" or "1 1/2". Null if it isn't one. */
+    fun readNumber(text: String, unit: DisplayUnit): Double? {
+        val number = text.trim().takeIf { Regex(NUMBER).matches(it) } ?: return null
+        return readNumber(number, isSmallUnit = unit == DisplayUnit.GRAM || unit == DisplayUnit.MILLILITER)
     }
 
     /** Null if the numbers make no sense as an amount, such as "0 g" or "5-3 g". */

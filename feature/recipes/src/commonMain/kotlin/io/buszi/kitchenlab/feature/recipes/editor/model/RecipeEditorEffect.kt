@@ -1,0 +1,11 @@
+package io.buszi.kitchenlab.feature.recipes.editor.model
+
+/** Something the screen should do once. */
+internal sealed interface RecipeEditorEffect {
+    data object Close : RecipeEditorEffect
+
+    /** @property entryId null if it is in the title or servings. */
+    data class ShowProblem(val entryId: String?) : RecipeEditorEffect
+
+    data object OfferUndo : RecipeEditorEffect
+}

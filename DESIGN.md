@@ -167,17 +167,19 @@
 
 **Bottom Bar:** Material 3 `NavigationBar` with `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height.
 
-1. **Recipe List:** `KitchenLabSearchBar`, compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), and an `"+ Add recipe"` button. An `EmptyState` when there are no recipes or no matches.
+1. **Recipe List:** `KitchenLabSearchBar`, compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), each with a menu to duplicate or delete the recipe, and a floating `"+ Add recipe"` button. Deleting asks first. An `EmptyState` when there are no recipes or no matches.
 2. **Recipe Screen:**
-   * Title, and edit, duplicate and delete actions in the top bar. Deleting asks first.
+   * Title, and an edit action in the top bar. Until this screen exists, tapping a card opens the editor.
    * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.
    * Ingredients as `IngredientRow`s with the scaled amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label.
    * Steps, numbered, with a bold title and large, easily readable text. Scaled amounts in it are bold and use tabular numerals.
 3. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.
    * Title and servings, then ingredients, then steps. Both lists can be reordered, also with buttons and not only by dragging, and can have section headings.
-   * Each ingredient has a segmented choice between `Amount` (number or range, and unit) and `Text only`. The second shows `Won't scale` next to the field while typing.
-   * Recognised amounts in steps and notes are highlighted in `primaryContainer`. Tapping one turns its scaling off or on.
+   * Only one card is open at a time. The others show one or two lines, so a long recipe stays easy to follow. A card removed by mistake can be brought back with `Undo`.
+   * Each ingredient has a segmented choice between `Amount` (one number or two for a range, and unit) and `Text only`. The second shows `Won't scale` under the field while typing, and a label on the closed card.
+   * Recognised amounts in steps and notes are highlighted in `primaryContainer` while they scale. Each is also a chip under the field, and tapping that turns its scaling off or on. A tap in the text itself only moves the cursor.
    * One ingredient with a single amount can be marked as the main one.
+   * Mistakes are pointed out only after the first attempt to save, which also opens the first one.
 
 ---
 

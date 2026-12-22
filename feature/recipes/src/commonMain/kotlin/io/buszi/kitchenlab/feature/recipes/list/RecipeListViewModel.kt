@@ -13,11 +13,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 
 @KoinViewModel
-internal class RecipeListViewModel(recipeRepository: RecipeRepository) : ViewModel() {
+internal class RecipeListViewModel(private val recipeRepository: RecipeRepository) : ViewModel() {
 
     private val query = MutableStateFlow("")
 
@@ -32,6 +34,18 @@ internal class RecipeListViewModel(recipeRepository: RecipeRepository) : ViewMod
 
     fun onQueryChange(text: String) {
         query.value = text
+    }
+
+    /** @param title for the copy, so that the two can be told apart. */
+    fun duplicate(recipeId: String, title: String) {
+        viewModelScope.launch {
+            val recipe = recipeRepository.observeRecipe(recipeId).first()?.recipe ?: return@launch
+            recipeRepository.createRecipe(recipe.copy(title = title))
+        }
+    }
+
+    fun delete(recipeId: String) {
+        viewModelScope.launch { recipeRepository.deleteRecipe(recipeId) }
     }
 
     private fun SavedRecipe.matches(search: SearchQuery): Boolean =

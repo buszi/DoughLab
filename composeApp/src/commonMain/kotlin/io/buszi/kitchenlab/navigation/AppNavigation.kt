@@ -60,7 +60,7 @@ internal fun AppNavigation(
         homeEntries(onOpen = navigator::open)
         pizzaEntries(onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
         focacciaEntries(onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
-        recipesEntries()
+        recipesEntries(onOpen = navigator::open, onBack = navigator::goBack)
     }
     // Both stacks stay remembered, so that a section which isn't shown keeps the state of its screens.
     val entries = backStacks.mapValues { (_, backStack) ->

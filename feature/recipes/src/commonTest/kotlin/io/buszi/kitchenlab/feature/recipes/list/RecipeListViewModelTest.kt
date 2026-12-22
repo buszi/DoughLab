@@ -75,6 +75,18 @@ class RecipeListViewModelTest {
     }
 
     @Test
+    fun duplicatesAndDeletes() = test {
+        viewModel.duplicate("1", "Barley with squash (copy)")
+        assertEquals(listOf("Barley with squash (copy)", "Barley with squash", "Żurek", "Damaged"), titles())
+        assertEquals(squash.copy(title = "Barley with squash (copy)"), repository.recipes.value.first().recipe)
+
+        viewModel.duplicate("3", "Damaged (copy)")
+        assertEquals(4, titles().size)
+        viewModel.delete("1")
+        assertEquals(listOf("Barley with squash (copy)", "Żurek", "Damaged"), titles())
+    }
+
+    @Test
     fun tellsNoMatchesFromNoRecipes() = test {
         viewModel.onQueryChange("sushi")
         assertEquals(emptyList(), titles())

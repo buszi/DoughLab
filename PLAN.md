@@ -336,7 +336,7 @@ See `SPEC.md` section 5.5 and `DESIGN.md` screens 4–6. The repository is publi
 
 ### Task 12.5: Recipe Editor (`:feature:recipes`)
 
-* \[ \] **Task 12.5 Complete**
+* \[x\] **Task 12.5 Complete**
 * **Scope:**
   * Add, edit, duplicate and delete recipes, reorder ingredients and steps, add sections and choose the main ingredient.
   * A clear choice between an amount and text only, with a `Won't scale` label for the second.

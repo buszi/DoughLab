@@ -1,0 +1,87 @@
+package io.buszi.kitchenlab.feature.recipes.editor
+
+import io.buszi.kitchenlab.core.recipe.model.IngredientSection
+import io.buszi.kitchenlab.core.recipe.model.Quantity
+import io.buszi.kitchenlab.core.recipe.model.Recipe
+import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
+import io.buszi.kitchenlab.core.recipe.model.RecipeStep
+import io.buszi.kitchenlab.core.recipe.model.StepSection
+import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
+import io.buszi.kitchenlab.core.recipe.scaling.exact
+import io.buszi.kitchenlab.core.recipe.text.retyped
+import io.buszi.kitchenlab.core.ui.format.NumberFormat
+import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
+import io.buszi.kitchenlab.feature.recipes.editor.model.RecipeDraft
+import kotlin.math.roundToInt
+import kotlin.uuid.Uuid
+
+internal fun newEntryId(): String = Uuid.random().toString()
+
+/** @param format for the numbers in text fields. */
+internal fun Recipe.toDraft(format: NumberFormat) = RecipeDraft(
+    isLoaded = true,
+    title = title,
+    servings = servings.roundToInt().toString(),
+    ingredients = ingredientSections.flatMap { section ->
+        listOfNotNull(section.title?.toHeading()) + section.ingredients.map { it.toEntry(format) }
+    },
+    steps = stepSections.flatMap { section ->
+        listOfNotNull(section.title?.toHeading()) + section.steps.map { DraftEntry.Step(newEntryId(), it.title, it.text) }
+    },
+    mainIngredientId = mainIngredientId,
+)
+
+/** Leaves out blank entries. Only for a draft without [problems][RecipeDraft.problems]. */
+internal fun RecipeDraft.toRecipe() = Recipe(
+    title = title.trim(),
+    servings = requireNotNull(servingsNumber).toDouble(),
+    ingredientSections = ingredients.sections { (it as DraftEntry.Ingredient).toIngredient() }.map { (title, items) -> IngredientSection(title, items) },
+    stepSections = steps.sections { (it as DraftEntry.Step).toStep() }.map { (title, items) -> StepSection(title, items) },
+    mainIngredientId = validMainIngredientId,
+)
+
+private fun String.toHeading() = DraftEntry.Heading(newEntryId(), this)
+
+private fun RecipeIngredient.toEntry(format: NumberFormat): DraftEntry.Ingredient {
+    val entry = DraftEntry.Ingredient(id = id, name = name, note = note)
+    return when (val quantity = quantity) {
+        is Quantity.TextOnly -> entry.copy(isTextOnly = true, words = quantity.text)
+        is Quantity.Amount -> {
+            val amount = quantity.exact()
+            entry.copy(
+                from = format.formatField(amount.from, amount.unit),
+                to = amount.to?.let { format.formatField(it, amount.unit) }.orEmpty(),
+                unit = amount.unit,
+            )
+        }
+    }
+}
+
+/** With enough decimals for saving to change nothing that could be measured. */
+private fun NumberFormat.formatField(value: Double, unit: DisplayUnit): String {
+    val decimals = when (unit) {
+        // With three, "1.125" would be read as a thousand.
+        DisplayUnit.GRAM, DisplayUnit.MILLILITER -> 2
+        DisplayUnit.KILOGRAM, DisplayUnit.LITER -> 5
+        else -> 3
+    }
+    return formatInput(value, decimals)
+}
+
+private fun DraftEntry.Ingredient.toIngredient() = RecipeIngredient(
+    id = id,
+    name = name.trim(),
+    quantity = if (isTextOnly) Quantity.TextOnly(words.trim()) else requireNotNull(amount),
+    note = note.retyped(note.written.trim()),
+)
+
+private fun DraftEntry.Step.toStep() = RecipeStep(title.trim(), text.retyped(text.written.trim()))
+
+private fun <T> List<DraftEntry>.sections(convert: (DraftEntry) -> T): List<Pair<String?, List<T>>> {
+    val sections = mutableListOf<Pair<String?, MutableList<T>>>(null to mutableListOf())
+    for (entry in this) {
+        if (entry.isBlank) continue
+        if (entry is DraftEntry.Heading) sections += entry.title.trim() to mutableListOf() else sections.last().second += convert(entry)
+    }
+    return sections.filterNot { (title, items) -> title == null && items.isEmpty() }
+}
