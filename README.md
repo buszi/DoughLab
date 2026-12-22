@@ -25,19 +25,7 @@ Built with Kotlin Multiplatform and Compose Multiplatform. Android 17 (API 37) i
 
 The installed app looks for a newer release when it is opened, at most once an hour, and offers it on the Home screen.
 
-The workflow needs a signing key. Create it once, outside of the repository, and choose a password of at least 6 characters when asked:
-
-```sh
-keytool -genkeypair -keystore ~/doughlab-release.p12 -storetype PKCS12 -alias doughlab -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=DoughLab"
-base64 -i ~/doughlab-release.p12 | pbcopy
-```
-
-Then add two secrets in the repository's Settings > Secrets and variables > Actions:
-
-- `SIGNING_KEYSTORE_BASE64`: what the second command copied
-- `SIGNING_PASSWORD`: the password
-
-Keep a backup of the key and its password. Without them, a new version can only be installed after removing the app and its saved plans.
+The APK is signed with the key in the repository's `SIGNING_KEYSTORE_BASE64` and `SIGNING_PASSWORD` secrets. A version signed with another key can't update the installed app.
 
 Debug builds don't look for updates, and a release can't be installed over one because their signatures differ.
 

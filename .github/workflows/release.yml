@@ -56,7 +56,7 @@ jobs:
           SIGNING_KEYSTORE_PATH: ${{ runner.temp }}/release.p12
         run: |
           if [ -z "$SIGNING_KEYSTORE_BASE64" ] || [ -z "$SIGNING_PASSWORD" ]; then
-            echo "::error::Add the SIGNING_KEYSTORE_BASE64 and SIGNING_PASSWORD secrets, see README.md"
+            echo "::error::Add the SIGNING_KEYSTORE_BASE64 and SIGNING_PASSWORD secrets to the repository"
             exit 1
           fi
           trap 'rm -f "$SIGNING_KEYSTORE_PATH"' EXIT
