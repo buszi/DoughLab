@@ -1,0 +1,162 @@
+"""Drives DoughLab through Appium and adb. Needs nothing beyond Python's standard library."""
+
+import base64
+import json
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+PACKAGE = "io.buszi.doughlab"
+ALLOW_BUTTON = "com.android.permissioncontroller:id/permission_allow_button"
+
+
+class AppDriver:
+    """Finds elements by test tag only, so the checks work in every language."""
+
+    def __init__(self, udid: str, appium_url: str):
+        self.udid = udid
+        self.appium_url = appium_url.rstrip("/")
+        session = self._call("POST", "/session", {"capabilities": {"alwaysMatch": {
+            "platformName": "Android",
+            "appium:automationName": "UiAutomator2",
+            "appium:udid": udid,
+            "appium:autoLaunch": False,
+            "appium:noReset": True,
+        }}})
+        self.session = f"/session/{session['sessionId']}"
+
+    def quit(self):
+        self._call("DELETE", self.session)
+
+    # App and device
+
+    def adb(self, *args: str, check: bool = True) -> str:
+        return adb(self.udid, *args, check=check)
+
+    def start_fresh(self, locale: str = "en-US"):
+        """Opens the app as if it had just been installed."""
+        self.adb("shell", "pm", "clear", PACKAGE)
+        self.adb("shell", "cmd", "locale", "set-app-locales", PACKAGE, "--locales", locale)
+        self.launch()
+
+    def launch(self):
+        self.adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity")
+        self.wait_for("home_search_bar", seconds=20)
+
+    def restart(self):
+        self.adb("shell", "am", "force-stop", PACKAGE)
+        self.launch()
+
+    def notifications(self) -> str:
+        """The app's part of the notification dump."""
+        dump = self.adb("shell", "dumpsys", "notification", "--noredact")
+        records = dump.split("NotificationRecord(")[1:]
+        return "\n".join(record for record in records if f"pkg={PACKAGE} " in record[:200])
+
+    # Elements
+
+    def is_shown(self, tag: str) -> bool:
+        return self._find(tag) is not None
+
+    def wait_for(self, tag: str, seconds: float = 10):
+        self.wait_until(lambda: self.is_shown(tag), f"{tag} to appear", seconds)
+
+    def wait_until_gone(self, tag: str):
+        self.wait_until(lambda: not self.is_shown(tag), f"{tag} to disappear")
+
+    def tap(self, tag: str):
+        """Scrolls to the element if needed."""
+        self.scroll_to(tag)
+        self._on_element(tag, "POST", "click", {})
+
+    def type(self, tag: str, text: str):
+        self._on_element(tag, "POST", "value", {"text": text})
+
+    def text(self, tag: str) -> str:
+        return self._on_element(tag, "GET", "text")
+
+    def attribute(self, tag: str, name: str) -> str:
+        return self._on_element(tag, "GET", f"attribute/{name}")
+
+    def scroll_to(self, tag: str):
+        selector = f'new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().resourceId("{tag}"))'
+
+        def scroll() -> bool:
+            if self.is_shown(tag):
+                return True
+            query = {"using": "-android uiautomator", "value": selector}
+            self._call("POST", f"{self.session}/elements", query, may_fail=True)
+            return self.is_shown(tag)
+
+        self.wait_until(scroll, f"{tag} to scroll into view")
+
+    def expect_text(self, tag: str, expected: str):
+        self.scroll_to(tag)
+        try:
+            self.wait_until(lambda: self.text(tag) == expected, "")
+        except AssertionError:
+            raise AssertionError(f"{tag} shows {self.text(tag)!r} instead of {expected!r}") from None
+
+    @staticmethod
+    def wait_until(condition, description: str, seconds: float = 10):
+        deadline = time.monotonic() + seconds
+        while not condition():
+            if time.monotonic() > deadline:
+                raise AssertionError(f"Waited {seconds} s for {description}")
+            time.sleep(0.2)
+
+    def save_screenshot(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(base64.b64decode(self._call("GET", f"{self.session}/screenshot")))
+
+    # WebDriver
+
+    def _find(self, tag: str) -> str | None:
+        query = {"using": "-android uiautomator", "value": f'new UiSelector().resourceId("{tag}")'}
+        found = self._call("POST", f"{self.session}/elements", query)
+        return next(iter(found[0].values())) if found else None
+
+    def _on_element(self, tag: str, method: str, action: str, body: dict | None = None):
+        """Looks the element up again if the screen changed in between."""
+        for _ in range(3):
+            self.wait_for(tag)
+            element = self._find(tag)
+            if element is None:
+                continue
+            try:
+                return self._call(method, f"{self.session}/element/{element}/{action}", body)
+            except AppiumError as error:
+                if error.code != "stale element reference":
+                    raise
+        raise AssertionError(f"{tag} keeps changing")
+
+    def _call(self, method: str, path: str, body: dict | None = None, may_fail: bool = False):
+        request = urllib.request.Request(
+            self.appium_url + path,
+            method=method,
+            data=None if body is None else json.dumps(body).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=180) as response:
+                return json.load(response)["value"]
+        except urllib.error.HTTPError as error:
+            if may_fail:
+                return None
+            value = json.load(error)["value"]
+            raise AppiumError(value["error"], value["message"]) from None
+
+
+class AppiumError(Exception):
+    def __init__(self, code: str, message: str):
+        super().__init__(f"{code}: {message}")
+        self.code = code
+
+
+def adb(udid: str, *args: str, check: bool = True) -> str:
+    result = subprocess.run(["adb", "-s", udid, *args], capture_output=True, text=True)
+    if check and result.returncode != 0:
+        raise RuntimeError(f"adb {' '.join(args)} failed: {result.stdout}{result.stderr}")
+    return result.stdout.strip()

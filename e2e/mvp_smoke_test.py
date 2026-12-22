@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""End-to-end checks of the MVP on a clean install. See "End-to-end tests" in README.md.
+
+Every test starts without any app data, so they can run alone and in any order.
+"""
+
+import argparse
+import sys
+import unittest
+from pathlib import Path
+
+from app_driver import ALLOW_BUTTON, PACKAGE, AppDriver, adb
+
+ROOT = Path(__file__).resolve().parent.parent
+SCREENSHOTS = ROOT / "e2e" / "build"
+NAPOLETANA = "planner_card_pizza_napoletana"
+TEGLIA = "planner_card_pizza_teglia"
+
+options = argparse.Namespace()
+
+
+class MvpSmokeTest(unittest.TestCase):
+    app: AppDriver
+
+    @classmethod
+    def setUpClass(cls):
+        adb(options.udid, "uninstall", PACKAGE, check=False)
+        adb(options.udid, "install", str(options.apk))
+        cls.app = AppDriver(options.udid, options.appium_url)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.app.quit()
+        adb(options.udid, "uninstall", PACKAGE)
+
+    def run(self, result=None):
+        """Saves a screenshot when a test goes wrong."""
+        problems = len(result.failures) + len(result.errors)
+        super().run(result)
+        if len(result.failures) + len(result.errors) > problems:
+            path = SCREENSHOTS / f"{self._testMethodName}.png"
+            self.app.save_screenshot(path)
+            print(f"Screenshot: {path}", file=sys.stderr)
+
+    def save_plan(self, title: str):
+        self.app.tap("btn_save_plan")
+        self.app.type("input_plan_title", title)
+        self.app.tap("btn_confirm_save")
+        self.app.expect_text("plan_title", title)
+
+    def test_search_and_category_filter_in_english(self):
+        self.app.start_fresh("en-US")
+        self.check_search(teglia_query="roman pan", napoletana_query="NEAPOLITAN")
+
+    def test_search_and_category_filter_in_polish(self):
+        self.app.start_fresh("pl-PL")
+        self.check_search(teglia_query="blacha", napoletana_query="neapolitanska")
+
+    def check_search(self, teglia_query: str, napoletana_query: str):
+        app = self.app
+        app.wait_for(NAPOLETANA)
+        app.wait_for(TEGLIA)
+
+        app.type("home_search_bar", teglia_query)
+        app.wait_until_gone(NAPOLETANA)
+        app.wait_for(TEGLIA)
+        app.tap("home_search_bar_clear")
+        app.type("home_search_bar", napoletana_query)
+        app.wait_until_gone(TEGLIA)
+        app.wait_for(NAPOLETANA)
+        app.tap("home_search_bar_clear")
+        app.type("home_search_bar", "sushi")
+        app.wait_for("home_no_results")
+        app.tap("home_search_bar_clear")
+        app.wait_for(TEGLIA)
+
+        app.tap("category_chip_pizza")
+        app.wait_until(lambda: app.attribute("category_chip_pizza", "checked") == "true", "the pizza filter")
+        self.assertEqual("false", app.attribute("category_chip_all", "checked"))
+        app.wait_for(NAPOLETANA)
+        app.wait_for(TEGLIA)
+        app.tap("category_chip_all")
+        app.wait_until(lambda: app.attribute("category_chip_all", "checked") == "true", "the filter to clear")
+
+    def test_napoletana_plan_survives_restart(self):
+        app = self.app
+        app.start_fresh()
+        app.tap(NAPOLETANA)
+        app.expect_text("result_total_dough_weight", "1,040 g")
+        app.tap("stepper_ball_count_plus")
+        app.expect_text("result_total_dough_weight", "1,300 g")
+        app.expect_text("result_batch", "5 balls × 260 g")
+        app.tap("hydration_preset_68")
+        app.expect_text("hydration_value", "68%")
+
+        self.save_plan("Friday Napoletana")
+        app.expect_text("plan_batch", "5 balls × 260 g")
+        for ingredient in ("ingredient_flour", "ingredient_water"):
+            app.tap(ingredient)
+            app.wait_until(lambda: app.attribute(ingredient, "checked") == "true", f"{ingredient} to be checked")
+
+        app.restart()
+        app.expect_text("saved_plan_summary", "5 balls · 68%")
+        app.expect_text("saved_plan_progress", "2/8 prepped")
+        app.tap("saved_plan_card")
+        app.expect_text("plan_title", "Friday Napoletana")
+        checked = {name: app.attribute(f"ingredient_{name}", "checked") for name in ("flour", "water", "salt")}
+        self.assertEqual({"flour": "true", "water": "true", "salt": "false"}, checked)
+
+    def test_teglia_scales_with_pan_dimensions(self):
+        app = self.app
+        app.start_fresh()
+        app.tap(TEGLIA)
+        app.expect_text("pan_0_length_value", "40 cm")
+        app.expect_text("pan_0_width_value", "30 cm")
+        app.expect_text("result_total_dough_weight", "720 g")
+        app.tap("pan_0_length_plus")
+        app.expect_text("pan_0_length_value", "41 cm")
+        app.expect_text("result_total_dough_weight", "738 g")
+        app.tap("pan_0_length_minus")
+
+        app.tap("btn_add_pan")
+        app.tap("pan_1_round")
+        app.expect_text("pan_1_diameter_value", "32 cm")
+        app.expect_text("pan_1_dough_grams", "483 g")
+        app.expect_text("result_total_dough_weight", "1,203 g")
+        app.expect_text("result_batch", "2 pans")
+
+    def test_live_timer_shows_on_home_and_as_live_update(self):
+        app = self.app
+        app.start_fresh()
+        app.tap(NAPOLETANA)
+        # The suggested bake time leaves the dough's 24 hours free. A day earlier, preparation is under way.
+        app.tap("fermentation_card")
+        app.tap("stepper_bake_day_minus")
+        app.adb("shell", "input", "keyevent", "BACK")
+        app.wait_until_gone("stepper_bake_day_minus")
+        self.save_plan("Timer test")
+
+        app.tap("btn_start_live_timer")
+        app.tap(ALLOW_BUTTON)
+        app.wait_for("btn_stop_live_timer")
+        app.wait_until(lambda: "PROMOTED_ONGOING" in app.notifications(), "the Live Update")
+        self.assertIn("MetricStyle", app.notifications())
+
+        app.tap("btn_back")
+        app.wait_for("home_active_fermentation_card")
+        stages = {"Knead the dough", "First rise", "In the fridge", "Shape the balls", "Final rise"}
+        self.assertIn(app.text("metric_stage"), stages)
+        self.assertRegex(app.text("metric_remaining"), r"^\d+ (h|min)( \d+ min)?$")
+        self.assertRegex(app.text("metric_target_temperature"), r"^(4°C|24°C|–)$")
+
+        app.tap("home_active_fermentation_card")
+        app.expect_text("plan_title", "Timer test")
+        app.tap("btn_stop_live_timer")
+        app.wait_for("btn_start_live_timer")
+        app.wait_until(lambda: "PROMOTED_ONGOING" not in app.notifications(), "the Live Update to go away")
+        app.tap("btn_back")
+        app.wait_for(NAPOLETANA)
+        self.assertFalse(app.is_shown("home_active_fermentation_card"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description="End-to-end checks of the MVP on a clean install.")
+    parser.add_argument("--udid", required=True, help="device to test on, such as emulator-5586")
+    parser.add_argument("--appium-url", default="http://127.0.0.1:4723")
+    parser.add_argument("--apk", type=Path, default=ROOT / "androidApp/build/outputs/apk/debug/androidApp-debug.apk")
+    parser.add_argument("--wipe", action="store_true", help="delete the app and its data if it is already installed")
+    parser.add_argument("tests", nargs="*", help="names of single tests to run")
+    parser.parse_args(namespace=options)
+
+    if not options.apk.exists():
+        parser.error(f"{options.apk} is missing. Run ./gradlew :androidApp:assembleDebug first.")
+    installed = adb(options.udid, "shell", "pm", "list", "packages", PACKAGE).split()
+    if f"package:{PACKAGE}" in installed and not options.wipe:
+        parser.error(f"{PACKAGE} is already installed on {options.udid}, and the tests delete its saved plans. "
+                     "Use another emulator, or pass --wipe.")
+
+    names = [f"MvpSmokeTest.{name}" for name in options.tests] or None
+    unittest.main(argv=[sys.argv[0]], defaultTest=names, verbosity=2)
+
+
+if __name__ == "__main__":
+    main()

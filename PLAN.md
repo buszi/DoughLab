@@ -167,9 +167,9 @@
 
 ### Task 5.4: End-to-End MVP Smoke Suite (Appium)
 
-* \[ \] **Task 5.4 Complete**
+* \[x\] **Task 5.4 Complete**
 * **Scope:**
-  * Add a consolidated Appium E2E test script (e.g., `/e2e/mvp_smoke_test.py` or Kotlin/Appium test) covering:
+  * Add a consolidated Appium E2E test script (`e2e/mvp_smoke_test.py`) covering:
     1. Search & category filtering on Home (EN + PL).
     2. Napoletana calculation -> Save Plan -> Check ingredients -> Restart persistence.
     3. Teglia calculation with pan dimensions.

@@ -52,6 +52,12 @@ Base package and applicationId: `io.buszi.doughlab`. KMP modules use `com.androi
 
 Pass several tasks to one `./gradlew` call rather than starting several: parallel execution and the configuration cache are on, and separate invocations block on the project lock.
 
+```sh
+python3 e2e/mvp_smoke_test.py --udid <emulator>  # whole app through Appium, on a clean install
+```
+
+The end-to-end tests delete the app's data, so run them on a separate emulator, never on the one with the user's plans. Update them when a flow or test tag they use changes.
+
 Appium skips installing an APK whose `versionCode` is already on the device, so it silently tests an old build. Set `appium:enforceAppInstall` to true, or run `:androidApp:installDebug` first.
 
 ## Hard rules
