@@ -35,6 +35,8 @@ Read the relevant section before starting a task; don't work from memory of them
 - Try AppFunctions with `adb shell cmd app_function execute-app-function`. It sends `72.0` as an integer, which decimal fields refuse: use `72.0000001`.
 - `PizzaConfig` in `:core:pizza` is the saved plan format. Create plans with `PizzaConfig.toDraft`, so the app and AI save the same thing.
 - A Live Update shows about 6 characters per metric: use `stepShortTitle` there. Check it with `adb shell dumpsys notification --noredact` (`PROMOTED_ONGOING`, `MetricStyle`).
+- The app updates itself from GitHub releases: `AppUpdater` in `:core:model`, implemented in `androidApp/.../update` and bound in `updateModule` (`@Provided`, like the timer). It is off in debug builds, whose signature differs. To test it, install a release build signed with a throwaway key on a separate emulator, and serve a newer one signed with the same key.
+- `.github/workflows/release.yml` releases every push to `main`. Its run number is the `versionCode`, so never rename the file, and `GitHubRelease` reads the code back from the tag `v1.0.<versionCode>`.
 - Numbers, units and dates are formatted with `core.ui.format`, never by hand.
 - Koin silently ignores annotations on `actual` classes, and the config check doesn't notice. Provide them through an annotated function in `androidMain` instead.
 - Room is Room 3: package `androidx.room3`, not `androidx.room`. Features use `PlanRepository`, never DAOs or entities. Changing an entity needs a version bump and a migration; commit the new file in `core/database/schemas/`.
@@ -75,4 +77,4 @@ Appium skips installing an APK whose `versionCode` is already on the device, so 
 - No hardcoded UI strings: every label, unit and search tag goes in both `values/` (EN) and `values-pl/` (PL).
 - Every interactive element and key readout gets a stable `Modifier.testTag`; Appium locates by tag, never by text.
 - Numeric readouts use tabular numerals (`tnum`); touch targets are at least `48.dp`.
-- No `BundledSQLiteDriver` on Android. No API keys in version control.
+- No `BundledSQLiteDriver` on Android. No API keys in version control: the repository is public.

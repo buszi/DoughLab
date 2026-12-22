@@ -12,6 +12,7 @@ import io.buszi.doughlab.core.model.session.FermentationSessionTracker
 import io.buszi.doughlab.core.model.text.SearchQuery
 import io.buszi.doughlab.core.model.text.TextResolver
 import io.buszi.doughlab.core.model.time.TimeCalculator
+import io.buszi.doughlab.core.model.update.AppUpdater
 import io.buszi.doughlab.feature.home.model.ActiveTimerUi
 import io.buszi.doughlab.feature.home.model.HomeUiState
 import io.buszi.doughlab.feature.home.model.PlannerCardUi
@@ -36,6 +37,7 @@ class HomeViewModel(
     planRepository: PlanRepository,
     timeCalculator: TimeCalculator,
     @Provided sessionTracker: FermentationSessionTracker,
+    @Provided private val appUpdater: AppUpdater,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -49,7 +51,9 @@ class HomeViewModel(
         planRepository.observePlans(),
         combine(sessionTracker.activeSession, timeCalculator.everyMinute(), ::activeTimer),
         ::createState,
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    ).combine(appUpdater.availableUpdate) { state, update ->
+        state.copy(appUpdate = update)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     /** Call on start and whenever the app's language changes. */
     fun loadTexts() {
@@ -74,6 +78,8 @@ class HomeViewModel(
     fun onCategorySelect(category: PlannerCategory?) {
         selectedCategory.value = category
     }
+
+    fun onUpdateClick() = appUpdater.install()
 
     private suspend fun activeTimer(session: FermentationSession?, now: Instant): ActiveTimerUi? {
         val stage = session?.stageAt(now) ?: return null

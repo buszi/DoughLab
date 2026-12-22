@@ -4,6 +4,7 @@ import android.app.Application
 import io.buszi.doughlab.di.AppKoinModule
 import io.buszi.doughlab.session.AndroidFermentationSessionTracker
 import io.buszi.doughlab.session.sessionModule
+import io.buszi.doughlab.update.updateModule
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
@@ -17,7 +18,7 @@ class DoughLabApplication : Application() {
         startKoin {
             androidLogger()
             androidContext(this@DoughLabApplication)
-            modules(AppKoinModule().module, sessionModule)
+            modules(AppKoinModule().module, sessionModule, updateModule)
         }
         // Android removes the notification when it force-stops the app.
         get<AndroidFermentationSessionTracker>().refresh()

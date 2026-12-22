@@ -7,10 +7,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.buszi.doughlab.navigation.PlanRequest
+import io.buszi.doughlab.update.GitHubAppUpdater
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
+import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
+    private val updater: GitHubAppUpdater by inject()
     private val planRequests = Channel<PlanRequest>(Channel.CONFLATED)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,6 +27,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             App(requests)
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        updater.check()
     }
 
     override fun onNewIntent(intent: Intent) {

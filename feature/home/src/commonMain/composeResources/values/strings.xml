@@ -12,4 +12,8 @@
     <string name="category_pasta">Pasta</string>
     <string name="category_other">Other</string>
     <string name="home_timer_before_start">Not started</string>
+    <string name="home_update_title">Version %1$s is ready</string>
+    <string name="home_update_available">Android will ask you to confirm.</string>
+    <string name="home_update_downloading">Downloading…</string>
+    <string name="home_update_action">Update</string>
 </resources>

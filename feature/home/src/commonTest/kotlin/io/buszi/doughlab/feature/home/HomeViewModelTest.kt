@@ -13,6 +13,7 @@ import io.buszi.doughlab.core.model.session.FermentationSession
 import io.buszi.doughlab.core.model.session.SessionStep
 import io.buszi.doughlab.core.model.text.TextResolver
 import io.buszi.doughlab.core.model.time.TimeCalculator
+import io.buszi.doughlab.core.model.update.AppUpdate
 import io.buszi.doughlab.core.ui.resources.Res
 import io.buszi.doughlab.core.ui.resources.ic_check
 import io.buszi.doughlab.feature.home.model.ActiveTimerUi
@@ -51,6 +52,7 @@ class HomeViewModelTest {
     private var language = "en"
     private var now = Instant.parse("2026-12-22T18:00:00Z")
     private val sessionTracker = FakeSessionTracker()
+    private val appUpdater = FakeAppUpdater()
 
     private val viewModel by lazy {
         HomeViewModel(
@@ -70,6 +72,7 @@ class HomeViewModelTest {
                 timeZoneProvider = { TimeZone.UTC },
             ),
             sessionTracker = sessionTracker,
+            appUpdater = appUpdater,
         )
     }
 
@@ -96,6 +99,17 @@ class HomeViewModelTest {
         assertEquals(listOf(PlannerCategory.PIZZA, PlannerCategory.BREAD), state.categories)
         assertFalse(state.isLoading)
         assertFalse(state.isFiltered)
+    }
+
+    @Test
+    fun offersUpdate() = test {
+        assertNull(state.appUpdate)
+
+        appUpdater.availableUpdate.value = AppUpdate("1.0.7")
+        assertEquals("1.0.7", state.appUpdate?.versionName)
+
+        viewModel.onUpdateClick()
+        assertEquals(true, state.appUpdate?.isDownloading)
     }
 
     @Test

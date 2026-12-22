@@ -34,6 +34,7 @@ import io.buszi.doughlab.core.ui.theme.Spacing
 import io.buszi.doughlab.feature.home.component.CategoryChips
 import io.buszi.doughlab.feature.home.component.PlannerCard
 import io.buszi.doughlab.feature.home.component.SavedPlanCard
+import io.buszi.doughlab.feature.home.component.UpdateCard
 import io.buszi.doughlab.feature.home.model.ActiveTimerUi
 import io.buszi.doughlab.feature.home.model.HomeUiState
 import io.buszi.doughlab.feature.home.model.PlannerCardUi
@@ -56,6 +57,7 @@ internal fun HomeContent(
     searchState: TextFieldState,
     onCategorySelect: (PlannerCategory?) -> Unit,
     onOpen: (route: NavKey) -> Unit,
+    onUpdateClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Two columns on phones, more on wide screens, one in a narrow bubble.
@@ -77,6 +79,9 @@ internal fun HomeContent(
         }
         if (uiState.isLoading) return@LazyVerticalGrid
 
+        uiState.appUpdate?.let { update ->
+            fullWidthItem("app_update") { UpdateCard(update, onUpdateClick) }
+        }
         fullWidthItem("categories") {
             CategoryChips(uiState.categories, uiState.selectedCategory, onCategorySelect)
         }
@@ -152,7 +157,7 @@ private val previewState = HomeUiState(
 @PreviewLightDark
 @Composable
 private fun HomeContentPreview() {
-    PreviewSurface { HomeContent(previewState, rememberTextFieldState(), {}, {}) }
+    PreviewSurface { HomeContent(previewState, rememberTextFieldState(), {}, {}, {}) }
 }
 
 @PreviewLightDark
@@ -164,6 +169,7 @@ private fun HomeContentNoResultsPreview() {
             searchState = rememberTextFieldState("lasagne"),
             onCategorySelect = {},
             onOpen = {},
+            onUpdateClick = {},
         )
     }
 }

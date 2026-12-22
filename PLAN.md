@@ -176,3 +176,18 @@
     4. Start Live Update timer -> verify Home banner.
 * **Acceptance Criteria:**
   * Full Appium E2E suite passes green against a clean install on the Android 17 emulator.
+
+---
+
+## Phase 6: Distribution
+
+### Task 6.1: GitHub Releases & In-App Updates
+
+* \[ \] **Task 6.1 Complete**
+* **Scope:**
+  * GitHub Actions workflow that tests, builds and signs the APK on every push to `main`, then publishes it as a workflow artifact and a GitHub release.
+  * `AppUpdater` contract in `:core:model`, its GitHub implementation in `:androidApp`, and an update card on Home.
+* **Acceptance Criteria:**
+  * On an emulator, a signed build finds a newer version, downloads it, opens the system's installer and is updated without losing data.
+  * An APK signed with another key is refused, and the update can be tried again.
+  * The workflow publishes a release, and an installed release updates itself to the next one.

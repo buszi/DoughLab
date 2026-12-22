@@ -16,6 +16,26 @@ Built with Kotlin Multiplatform and Compose Multiplatform. Android 17 (API 37) i
 ./gradlew :androidApp:assembleDebug
 ```
 
+## Releases
+
+Every push to `main` that changes more than docs or end-to-end tests runs [the release workflow](.github/workflows/release.yml). It tests the app, builds a signed APK and publishes it as a [GitHub release](https://github.com/buszi/DoughLab/releases). The installed app looks for a newer release when it is opened, at most once an hour, and offers it on the Home screen.
+
+The workflow needs a signing key. Create it once, outside of the repository, and choose a password of at least 6 characters when asked:
+
+```sh
+keytool -genkeypair -keystore ~/doughlab-release.p12 -storetype PKCS12 -alias doughlab -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=DoughLab"
+base64 -i ~/doughlab-release.p12 | pbcopy
+```
+
+Then add two secrets in the repository's Settings > Secrets and variables > Actions:
+
+- `SIGNING_KEYSTORE_BASE64`: what the second command copied
+- `SIGNING_PASSWORD`: the password
+
+Keep a backup of the key and its password. Without them, a new version can only be installed after removing the app and its saved plans.
+
+Debug builds don't look for updates, and a release can't be installed over one because their signatures differ.
+
 ## End-to-end tests
 
 They need Python 3.10 or newer and a running [Appium](https://appium.io) server with the `uiautomator2` driver. Use an API 37 emulator without DoughLab on it: the tests install the app and remove it afterwards. If it is already installed they stop, unless you pass `--wipe`, which deletes your saved plans.
