@@ -6,6 +6,7 @@ data class DoughPortion(
     val waterGrams: Double,
     val saltGrams: Double,
     val yeastGrams: Double,
+    val oilGrams: Double = 0.0,
 ) {
-    val totalGrams: Double get() = flourGrams + waterGrams + saltGrams + yeastGrams
+    val totalGrams: Double get() = flourGrams + waterGrams + saltGrams + yeastGrams + oilGrams
 }

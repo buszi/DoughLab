@@ -62,10 +62,10 @@
 
 ### Task 2.2: Teglia alla Romana Engine & Prep Timeline Generator
 
-* \[ \] **Task 2.2 Complete**
+* \[x\] **Task 2.2 Complete**
 * **Scope:**
   * Put the Teglia formula in `:core:pizza`; pan area and the timeline generator are generic, so they go in `:core:math`.
-  * Implement Teglia pan-area calculator (`RECTANGULAR` `L × W` and `ROUND` `πr²`) × surface factor (`g/cm²`) × pan count, including olive oil % and high-hydration (70–90%) breakdown.
+  * Implement Teglia pan-area calculator (`RECTANGULAR` `L × W` and `ROUND` `πr²`) × surface factor (`g/cm²`), summed over a list of different pans, including olive oil % and high-hydration (70–90%) breakdown.
   * Implement back-calculated `PrepStep` timeline generator anchored to a target bake `Instant` (using `kotlinx.datetime`).
 * **Acceptance Criteria:**
   * `commonTest` suite passes verifying rectangular (`40×30 cm`) and round pan calculations, olive oil inclusion, and chronologically ordered timeline timestamps.
@@ -114,6 +114,7 @@
   * Appium taps `planner_card_pizza_napoletana`, increments `stepper_ball_count_plus` from `4` to `5`, and asserts `result_total_dough_weight` updates from `1,040 g` to `1,300 g`.
   * Tapping hydration preset chip `68%` updates `result_water_grams` immediately.
   * Switching segmented control to `Teglia` reveals pan dimension steppers (`40 × 30 cm`) and olive oil control, and updates `result_total_dough_weight` accordingly.
+  * Adding a second pan with different dimensions updates the total and shows the dough weight for each pan.
 
 ### Task 4.3: Save Plan, Topping Planner & Ingredient Checklist (`:feature:pizza`)
 

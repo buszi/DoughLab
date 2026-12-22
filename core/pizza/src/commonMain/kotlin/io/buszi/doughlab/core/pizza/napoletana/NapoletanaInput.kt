@@ -6,7 +6,8 @@ import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
 /**
  * @property bigaFlourPercent share of total flour that goes into the biga; the rest is added fresh to the
  * final dough. Ignored for [PrefermentMode.DIRECT].
- * @property fermentation sets the yeast of a direct dough. A biga has a fixed dose instead.
+ * @property fermentation from mixing the dough to baking. Sets the yeast of a direct dough. A biga has
+ * a fixed dose instead and ripens before this starts.
  * @property yeastPercentOverride fresh yeast, or null to calculate it. Relative to the flour it is
  * mixed with: all of it for a direct dough, only the biga's flour for a biga.
  */
@@ -17,12 +18,7 @@ data class NapoletanaInput(
     val saltPercent: Double = 2.8,
     val prefermentMode: PrefermentMode = PrefermentMode.DIRECT,
     val bigaFlourPercent: Double = 100.0,
-    val fermentation: FermentationProfile = FermentationProfile(
-        roomHours = 4.0,
-        roomCelsius = 21.0,
-        coldHours = 24.0,
-        coldCelsius = 4.0,
-    ),
+    val fermentation: FermentationProfile = defaultFermentation(prefermentMode),
     val yeastPercentOverride: Double? = null,
 ) {
     init {
@@ -43,5 +39,13 @@ data class NapoletanaInput(
         val SALT_PERCENT = 1.5..3.5
         val BIGA_FLOUR_PERCENT = 20.0..100.0
         val YEAST_PERCENT = 0.01..3.0
+
+        /** A ripe biga goes straight to a same-day rise; a direct dough gets a day in the fridge. */
+        fun defaultFermentation(mode: PrefermentMode): FermentationProfile = FermentationProfile(
+            roomHours = 4.0,
+            roomCelsius = 21.0,
+            coldHours = if (mode == PrefermentMode.BIGA) 0.0 else 24.0,
+            coldCelsius = 4.0,
+        )
     }
 }

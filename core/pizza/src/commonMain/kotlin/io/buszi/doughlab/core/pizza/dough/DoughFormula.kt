@@ -6,14 +6,17 @@ internal data class DoughFormula(
     val saltPercent: Double,
     val yeastPercent: Double,
     val bigaFlourPercent: Double?,
+    val oilPercent: Double = 0.0,
 ) {
     fun breakdown(totalWeightGrams: Double): DoughBreakdown {
-        val flour = totalWeightGrams / (100.0 + hydrationPercent + saltPercent + yeastPercent) * 100.0
+        val percentSum = 100.0 + hydrationPercent + saltPercent + yeastPercent + oilPercent
+        val flour = totalWeightGrams / percentSum * 100.0
         val total = DoughPortion(
             flourGrams = flour,
             waterGrams = flour * hydrationPercent / 100.0,
             saltGrams = flour * saltPercent / 100.0,
             yeastGrams = flour * yeastPercent / 100.0,
+            oilGrams = flour * oilPercent / 100.0,
         )
         if (bigaFlourPercent == null) return DoughBreakdown(total, biga = null, finalDough = total)
 
@@ -30,6 +33,7 @@ internal data class DoughFormula(
             waterGrams = total.waterGrams - biga.waterGrams,
             saltGrams = total.saltGrams,
             yeastGrams = 0.0,
+            oilGrams = total.oilGrams,
         )
         return DoughBreakdown(total, biga, finalDough)
     }

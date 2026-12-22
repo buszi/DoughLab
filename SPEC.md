@@ -159,7 +159,7 @@ Registers two planners sharing `:core:pizza`:
   * Hydration (`Double` %, default `65.0`, range `55.0..75.0`)
   * Salt (`Double` %, default `2.8`, range `1.5..3.5`)
   * Yeast: fresh only in the MVP. Dry yeast, sourdough starter and poolish are out of scope until needed.
-  * Preferment mode: `DIRECT`, `BIGA` (with configurable biga flour % `20..100%`, default `100`; the rest is fresh flour added to the final dough). Biga follows Giorilli: 44% water and 1% fresh yeast, both relative to the biga flour
+  * Preferment mode: `DIRECT`, `BIGA` (with configurable biga flour % `20..100%`, default `100`; the rest is fresh flour added to the final dough). Biga follows Giorilli: 44% water and 1% fresh yeast, both relative to the biga flour, ripened 16 h at 18°C before the fermentation profile starts
   * Fermentation profile: Room Temp hours & °C, Cold Retardation hours & °C (auto-estimates yeast % of a direct dough with TXCraig1's yeast prediction model, with manual override option)
 * **Outputs:**
   * Exact gram breakdown (flour(s), water, salt, fresh yeast; split into Biga + Final Dough if Biga is enabled).
@@ -168,15 +168,14 @@ Registers two planners sharing `:core:pizza`:
 #### B. Teglia alla Romana Calculator (`pizza_teglia`)
 
 * **Inputs:**
-  * Pan shape: `RECTANGULAR` (`lengthCm × widthCm`, default `40 × 30`) or `ROUND` (`diameterCm`)
-  * Pan count (`Int`, default `1`)
-  * Surface dough factor (`Double` g/cm², default `0.60`, range `0.45..0.75` for thin/crisp vs. airy/thick) -> auto-computes `totalDoughWeight = areaCm2 * factor * panCount`
+  * Pans: a list of `1..10` pans that can differ in size and shape, each `RECTANGULAR` (`lengthCm × widthCm`, default `40 × 30`) or `ROUND` (`diameterCm`). Typical use is two different pans
+  * Surface dough factor (`Double` g/cm², default `0.60`, range `0.45..0.75` for thin/crisp vs. airy/thick) -> auto-computes `totalDoughWeight = sum(areaCm2) * factor`
   * Hydration (`Double` %, default `80.0`, range `70.0..90.0`)
   * Olive oil (`Double` %, default `2.5`, range `0.0..5.0`)
   * Salt (`Double` %, default `2.5`)
   * Cold Fermentation duration (default 24–48h at 4°C)
 * **Outputs:**
-  * Exact gram breakdown + pan-area summary + timeline.
+  * Exact gram breakdown for one dough + dough weight for each pan + timeline. The dough rises in one piece, is divided into the pans and proofs there before baking.
 
 #### C. Pizza Ingredient & Topping Planner
 
@@ -294,7 +293,7 @@ Expose app capabilities directly to **Gemini on Android** using `androidx.appfun
 
 1. `listPlanners(query: String?): List<AppFunctionPlannerSummary>`
    * Lists or searches available culinary planners (Napoletana, Teglia, etc.).
-2. `calculatePizzaDough(style: String, ballCount: Int?, ballWeightGrams: Int?, panLengthCm: Int?, panWidthCm: Int?, hydrationPercent: Double?, prefermentMode: String?): AppFunctionDoughCalculation`
+2. `calculatePizzaDough(style: String, ballCount: Int?, ballWeightGrams: Int?, pans: List<AppFunctionPan>?, hydrationPercent: Double?, prefermentMode: String?): AppFunctionDoughCalculation`
    * Runs `:core:pizza` without opening the UI; answers hands-free kitchen queries like *"Calculate 4 Neapolitan balls at 68% hydration"*.
 3. `createAndSavePizzaPlan(title: String, style: String, ...): AppFunctionSavedPlan`
    * Calculates dough + default toppings and persists a new `SavedPlanEntity` + `PlanIngredientEntity` list in Room.

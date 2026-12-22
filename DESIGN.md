@@ -84,7 +84,7 @@
    * Displays 3 equal-width tabular columns separated by vertical hairlines: **Stage** | **Remaining** | **Target Temp**.
    * Mirrors the Android 17 Live Update (`MetricStyle`) layout for visual continuity.
 3. **`TactileStepperCard`**
-   * Used for Ball Count, Ball Weight, Pan Count, Dimensions.
+   * Used for Ball Count, Ball Weight, Dimensions.
    * Label on top, large tabular value in center, `-` and `+` circular `48.dp` icon buttons on left/right.
 4. **`IngredientRow`**
    * Checkable row (`minHeight = 52.dp`) with custom rounded checkbox, ingredient name (left, `weight(1f)`), optional baker's % pill, and bold tabular gram value (right).
@@ -124,7 +124,7 @@
      * Salt compact stepper (`2.8%`).
    * **Fermentation Summary Row:** Tappable card (`24h Cold (4°C) + 4h RT (21°C) · Target: Sat 19:00`) opening a bottom sheet to tweak hours, temperatures, and target bake time.
 4. **Input Controls (Teglia mode):**
-   * Replaces Ball Count/Weight with Pan Shape toggle (`Rect` | `Round`), Pan Dimensions (`40 × 30 cm`), Pan Count (`1`), and Surface Factor slider (`0.45–0.75 g/cm²`). Adds Olive Oil % stepper (`2.5%`).
+   * Replaces Ball Count/Weight with a list of pans, each with a Shape toggle (`Rect` | `Round`), its own Dimensions (`40 × 30 cm`), its dough weight and a remove button, plus an `"+ Add pan"` button and a Surface Factor slider (`0.45–0.75 g/cm²`). Adds Olive Oil % stepper (`2.5%`).
 5. **Live Results Card (Sticky bottom / expandable):**
    * High-contrast `surfaceContainerLowest` card with `Total Dough: 1,040 g` header and clean tabular rows for Flour, Water, Salt, Yeast (with both grams and `%`).
 
