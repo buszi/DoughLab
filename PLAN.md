@@ -380,7 +380,7 @@ The user talks a recipe through with Gemini, a skill writes it in a fixed format
 
 ### Task 13.2: Reading the Format (`:core:recipe`)
 
-* \[ \] **Task 13.2 Complete**
+* \[x\] **Task 13.2 Complete**
 * **Scope:**
   * Turn the text into a recipe that may be unfinished, without any UI.
   * Accept a decimal comma or point, different dashes in ranges, a code block or chat around the recipe, and missing fields.

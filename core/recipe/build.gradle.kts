@@ -10,3 +10,8 @@ kotlin {
         }
     }
 }
+
+// The tests read the examples in the skill for Gemini.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("gemini/kitchenlab-recipe/SKILL.md")).withPathSensitivity(PathSensitivity.RELATIVE)
+}

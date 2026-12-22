@@ -1,0 +1,119 @@
+package io.buszi.kitchenlab.core.recipe.imported
+
+import io.buszi.kitchenlab.core.recipe.model.Quantity
+
+/**
+ * Reads the format that the skill in `gemini/kitchenlab-recipe/SKILL.md` writes. Change it only together with the skill.
+ *
+ * It forgives what gets lost on the way through a chat, such as `#` and list marks. What it can't read is kept as text
+ * and marked as [unclear][ImportedLine.isUnclear]. Only what surrounds the recipe is left out.
+ */
+object RecipeTextReader {
+
+    private class Line(val number: Int, val text: String)
+
+    private val ingredientsMark = Regex("#*\\s*(?:ingredients|składniki)\\s*:?", RegexOption.IGNORE_CASE)
+    private val stepsMark = Regex("#*\\s*(?:steps|kroki|przygotowanie)\\s*:?", RegexOption.IGNORE_CASE)
+    private val servingsMark = Regex("#*\\s*(?:servings|porcje)\\s*:\\s*(.*)", RegexOption.IGNORE_CASE)
+    private val heading = Regex("#+\\s*(.*)")
+    private val title = Regex("#\\s*([^#].*)")
+    private val bullet = Regex("[-*•–]\\s+")
+    private val stepNumber = Regex("\\d+[.)]\\s+")
+
+    /** Null if there is no recipe in the text. */
+    fun read(text: String): ImportedRecipe? {
+        val lines = recipeLines(text)
+        val firstList = lines.indexOfFirst { it.isListMark }
+        if (firstList < 0) return null
+
+        val before = lines.take(firstList).filter { it.text.isNotEmpty() }
+        val servingsLine = before.indexOfLast { servingsMark.matches(it.text) }
+        val beforeServings = if (servingsLine < 0) before else before.take(servingsLine)
+        val titleLine = beforeServings.lastOrNull { title.matches(it.text) } ?: beforeServings.lastOrNull()
+        // Text before the title is the chat. After it, it belongs to the recipe.
+        val described = before.filter { it.number > (titleLine?.number ?: 0) && !servingsMark.matches(it.text) }
+
+        val ingredients = mutableListOf<ImportedLine>()
+        val steps = described.mapTo(mutableListOf<ImportedLine>()) { unclearStep(it) }
+        var isInSteps = false
+        var isAfterGap = false
+        for (line in lines.drop(firstList)) {
+            when {
+                line.text.isEmpty() -> isAfterGap = true
+                line.isListMark -> isInSteps = stepsMark.matches(line.text)
+                heading.matches(line.text) -> {
+                    val sectionTitle = heading.matchEntire(line.text)!!.groupValues[1]
+                    if (sectionTitle.isNotBlank()) (if (isInSteps) steps else ingredients) += ImportedLine.Heading(line.number, sectionTitle)
+                }
+                isInSteps -> steps.addStep(line, isAfterGap)
+                else -> ingredients += readIngredient(line)
+            }
+            if (line.text.isNotEmpty()) isAfterGap = false
+        }
+        return ImportedRecipe(
+            title = titleLine?.text?.trimStart('#', ' ').orEmpty(),
+            servings = before.getOrNull(servingsLine)?.let { readServings(it.text) }.orEmpty(),
+            ingredients = ingredients,
+            steps = steps,
+        )
+    }
+
+    private val Line.isListMark get() = ingredientsMark.matches(text) || stepsMark.matches(text)
+
+    /** Without the chat around a code block, if the recipe is in one. */
+    private fun recipeLines(text: String): List<Line> {
+        val blocks = mutableListOf(mutableListOf<Line>())
+        text.lines().forEachIndexed { index, line ->
+            val cleaned = line.replace("**", "").replace("\\|", "|").replace('\u00A0', ' ').trim()
+            if (cleaned.startsWith("```")) blocks += mutableListOf<Line>() else blocks.last() += Line(index + 1, cleaned)
+        }
+        return blocks.firstOrNull { block -> block.any { it.isListMark } }.orEmpty()
+    }
+
+    private fun readServings(line: String): String {
+        val written = servingsMark.matchEntire(line)!!.groupValues[1].trim()
+        return Regex("\\d+(?:[.,]\\d+)?").findAll(written).singleOrNull()?.value ?: written
+    }
+
+    private fun readIngredient(line: Line): ImportedLine.Ingredient {
+        val isListItem = bullet.matchesAt(line.text, 0) || '|' in line.text
+        val fields = line.text.replaceFirst(Regex("^${bullet.pattern}"), "").split('|').map { it.trim() }
+        val isMain = fields.size > 1 && fields.last().equals("main", ignoreCase = true)
+        val rest = fields.drop(1).let { if (isMain) it.dropLast(1) else it }
+        val words = rest.firstOrNull().orEmpty()
+        val amount = AmountFieldReader.read(words)
+        val note = MarkedTextReader.read(rest.drop(1).filter { it.isNotEmpty() }.joinToString(", "))
+        return ImportedLine.Ingredient(
+            number = line.number,
+            name = fields.first(),
+            quantity = amount ?: Quantity.TextOnly(words),
+            note = note.text,
+            isMain = isMain,
+            // Words without a number are meant to be words.
+            isUnclear = !isListItem || fields.first().isEmpty() || note.isUnclear || (amount == null && words.any { it.isDigit() }),
+        )
+    }
+
+    private fun MutableList<ImportedLine>.addStep(line: Line, isAfterGap: Boolean) {
+        val isNumbered = stepNumber.matchesAt(line.text, 0) || bullet.matchesAt(line.text, 0)
+        val last = lastOrNull() as? ImportedLine.Step
+        when {
+            isNumbered || '|' in line.text -> this += readStep(line)
+            // A line of its own can be the end of the chat, so the user should look at it.
+            last == null || isAfterGap -> this += unclearStep(line)
+            else -> {
+                val more = MarkedTextReader.read(" " + line.text)
+                this[lastIndex] = last.copy(text = last.text.copy(parts = last.text.parts + more.text.parts), isUnclear = last.isUnclear || more.isUnclear)
+            }
+        }
+    }
+
+    private fun readStep(line: Line): ImportedLine.Step {
+        val content = line.text.replaceFirst(Regex("^(?:${stepNumber.pattern}|${bullet.pattern})"), "")
+        val text = MarkedTextReader.read(content.substringAfter('|').trim())
+        val stepTitle = if ('|' in content) content.substringBefore('|').trim() else ""
+        return ImportedLine.Step(line.number, stepTitle, text.text, text.isUnclear)
+    }
+
+    private fun unclearStep(line: Line) = readStep(line).copy(isUnclear = true)
+}

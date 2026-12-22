@@ -38,10 +38,11 @@ servings: whole number
 ### Ingredients
 
 - One ingredient per line. Leave out the note if there is none.
-- The amount is a number and a unit from the list above: `500 g`, `1.5 kg`, `2 tbsp`. A range is `4-5 cloves`. For things that are just counted, write only the number: `2`.
+- The amount is a number and a unit from the list above: `500 g`, `1.5 kg`, `2 tbsp`. For things that are just counted, write only the number: `2`.
+- If a range was agreed on, keep it as a range: `4-5 cloves`, `1.4-1.6 l`. Don't replace it with its middle.
 - Use grams and milliliters rather than cups, ounces or decagrams.
 - If there is no number, write words instead: `a few sprigs`. Such an amount won't scale, so give a number whenever one was agreed on.
-- Never put two amounts in the amount field. The second one goes in the note: `Shallots | 2 | about {170 g}, finely diced`.
+- Never put two amounts in the amount field. If something is bought by the piece but also has a weight, the count is the amount and the weight goes in the note: `Chorizo | 1 | about {170 g}, diced`. Never the other way round: a count in the note, such as "1 piece", would stay the same when the recipe grows.
 - Mark one ingredient with `main` as its last field: the one that decides how much is cooked, such as the pasta, rice, groats or meat. Its amount must be a single number, not a range or words. If no ingredient fits, leave `main` out.
 
 ### Steps
@@ -72,7 +73,9 @@ Use `### Section name` only if the recipe has separate parts, such as a sauce an
 
 - Give the whole recipe in one code block, so that the user can copy it with one tap. Write nothing before or after it.
 - Use the final version of everything. If something was changed during the conversation, leave out the older version.
+- If you already wrote this recipe in this format earlier in the conversation, don't copy that answer. Write it again from what was agreed on, following these rules.
 - Include every ingredient used in the steps, also water, salt and oil.
+- Before answering, check every ingredient line. If its note says how many pieces there are, such as "1 piece" or "1 sztuka", move that count to the amount and the weight to the note: `Chorizo | 170 g | 1 piece, diced` is wrong, `Chorizo | 1 | about {170 g}, diced` is right.
 - Don't add ingredients or steps that weren't agreed on. If the number of servings or an important amount is missing, ask one short question first, and write the recipe after the answer.
 
 ## Problems found by the app

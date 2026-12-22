@@ -239,7 +239,7 @@ A skill the user imports into the Gemini app (`gemini/kitchenlab-recipe/SKILL.md
 * **Format:** `# title`, `servings:`, `## Ingredients` with lines `- name | amount | note | main`, and `## Steps` with lines `1. title | text`. `###` starts a section. The note and `main` are optional.
 * **Amounts:** the amount field takes a number or range with one of the units `g`, `kg`, `ml`, `l`, `pcs`, `cloves`, `tsp`, `tbsp` or none, or else words. In notes and steps, only amounts in `{ }` scale, whatever `AmountRecognizer` would decide. They are written as in the conversation (`{2 łyżki}`).
 * **Language:** the markers and the units in the amount field are never translated. Everything else is in the language of the conversation.
-* **Reading:** tolerant of small deviations. What can't be read is kept as text and pointed out, never dropped, and nothing is saved before the user has seen it in the editor.
+* **Reading:** tolerant of small deviations. List marks, `#` and the code block can be missing. What can't be read is kept as text and pointed out, never dropped, except for the chat before the title or outside the code block, and nothing is saved before the user has seen it in the editor.
 
 ---
 
