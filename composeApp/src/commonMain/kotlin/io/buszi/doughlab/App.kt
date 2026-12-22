@@ -1,21 +1,17 @@
 package io.buszi.doughlab
 
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import io.buszi.doughlab.catalog.ComponentCatalog
+import io.buszi.doughlab.core.ui.testing.exposeTestTags
+import io.buszi.doughlab.core.ui.theme.DoughLabTheme
 
 @Composable
 fun App() {
-    MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {}
+    DoughLabTheme {
+        Box(Modifier.exposeTestTags()) {
+            ComponentCatalog()
+        }
     }
-}
-
-@Preview
-@Composable
-private fun AppPreview() {
-    App()
 }

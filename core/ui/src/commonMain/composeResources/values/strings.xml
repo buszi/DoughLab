@@ -1,0 +1,11 @@
+<resources>
+    <string name="search_clear">Clear search</string>
+    <string name="stepper_decrease">Decrease: %1$s</string>
+    <string name="stepper_increase">Increase: %1$s</string>
+    <string name="metric_stage">Stage</string>
+    <string name="metric_remaining">Remaining</string>
+    <string name="metric_target_temperature">Target temp</string>
+    <string name="timeline_status_completed">Completed</string>
+    <string name="timeline_status_active">In progress</string>
+    <string name="timeline_status_upcoming">Upcoming</string>
+</resources>

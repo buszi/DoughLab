@@ -37,7 +37,7 @@
 
 ### Task 1.3: Design System, Theme & Shared Components (`:core:ui`)
 
-* \[ \] **Task 1.3 Complete**
+* \[x\] **Task 1.3 Complete**
 * **Scope:**
   * Implement Light & Dark `ColorScheme`, Typography (with `TabularTextStyle` using `fontFeatureSettings = "tnum"`), and Shapes from `DESIGN.md`.
   * Build stateless reusable components: `DoughLabSearchBar`, `MetricStripCard`, `TactileStepperCard`, `IngredientRow`, `PrepTimelineItem`.

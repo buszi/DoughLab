@@ -14,6 +14,10 @@ internal val Project.libs: VersionCatalog
 
 private fun VersionCatalog.int(alias: String): Int = findVersion(alias).get().requiredVersion.toInt()
 
+/** Android namespace of a module, derived from its path: `:core:ui` is `io.buszi.doughlab.core.ui`. */
+internal val Project.moduleNamespace: String
+    get() = "io.buszi.doughlab" + path.replace(':', '.').lowercase()
+
 /** Base setup for every KMP module: the Android target, SDK levels, namespace and commonTest. */
 class KmpLibraryPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -21,11 +25,9 @@ class KmpLibraryPlugin : Plugin<Project> {
         pluginManager.apply("com.android.kotlin.multiplatform.library")
         pluginManager.apply("doughlab.module-rules")
 
-        val moduleNamespace = "io.buszi.doughlab" + path.replace(':', '.').lowercase()
-
         extensions.configure<KotlinMultiplatformExtension> {
             targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
-                namespace = moduleNamespace
+                namespace = target.moduleNamespace
                 compileSdk {
                     version = release(libs.int("android-compileSdk")) {
                         minorApiLevel = libs.int("android-compileSdkMinor")

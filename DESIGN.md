@@ -20,7 +20,7 @@
 | Surface Card | `#FFFFFF` | `surfaceContainerLowest` | Primary cards, result sheets |
 | Warm Stone | `#F3EDE4` | `surfaceContainerLow` / `surfaceVariant` | Input containers, search bar, inactive chips |
 | Elevated Stone | `#EAE1D5` | `surfaceContainerHigh` | Pressed states, dividers, slider tracks |
-| Terracotta Oven | `#C85A32` | `primary` | Primary CTAs, active chips, hydration slider, key highlights |
+| Terracotta Oven | `#B9532E` | `primary` | Primary CTAs, active chips, hydration slider, key highlights |
 | On Primary | `#FFFFFF` | `onPrimary` | Text/icons on Terracotta |
 | Terracotta Tint | `#FBEAE3` | `primaryContainer` | Selected segmented control, active preset chip fill |
 | On Primary Container | `#5C220D` | `onPrimaryContainer` | Text/icons on Terracotta Tint |

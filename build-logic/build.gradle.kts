@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     compileOnly(libs.gradle.android)
+    compileOnly(libs.gradle.compose)
     compileOnly(libs.gradle.kotlin)
     compileOnly(libs.gradle.ksp)
 }

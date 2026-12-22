@@ -22,6 +22,9 @@ Read the relevant section before starting a task; don't work from memory of them
 - `doughlab.module-rules` fails the build on forbidden module dependencies. A new module outside `:core:*` / `:feature:*` needs a rule in `ModuleRulesPlugin.kt`.
 - Modules with Koin definitions also apply `doughlab.kmp.koin` (KSP with the compile-time config check). List the Koin modules you inject from in `@Module(includes = [...])`, or the check fails with "Unreachable definition". Add new feature Koin modules to `AppKoinModule` in `:composeApp`.
 - The KSP-generated `.module` extension is only visible from Android source sets, so tests that need it go in `androidHostTest`.
+- `:core:ui` holds `DoughLabTheme`, the shared components and the font. Use `TextStyle.tabular()` for numbers. Dialogs and bottom sheets need `Modifier.exposeTestTags()` on their content, since they don't inherit it from `App()`.
+- Generated resources are `<module namespace>.resources.Res`.
+- `App()` shows a temporary `ComponentCatalog` with hardcoded sample text; Task 4.1 deletes it.
 - Room is Room 3: package `androidx.room3`, not `androidx.room`.
 
 ## Commands
@@ -47,7 +50,8 @@ Appium skips installing an APK whose `versionCode` is already on the device, so 
 - `:core:model` and `:core:math` have no UI or database dependencies (`StringResource` references are the one exception).
 - Before editing `:core:*` or `:feature:home` for a feature, ask whether adding `:feature:focaccia` would need the same edit. If so, put it behind `PlannerDescriptor`.
 - `:core:math` formulas get `commonTest` coverage before any UI uses them.
-- Split screens into stateful `*Screen` (ViewModel) and stateless `*Content(uiState, onEvent)` with light and dark previews.
+- Split screens into stateful `*Screen` (ViewModel) and stateless `*Content(uiState, onEvent)`.
+- Every component and screen has at least one preview in its own file: `@PreviewLightDark`, wrapped in `PreviewSurface`, showing its meaningful states. Sample text in previews may be hardcoded.
 - No hardcoded UI strings: every label, unit and search tag goes in both `values/` (EN) and `values-pl/` (PL).
 - Every interactive element and key readout gets a stable `Modifier.testTag`; Appium locates by tag, never by text.
 - Numeric readouts use tabular numerals (`tnum`); touch targets are at least `48.dp`.
