@@ -9,4 +9,6 @@ internal sealed interface RecipeEvent {
     data class SetMainAmount(val amount: Double) : RecipeEvent
     data class SetServings(val servings: Double) : RecipeEvent
     data object ShowOriginal : RecipeEvent
+    data class TickIngredient(val ingredientId: String, val isTicked: Boolean) : RecipeEvent
+    data object ClearTicks : RecipeEvent
 }

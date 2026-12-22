@@ -108,6 +108,24 @@ class RecipeViewModelTest {
     }
 
     @Test
+    fun ticksIngredientsAndClearsThemAtOnce() = test {
+        viewModel.onEvent(RecipeEvent.SetMainAmount(800.0))
+        viewModel.onEvent(RecipeEvent.TickIngredient("barley", isTicked = true))
+        viewModel.onEvent(RecipeEvent.TickIngredient("squash", isTicked = true))
+        viewModel.onEvent(RecipeEvent.TickIngredient("barley", isTicked = false))
+        assertEquals(setOf("squash"), state.tickedIds)
+        // Neither changes the other.
+        assertEquals(grams(800.0), state.mainAmount)
+        viewModel.onEvent(RecipeEvent.ShowOriginal)
+        assertEquals(setOf("squash"), state.tickedIds)
+
+        viewModel.onEvent(RecipeEvent.TickIngredient("barley", isTicked = true))
+        viewModel.onEvent(RecipeEvent.ClearTicks)
+        assertEquals(emptySet(), state.tickedIds)
+        assertEquals(recipe, repository.recipes.value.single().recipe)
+    }
+
+    @Test
     fun noticesThatTheRecipeIsGone() = test {
         repository.deleteRecipe("1")
         assertEquals(RecipeUiState.Missing, viewModel.uiState.value)

@@ -171,7 +171,7 @@
 2. **Recipe Screen:**
    * Title, and an edit action in the top bar.
    * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it, always in grams or milliliters and never in kilograms or liters. The number the user chose is shown as it is, and only what is calculated from it is rounded. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.
-   * Ingredients as `IngredientRow`s with the scaled amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label.
+   * Ingredients as `IngredientRow`s with the scaled amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label. Tapping a row ticks it off for shopping, and `Clear ticks` next to the heading shows while anything is ticked.
    * Steps, numbered, with a bold title and large, easily readable text. Scaled amounts in it are bold and use tabular numerals.
 3. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.
    * Title and servings, then ingredients, then steps. Both lists can be reordered, also with buttons and not only by dragging, and can have section headings.

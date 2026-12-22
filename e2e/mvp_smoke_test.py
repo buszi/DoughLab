@@ -206,6 +206,40 @@ class MvpSmokeTest(unittest.TestCase):
         app.wait_for("recipe_card")
         self.assertEqual(summary, app.text("recipe_summary"))
 
+    def test_shopping_ticks_survive_a_restart(self):
+        app = self.app
+        app.start_fresh()
+        app.tap("section_recipes")
+        app.tap("btn_add_recipe")
+        self.fill("input_recipe_title", "Tomato soup")
+        self.fill("input_servings", "4")
+        self.add_ingredient("Tomatoes", "800")
+        self.add_ingredient("Onions", "2", unit="none")
+        self.add_ingredient("Cream", "100", unit="milliliter")
+        app.tap("btn_save_recipe")
+        app.tap("recipe_card")
+
+        def ticks() -> list[str]:
+            return [app.attribute(f"recipe_ingredient_{index}", "checked") for index in range(3)]
+
+        app.wait_for("recipe_ingredient_2")
+        self.assertEqual(["false"] * 3, ticks())
+        self.assertFalse(app.is_shown("btn_clear_ticks"))
+        app.tap("recipe_ingredient_0")
+        app.tap("recipe_ingredient_2")
+        app.wait_until(lambda: ticks() == ["true", "false", "true"], "two ticks")
+        app.tap("size_servings_plus")
+        app.expect_text("recipe_ingredient_0_amount", "1 kg")
+
+        app.restart()
+        app.tap("section_recipes")
+        app.tap("recipe_card")
+        app.wait_until(lambda: ticks() == ["true", "false", "true"], "the ticks to be back")
+        app.expect_text("recipe_ingredient_0_amount", "800 g")
+        app.tap("btn_clear_ticks")
+        app.wait_until(lambda: ticks() == ["false"] * 3, "the ticks to clear")
+        app.wait_until_gone("btn_clear_ticks")
+
     def check_scaling(self, stock: str, scaled: dict[str, str]):
         app = self.app
         app.wait_for("recipe_factor")

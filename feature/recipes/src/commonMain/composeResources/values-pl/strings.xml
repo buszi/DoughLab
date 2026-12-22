@@ -88,4 +88,5 @@
     <string name="recipe_steps">Kroki</string>
     <string name="recipe_set">Ustaw</string>
     <string name="recipe_size_wrong">Podaj liczbę większą od 0</string>
+    <string name="recipe_clear_ticks">Odznacz wszystko</string>
 </resources>

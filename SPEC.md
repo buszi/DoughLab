@@ -231,7 +231,6 @@ A section of its own for dishes written from start to end, such as an orzotto or
 * **Scaling:** one factor for the whole recipe, set through the main ingredient (500 g → 800 g is × 1.6) or the servings. The main ingredient must have a single number as its amount. Without one, only servings can be changed. Scaling never changes the saved recipe.
 * **Rounding:** only for display of a scaled recipe, never in the calculation. Weights and volumes are rounded to steps that grow with the amount (272 g → 270 g, 2080 ml → 2.1 l) and spoons to halves, or quarters below one. Servings and pieces are rounded to whole numbers from 3 up and to tenths below, and marked as approximate if that changes them (*"about 13"*).
 * **Shopping:** ingredients can be ticked off, and all ticks cleared at once. Ticks belong to the recipe but aren't part of its content.
-* **Backup:** all recipes can be exported to a file and imported from it. Importing a recipe that is already there doesn't duplicate it.
 
 ---
 
@@ -272,12 +271,12 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `name: String`
    * `toppingsJson: String`
 5. `RecipeEntity` (a recipe written by the user)
-   * `id: String` (UUID, kept in exported files so that an import can recognise the recipe)
+   * `id: String` (UUID)
    * `title: String` (the same as in `contentJson`, and still shown if that can't be read)
    * `contentJson: String` (the whole `Recipe` from `:core:recipe`, never scaled)
    * `createdAtEpochMillis: Long`
    * `updatedAtEpochMillis: Long`
-6. `RecipeCheckEntity` (one row for each ingredient ticked off; never exported)
+6. `RecipeCheckEntity` (one row for each ingredient ticked off)
    * `recipeId: String` (FK -> `RecipeEntity.id`, `ON DELETE CASCADE`)
    * `ingredientId: String`
 

@@ -88,4 +88,5 @@
     <string name="recipe_steps">Steps</string>
     <string name="recipe_set">Set</string>
     <string name="recipe_size_wrong">Enter a number above 0</string>
+    <string name="recipe_clear_ticks">Clear ticks</string>
 </resources>

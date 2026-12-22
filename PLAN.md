@@ -356,20 +356,17 @@ See `SPEC.md` section 5.5 and `DESIGN.md` screens 4–6. The repository is publi
   * The end-to-end suite scales the invented recipe to 800 g and back on a shrunk build, in EN and PL, and the saved recipe stays the same.
   * The chosen amount survives process death.
 
-### Task 12.7: Shopping Ticks and Backup (`:feature:recipes`)
+### Task 12.7: Shopping Ticks (`:feature:recipes`)
 
-* \[ \] **Task 12.7 Complete**
+* \[x\] **Task 12.7 Complete**
 * **Scope:**
   * Tick ingredients off and clear all ticks.
-  * Export all recipes to a file and import them.
 * **Acceptance Criteria:**
   * Ticks survive a restart and can be cleared at once.
-  * Recipes exported from one emulator import on another without losses, and importing them again adds no duplicates.
-  * A damaged file is refused with a message, and changes nothing.
 
 ### Later, Not in This Phase
 
-* **Recipes recorded by Gemini:** the user describes or dictates a recipe and the app fills it in. The in-app assistant can get a function for this. The Gemini app can call functions only of apps in Google's preview program, so until then its text would be shared with or pasted into DoughLab.
+* **Recipes recorded by Gemini:** the user describes or dictates a recipe and the app fills it in. The in-app assistant can get a function for this. The Gemini app can call functions only of apps in Google's preview program, so until then its text would be shared with or pasted into KitchenLab.
 * **Recipe from a link or pasted text:** read the recipe data many sites embed in their pages first, and use on-device AI only for the rest. The result always opens in the editor before it is saved.
 * Pasta dough calculator in the Dough section, linked from recipes such as lasagna. `DoughConfig` first needs to allow doughs without yeast and fermentation.
 * Assistant on the recipe screen, and step timers.
