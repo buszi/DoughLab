@@ -157,6 +157,7 @@ class MvpSmokeTest(unittest.TestCase):
         app.tap("saved_plan_card")
         app.scroll_to("ingredient_spicy_salami")
         app.tap("btn_back")
+        app.tap("home_tab_create")
 
         app.tap(TEGLIA)
         self.save_plan("Teglia")
@@ -235,7 +236,7 @@ class MvpSmokeTest(unittest.TestCase):
         app.wait_for("btn_start_live_timer")
         app.wait_until(lambda: "PROMOTED_ONGOING" not in app.notifications(), "the Live Update to go away")
         app.tap("btn_back")
-        app.wait_for(NAPOLETANA)
+        app.wait_for("active_plan_card")
         self.assertFalse(app.is_shown("home_active_fermentation_card"))
 
     def test_saved_plan_can_be_baked_again(self):
@@ -257,14 +258,26 @@ class MvpSmokeTest(unittest.TestCase):
         app.wait_for("active_plan_card")
         self.assertRegex(app.text("active_plan_bake_time"), r"^Bake \w+ \d+ \w+, 19:30$")
         app.expect_text("saved_plan_progress", "0/3 prepped")
-        app.scroll_to("saved_plan_card")
-        app.restart()
+        app.tap("home_tab_plans")
+        app.wait_for("saved_plan_card")
+        self.assertFalse(app.is_shown("active_plan_card"))
+
+        # A search covers all tabs.
+        app.tap("home_tab_create")
+        app.type("home_search_bar", "sunday")
+        app.wait_for("home_results_in_other_tabs")
+        app.expect_text("home_tab_baking_count", "1")
+        app.expect_text("home_tab_plans_count", "1")
+        app.tap("home_search_bar_clear")
+        app.wait_for(TEGLIA)
+
+        app.tap("home_tab_baking")
         app.tap("active_plan_card")
         app.wait_for("timeline")
         app.tap("btn_end_baking")
         app.tap("btn_confirm_end_baking")
         # Ending the bake leads home, where the plan is still saved with all its inputs.
-        app.wait_for(TEGLIA)
+        app.wait_for("saved_plan_card")
         self.assertFalse(app.is_shown("active_plan_card"))
         app.tap("saved_plan_card")
         app.expect_text("plan_title", "Sunday teglia")

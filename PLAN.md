@@ -258,3 +258,18 @@
   * Device tests cover the update of old checklists and storing topping sets.
   * The end-to-end suite passes on a shrunk build, including different pizzas in one plan, an own set used in two plans, and a bake whose changes leave the plan alone.
   * An unfinished set survives process death.
+
+---
+
+## Phase 11: Home
+
+### Task 11.1: Tabs on Home
+
+* \[x\] **Task 11.1 Complete**
+* **Scope:**
+  * Bakes, saved plans and planners get a tab each instead of following one another, under the shared search and category chips.
+  * Home starts on the tab that has something to show, and moves to a plan just saved or a bake just started.
+* **Acceptance Criteria:**
+  * `commonTest` covers the first tab, following saved plans and bakes, staying on the chosen tab, and matches in other tabs.
+  * The end-to-end suite passes on a shrunk build, including a search with matches only in other tabs.
+  * The chosen tab survives process death.

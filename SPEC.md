@@ -153,8 +153,9 @@ interface PlannerDescriptor {
 
 * **Search Bar:** Live filtering across all registered `PlannerDescriptor` items (matching localized title, subtitle, category, and tags) AND saved user plans in Room.
 * **Category Chips:** Dynamic filter chips derived from registered `PlannerCategory` values.
-* **Saved Plans Section:** Lists saved plans (e.g., *"Friday Napoletana – 4 balls"*) with quick access to the prep/shopping checklist and fermentation timeline.
-* **Baking Now Section:** Lists plans being baked separately, with their bake time (see 5.4).
+* **Tabs:** Plans being baked, saved plans and planners each have a tab. Search and chips filter all of them. The chosen tab survives process death.
+* **Plans Tab:** Lists saved plans (e.g., *"Friday Napoletana – 4 balls"*) with quick access to the prep/shopping checklist and fermentation timeline.
+* **Baking Tab:** Lists plans being baked separately, with their bake time (see 5.4).
 
 ### 5.2 Pizza Module (`:feature:pizza`)
 

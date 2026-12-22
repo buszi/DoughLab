@@ -1,5 +1,6 @@
 package io.buszi.doughlab.feature.home
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.navigation3.runtime.NavKey
 import io.buszi.doughlab.core.database.repository.PlanRepository
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
@@ -17,7 +18,19 @@ import io.buszi.doughlab.core.model.update.AppUpdate
 import io.buszi.doughlab.core.ui.resources.Res
 import io.buszi.doughlab.core.ui.resources.ic_check
 import io.buszi.doughlab.feature.home.model.ActiveTimerUi
+import io.buszi.doughlab.feature.home.model.HomeTab
 import io.buszi.doughlab.feature.home.model.HomeUiState
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -31,17 +44,6 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.InternalResourceApi
 import org.jetbrains.compose.resources.StringResource
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class, InternalResourceApi::class)
 class HomeViewModelTest {
@@ -56,6 +58,7 @@ class HomeViewModelTest {
 
     private val viewModel by lazy {
         HomeViewModel(
+            savedStateHandle = SavedStateHandle(),
             registry = PlannerRegistry(
                 listOf(
                     FakePlanner("napoletana", PlannerCategory.PIZZA, tags = "naples"),
@@ -184,6 +187,47 @@ class HomeViewModelTest {
 
         viewModel.onCategorySelect(PlannerCategory.BREAD)
         assertEquals(listOf("3"), state.activePlans.map { it.id })
+    }
+
+    @Test
+    fun startsWhereThereIsSomethingToSee() {
+        fun startingTab(vararg initial: SavedPlanSummary): HomeTab {
+            return HomeViewModelTest().also { it.plans.value = initial.toList() }.run {
+                var tab: HomeTab? = null
+                test { tab = state.selectedTab }
+                tab!!
+            }
+        }
+        val plan = plan("1", "teglia", "Party")
+        assertEquals(HomeTab.CREATE, startingTab())
+        assertEquals(HomeTab.PLANS, startingTab(plan))
+        assertEquals(HomeTab.BAKING, startingTab(plan, plan.copy(id = "2", targetBakeAt = now)))
+    }
+
+    @Test
+    fun followsPlansSavedAndBakedOnOtherScreens() = test {
+        viewModel.onTabSelect(HomeTab.CREATE)
+        plans.value += plan("4", "teglia", "Party")
+        assertEquals(HomeTab.PLANS, state.selectedTab)
+
+        val bake = plan("5", "teglia", "Party").copy(targetBakeAt = now)
+        plans.value += bake
+        assertEquals(HomeTab.BAKING, state.selectedTab)
+        plans.value -= bake
+        assertEquals(HomeTab.PLANS, state.selectedTab)
+    }
+
+    @Test
+    fun staysOnTheChosenTabOtherwise() = test {
+        viewModel.onTabSelect(HomeTab.BAKING)
+        plans.value = plans.value.map { it.copy(checkedCount = 3) }.drop(1)
+        assertEquals(HomeTab.BAKING, state.selectedTab)
+
+        viewModel.onQueryChange("sunday")
+        assertEquals(HomeTab.BAKING, state.selectedTab)
+        assertTrue(state.hasMatchesInOtherTabs)
+        viewModel.onQueryChange("sushi")
+        assertFalse(state.hasMatchesInOtherTabs)
     }
 
     @Test

@@ -4,6 +4,7 @@ import io.buszi.doughlab.core.model.planner.PlannerCategory
 import io.buszi.doughlab.core.model.update.AppUpdate
 
 /**
+ * @property selectedTab which of [activePlans], [savedPlans] and [planners] is on the screen.
  * @property categories categories that have at least one planner.
  * @property selectedCategory null shows everything.
  * @property activePlans plans being baked, the next to bake first. They aren't in [savedPlans].
@@ -13,6 +14,7 @@ import io.buszi.doughlab.core.model.update.AppUpdate
  */
 data class HomeUiState(
     val isLoading: Boolean = true,
+    val selectedTab: HomeTab = HomeTab.CREATE,
     val categories: List<PlannerCategory> = emptyList(),
     val selectedCategory: PlannerCategory? = null,
     val planners: List<PlannerCardUi> = emptyList(),
@@ -21,4 +23,13 @@ data class HomeUiState(
     val activeTimer: ActiveTimerUi? = null,
     val appUpdate: AppUpdate? = null,
     val isFiltered: Boolean = false,
-)
+) {
+    /** How many items the tab has after filtering. */
+    fun countIn(tab: HomeTab): Int = when (tab) {
+        HomeTab.BAKING -> activePlans.size
+        HomeTab.PLANS -> savedPlans.size
+        HomeTab.CREATE -> planners.size
+    }
+
+    val hasMatchesInOtherTabs: Boolean get() = HomeTab.entries.any { it != selectedTab && countIn(it) > 0 }
+}

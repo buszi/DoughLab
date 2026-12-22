@@ -51,7 +51,7 @@
     <string name="dialog_save">Zapisz</string>
     <string name="dialog_add">Dodaj</string>
     <string name="dialog_cancel">Anuluj</string>
-    <string name="plan_not_found">Ten plan już nie istnieje.</string>
+    <string name="plan_not_found">Ten plan już nie istnieje</string>
     <string name="tab_timeline">Harmonogram</string>
     <string name="plan_biga_portion">W tym do bigi: %1$s mąki, %2$s wody i całe drożdże (%3$s).</string>
     <string name="topping_add">+ Dodaj pozycję</string>

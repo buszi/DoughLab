@@ -1,9 +1,7 @@
 <resources>
     <string name="home_search_placeholder">Szukaj kalkulatorów lub planów</string>
-    <string name="home_section_planners">Kalkulatory</string>
-    <string name="home_section_saved_plans">Zapisane plany</string>
-    <string name="home_saved_plans_empty">Tutaj pojawią się zapisane plany.</string>
-    <string name="home_no_results">Nic nie pasuje do wyszukiwania.</string>
+    <string name="home_saved_plans_empty">Nie masz jeszcze planów</string>
+    <string name="home_no_results">Nic nie znaleziono</string>
     <string name="home_plan_progress">Gotowe %1$d/%2$d</string>
     <string name="category_all">Wszystkie</string>
     <string name="category_pizza">Pizza</string>
@@ -16,6 +14,13 @@
     <string name="home_update_available">Android poprosi o potwierdzenie.</string>
     <string name="home_update_downloading">Pobieranie…</string>
     <string name="home_update_action">Aktualizuj</string>
-    <string name="home_section_active_plans">W trakcie</string>
     <string name="home_plan_bake_at">Pieczenie %1$s, %2$s</string>
+    <string name="home_tab_baking">W trakcie</string>
+    <string name="home_tab_plans">Plany</string>
+    <string name="home_tab_create">Nowy plan</string>
+    <string name="home_baking_empty">Nic się nie piecze</string>
+    <string name="home_results_in_other_tabs">Są wyniki w innych kartach.</string>
+    <string name="home_saved_plans_empty_hint">Tutaj pojawią się zapisane plany.</string>
+    <string name="home_no_results_hint">Spróbuj innego słowa lub kategorii.</string>
+    <string name="home_baking_empty_hint">Otwórz jeden z planów, aby zacząć pieczenie.</string>
 </resources>

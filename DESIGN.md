@@ -93,6 +93,9 @@
 5. **`PrepTimelineItem`**
    * Vertical timeline rail (`2.dp` line + circular node dot; active node in `secondary`, completed in `outlineVariant`, upcoming in `primary`).
    * Shows clock time (e.g., `Fri 18:00`), step title, duration, and target temperature badge.
+6. **`EmptyState`**
+   * Used wherever a screen or tab has nothing to show. Centered in the free space, above the keyboard if it is open.
+   * `56.dp` icon in a `112.dp` `primaryContainer` circle, a `titleLarge` title and an optional `bodyMedium` hint on what to do next.
 
 ---
 
@@ -100,18 +103,21 @@
 
 ### Screen 1: Home & Planner Catalog (`:feature:home`)
 
-**Layout:** Single `LazyVerticalGrid` (adaptive columns, 2 on phones; everything but planner cards spans the full width) with `16.dp` horizontal padding and `12.dp` item spacing.
+**Layout:** Search, category chips and tabs fixed at the top, and below them the list of the selected tab, which scrolls by itself. `16.dp` horizontal padding and `12.dp` item spacing.
 
-1. **Top Search Bar:** `DoughLabSearchBar` with localized placeholder (*"Search planners or saved plans"*).
-   * **Update Card (Conditional):** Shown below the search bar when a newer version is out. `primaryContainer` card with the version, a status line and an `Update` button, disabled while downloading. Progress and installing are left to Android's own notification and dialogs.
-2. **Category Filter Row:** Horizontally scrollable `FilterChip` row (`All`, `Pizza`, `Bread`, `Focaccia`, `Pasta` — dynamically populated from `PlannerRegistry`).
-3. **Active Fermentation Banner (Conditional):** `MetricStripCard` shown only when a fermentation timer is running. Tapping opens the active plan's Timeline tab.
-   * **Baking Now List (Conditional):** Bakes, the next one first, on the same cards as saved plans plus their bake time and a right-aligned progress pill for the shopping list (`1/3 prepped` in `secondaryContainer`). Tapping opens the Timeline tab.
-4. **Planners Grid (`Planners` section):**
-   * 2-column grid of cards (`aspectRatio` \~ `1.05f` or min height `132.dp`).
-   * Each card: minimalist 28.dp vector icon in `primaryContainer` circle, planner title (`Pizza Napoletana`, `Teglia alla Romana`), and 1-line spec tag (`60–75% hydr.` / `Pan area · 80% hydr.`).
-5. **Saved Plans List (`Saved Plans` section):** Plans kept as templates, without dates. They stay here while they are being baked.
+1. **Top Search Bar:** `DoughLabSearchBar` with localized placeholder (*"Search planners or saved plans"*). Filters all tabs at once.
+2. **Category Filter Row:** Horizontally scrollable `FilterChip` row (`All`, `Pizza`, `Bread`, `Focaccia`, `Pasta` — dynamically populated from `PlannerRegistry`). Filters all tabs too.
+3. **Tabs:** `Baking`, `Plans` and `New plan`, underlined, each with the number of its items in a small `secondaryContainer` pill. `New plan` has one only while filtering. A tab without items shows an `EmptyState`, which says so if a search has matches in other tabs.
+   * Home starts on `Baking` if something is baking, else on `Plans`, or on `New plan` if there are none. Saving a plan leads to `Plans`, starting a bake to `Baking`, and ending the last bake back to `Plans`.
+4. **Baking Tab:**
+   * **Active Fermentation Banner (Conditional):** `MetricStripCard` shown only when a fermentation timer is running. Tapping opens the active plan's Timeline tab.
+   * Bakes, the next one first, on the same cards as saved plans plus their bake time and a right-aligned progress pill for the shopping list (`1/3 prepped` in `secondaryContainer`). Tapping opens the Timeline tab.
+5. **Plans Tab:** Plans kept as templates, without dates. They stay here while they are being baked.
    * Vertical list of compact cards showing: Plan Title (`Friday Napoletana`), and batch metadata (`4 balls · 65%`). No progress, since they are only templates.
+6. **New Plan Tab:** `LazyVerticalGrid` of planners (adaptive columns, 2 on phones).
+   * Cards with `aspectRatio` \~ `1.05f` or min height `132.dp`.
+   * Each card: minimalist 28.dp vector icon in `primaryContainer` circle, planner title (`Pizza Napoletana`, `Teglia alla Romana`), and 1-line spec tag (`60–75% hydr.` / `Pan area · 80% hydr.`).
+7. **Update Card (Conditional):** First in every tab when a newer version is out. `primaryContainer` card with the version, a status line and an `Update` button, disabled while downloading. Progress and installing are left to Android's own notification and dialogs.
 
 ### Screen 2: Pizza Calculator (`:feature:pizza`)
 

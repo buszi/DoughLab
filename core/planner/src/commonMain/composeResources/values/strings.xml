@@ -51,7 +51,7 @@
     <string name="dialog_save">Save</string>
     <string name="dialog_add">Add</string>
     <string name="dialog_cancel">Cancel</string>
-    <string name="plan_not_found">This plan no longer exists.</string>
+    <string name="plan_not_found">This plan no longer exists</string>
     <string name="tab_timeline">Timeline</string>
     <string name="plan_biga_portion">Of that, in the biga: %1$s flour, %2$s water and all the yeast (%3$s).</string>
     <string name="topping_add">+ Add item</string>

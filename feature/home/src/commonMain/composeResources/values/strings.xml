@@ -1,9 +1,7 @@
 <resources>
     <string name="home_search_placeholder">Search planners or saved plans</string>
-    <string name="home_section_planners">Planners</string>
-    <string name="home_section_saved_plans">Saved plans</string>
-    <string name="home_saved_plans_empty">Plans you save will show up here.</string>
-    <string name="home_no_results">Nothing matches your search.</string>
+    <string name="home_saved_plans_empty">No plans yet</string>
+    <string name="home_no_results">Nothing found</string>
     <string name="home_plan_progress">%1$d/%2$d prepped</string>
     <string name="category_all">All</string>
     <string name="category_pizza">Pizza</string>
@@ -16,6 +14,13 @@
     <string name="home_update_available">Android will ask you to confirm.</string>
     <string name="home_update_downloading">Downloading…</string>
     <string name="home_update_action">Update</string>
-    <string name="home_section_active_plans">Baking now</string>
     <string name="home_plan_bake_at">Bake %1$s, %2$s</string>
+    <string name="home_tab_baking">Baking</string>
+    <string name="home_tab_plans">Plans</string>
+    <string name="home_tab_create">New plan</string>
+    <string name="home_baking_empty">Nothing is baking</string>
+    <string name="home_results_in_other_tabs">There are matches in other tabs.</string>
+    <string name="home_saved_plans_empty_hint">Plans you save will show up here.</string>
+    <string name="home_no_results_hint">Try another word or category.</string>
+    <string name="home_baking_empty_hint">Open one of your plans to start baking.</string>
 </resources>

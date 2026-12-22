@@ -49,11 +49,13 @@ import io.buszi.doughlab.core.planner.resources.plan_not_found
 import io.buszi.doughlab.core.planner.resources.tab_dough
 import io.buszi.doughlab.core.planner.resources.tab_timeline
 import io.buszi.doughlab.core.planner.resources.tab_toppings
+import io.buszi.doughlab.core.ui.component.EmptyState
 import io.buszi.doughlab.core.ui.component.SegmentedControl
 import io.buszi.doughlab.core.ui.component.SegmentedOption
 import io.buszi.doughlab.core.ui.preview.PreviewSurface
 import io.buszi.doughlab.core.ui.resources.ic_arrow_back
 import io.buszi.doughlab.core.ui.resources.ic_delete
+import io.buszi.doughlab.core.ui.resources.ic_search
 import io.buszi.doughlab.core.ui.theme.Spacing
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -94,9 +96,10 @@ internal fun PlanDetailContent(
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
             when (uiState) {
                 PlanDetailUiState.Loading, PlanDetailUiState.Deleted -> Unit
-                PlanDetailUiState.NotFound -> Text(
-                    text = stringResource(Res.string.plan_not_found),
-                    modifier = Modifier.padding(Spacing.screenHorizontal).testTag("plan_not_found"),
+                PlanDetailUiState.NotFound -> EmptyState(
+                    icon = painterResource(CoreRes.drawable.ic_search),
+                    title = stringResource(Res.string.plan_not_found),
+                    modifier = Modifier.testTag("plan_not_found"),
                 )
                 is PlanDetailUiState.Ready -> Column(
                     modifier = Modifier

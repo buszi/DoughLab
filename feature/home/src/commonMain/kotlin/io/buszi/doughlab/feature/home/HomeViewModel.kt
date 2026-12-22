@@ -1,5 +1,6 @@
 package io.buszi.doughlab.feature.home
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.buszi.doughlab.core.database.repository.PlanRepository
@@ -14,9 +15,15 @@ import io.buszi.doughlab.core.model.text.TextResolver
 import io.buszi.doughlab.core.model.time.TimeCalculator
 import io.buszi.doughlab.core.model.update.AppUpdater
 import io.buszi.doughlab.feature.home.model.ActiveTimerUi
+import io.buszi.doughlab.feature.home.model.HomeSelection
+import io.buszi.doughlab.feature.home.model.HomeTab
 import io.buszi.doughlab.feature.home.model.HomeUiState
 import io.buszi.doughlab.feature.home.model.PlannerCardUi
 import io.buszi.doughlab.feature.home.model.SavedPlanCardUi
+import io.buszi.respawn.respawnMutableStateFlow
+import kotlin.math.ceil
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,15 +33,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 import org.koin.core.annotation.Provided
-import kotlin.math.ceil
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
 @KoinViewModel
 class HomeViewModel(
+    savedStateHandle: SavedStateHandle,
     private val registry: PlannerRegistry,
     private val textResolver: TextResolver,
-    planRepository: PlanRepository,
+    private val planRepository: PlanRepository,
     timeCalculator: TimeCalculator,
     @Provided sessionTracker: FermentationSessionTracker,
     @Provided private val appUpdater: AppUpdater,
@@ -43,6 +48,8 @@ class HomeViewModel(
     private val query = MutableStateFlow("")
     private val selectedCategory = MutableStateFlow<PlannerCategory?>(null)
     private val planners = MutableStateFlow<List<LocalizedPlanner>?>(null)
+
+    private val mutableSelection = savedStateHandle.respawnMutableStateFlow(init = { HomeSelection() })
 
     val uiState: StateFlow<HomeUiState> = combine(
         query,
@@ -53,7 +60,13 @@ class HomeViewModel(
         ::createState,
     ).combine(appUpdater.availableUpdate) { state, update ->
         state.copy(appUpdate = update)
+    }.combine(mutableSelection) { state, selection ->
+        selection.tab?.let { state.copy(selectedTab = it) } ?: HomeUiState()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    init {
+        viewModelScope.launch { followPlans() }
+    }
 
     /** Call on start and whenever the app's language changes. */
     fun loadTexts() {
@@ -79,7 +92,30 @@ class HomeViewModel(
         selectedCategory.value = category
     }
 
+    fun onTabSelect(tab: HomeTab) {
+        mutableSelection.value = HomeSelection(tab)
+    }
+
     fun onUpdateClick() = appUpdater.install()
+
+    /** Picks the first tab, and later shows the tab of a plan just saved, or a bake just started, on another screen. */
+    private suspend fun followPlans() {
+        var known: List<SavedPlanSummary>? = null
+        planRepository.observePlans().collect { plans ->
+            val knownIds = known?.map { it.id }?.toSet()
+            val added = if (knownIds == null) emptyList() else plans.filter { it.id !in knownIds }
+            val isBaking = plans.any { it.targetBakeAt != null }
+            val wasBaking = known?.any { it.targetBakeAt != null } == true
+            val tab = mutableSelection.value.tab
+            known = plans
+            when {
+                tab == null -> onTabSelect(if (isBaking) HomeTab.BAKING else if (plans.isNotEmpty()) HomeTab.PLANS else HomeTab.CREATE)
+                added.any { it.targetBakeAt != null } -> onTabSelect(HomeTab.BAKING)
+                added.isNotEmpty() -> onTabSelect(HomeTab.PLANS)
+                tab == HomeTab.BAKING && wasBaking && !isBaking -> onTabSelect(HomeTab.PLANS)
+            }
+        }
+    }
 
     private suspend fun activeTimer(session: FermentationSession?, now: Instant): ActiveTimerUi? {
         val stage = session?.stageAt(now) ?: return null

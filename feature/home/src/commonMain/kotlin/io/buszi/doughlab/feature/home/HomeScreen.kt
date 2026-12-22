@@ -27,6 +27,7 @@ internal fun HomeScreen(
         uiState = uiState,
         searchState = searchState,
         onCategorySelect = viewModel::onCategorySelect,
+        onTabSelect = viewModel::onTabSelect,
         onOpen = onOpen,
         onUpdateClick = viewModel::onUpdateClick,
     )
