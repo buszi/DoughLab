@@ -1,0 +1,16 @@
+<resources>
+    <string name="recipes_search_placeholder">Search recipes or ingredients</string>
+    <string name="recipes_empty">No recipes yet</string>
+    <string name="recipes_empty_hint">Recipes you write will show up here.</string>
+    <string name="recipes_no_results">Nothing found</string>
+    <string name="recipes_no_results_hint">Try the name of a dish or an ingredient.</string>
+    <string name="recipe_unreadable">This recipe can\'t be read</string>
+    <string name="amount_range">%1$s–%2$s</string>
+    <string name="unit_kilograms">%1$s kg</string>
+    <string name="unit_milliliters">%1$s ml</string>
+    <string name="unit_liters">%1$s l</string>
+    <string name="unit_pieces">%1$s pcs</string>
+    <string name="unit_cloves_fraction">%1$s cloves</string>
+    <string name="unit_teaspoons_fraction">%1$s tsp</string>
+    <string name="unit_tablespoons_fraction">%1$s tbsp</string>
+</resources>

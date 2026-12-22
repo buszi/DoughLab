@@ -4,7 +4,6 @@ import androidx.navigation3.runtime.NavKey
 import io.buszi.doughlab.core.model.ModelKoinModule
 import io.buszi.doughlab.core.model.planner.PlannerRegistry
 import io.buszi.doughlab.feature.focaccia.FocacciaKoinModule
-import io.buszi.doughlab.feature.home.HomeRoute
 import io.buszi.doughlab.feature.pizza.PizzaKoinModule
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
@@ -18,14 +17,14 @@ import kotlin.test.assertTrue
 class AppRoutesTest {
 
     @Test
-    fun everyPlannerRouteCanBeSavedAndRestored() {
+    fun everyRouteCanBeSavedAndRestored() {
         val json = Json { serializersModule = appRoutes }
         val serializer = PolymorphicSerializer(NavKey::class)
         val planners = koinApplication { modules(ModelKoinModule().module, PizzaKoinModule().module, FocacciaKoinModule().module) }
             .koin.get<PlannerRegistry>().planners
         assertTrue(planners.isNotEmpty())
 
-        for (route in planners.flatMap { listOf(it.route, it.planRoute("1"), it.planRoute("1", showTimeline = true)) } + HomeRoute) {
+        for (route in planners.flatMap { listOf(it.route, it.planRoute("1"), it.planRoute("1", showTimeline = true)) } + AppSection.entries.map { it.root }) {
             assertEquals(route, json.decodeFromString(serializer, json.encodeToString(serializer, route)))
         }
     }

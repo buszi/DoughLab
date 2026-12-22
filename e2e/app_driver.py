@@ -49,6 +49,18 @@ class AppDriver:
         self.adb("shell", "am", "force-stop", PACKAGE)
         self.launch()
 
+    def return_after_process_death(self):
+        """Android ends the app in the background, and the user comes back to it from the launcher."""
+        self.adb("shell", "input", "keyevent", "KEYCODE_HOME")
+        # Only a stopped app has saved its state, and only then can it be ended like this.
+        self.wait_until(self._is_ended_in_background, "the app to be ended in the background")
+        self.adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER",
+                 "-n", f"{PACKAGE}/.MainActivity")
+
+    def _is_ended_in_background(self) -> bool:
+        self.adb("shell", "am", "kill", PACKAGE)
+        return not self.adb("shell", "pidof", PACKAGE, check=False)
+
     def notifications(self) -> str:
         """The app's part of the notification dump."""
         dump = self.adb("shell", "dumpsys", "notification", "--noredact")

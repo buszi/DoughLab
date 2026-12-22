@@ -168,7 +168,7 @@
 
 **Bottom Bar:** Material 3 `NavigationBar` with `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height.
 
-1. **Recipe List:** `DoughLabSearchBar`, compact cards with the title and the main ingredient or servings (`500 g orzo · 8 servings`), and an `"+ Add recipe"` button. An `EmptyState` when there are no recipes or no matches.
+1. **Recipe List:** `DoughLabSearchBar`, compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), and an `"+ Add recipe"` button. An `EmptyState` when there are no recipes or no matches.
 2. **Recipe Screen:**
    * Title, and edit, duplicate and delete actions in the top bar. Deleting asks first.
    * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.

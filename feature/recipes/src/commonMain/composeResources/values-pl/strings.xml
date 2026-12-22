@@ -1,0 +1,16 @@
+<resources>
+    <string name="recipes_search_placeholder">Szukaj przepisów lub składników</string>
+    <string name="recipes_empty">Brak przepisów</string>
+    <string name="recipes_empty_hint">Tutaj pojawią się Twoje przepisy.</string>
+    <string name="recipes_no_results">Nic nie znaleziono</string>
+    <string name="recipes_no_results_hint">Wpisz nazwę dania lub składnika.</string>
+    <string name="recipe_unreadable">Nie można odczytać tego przepisu</string>
+    <string name="amount_range">%1$s–%2$s</string>
+    <string name="unit_kilograms">%1$s kg</string>
+    <string name="unit_milliliters">%1$s ml</string>
+    <string name="unit_liters">%1$s l</string>
+    <string name="unit_pieces">%1$s szt.</string>
+    <string name="unit_cloves_fraction">%1$s ząbka</string>
+    <string name="unit_teaspoons_fraction">%1$s łyżeczki</string>
+    <string name="unit_tablespoons_fraction">%1$s łyżki</string>
+</resources>

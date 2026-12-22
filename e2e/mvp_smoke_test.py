@@ -83,6 +83,38 @@ class MvpSmokeTest(unittest.TestCase):
         app.tap("category_chip_all")
         app.wait_until(lambda: app.attribute("category_chip_all", "checked") == "true", "the filter to clear")
 
+    def test_sections_keep_their_place(self):
+        app = self.app
+        app.start_fresh()
+        app.type("home_search_bar", "roman pan")
+        app.wait_until_gone(NAPOLETANA)
+        app.tap("section_recipes")
+        app.wait_for("recipes_empty")
+        app.wait_until_gone("home_search_bar")
+        app.type("recipe_search_bar", "soup")
+        app.tap("section_dough")
+        app.expect_text("home_search_bar", "roman pan")
+        app.wait_for(TEGLIA)
+        self.assertFalse(app.is_shown(NAPOLETANA))
+
+        app.tap("section_recipes")
+        app.expect_text("recipe_search_bar", "soup")
+        app.return_after_process_death()
+        app.expect_text("recipe_search_bar", "soup")
+        app.tap("section_dough")
+        app.expect_text("home_search_bar", "roman pan")
+
+        # Screens above the first one have no bottom bar. Back from Recipes leads to DoughLab.
+        app.tap(TEGLIA)
+        app.wait_until_gone("section_recipes")
+        app.return_after_process_death()
+        app.wait_for("btn_save_plan")
+        app.tap("btn_back")
+        app.tap("section_recipes")
+        app.wait_for("recipes_empty")
+        app.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        app.wait_for("home_search_bar")
+
     def test_napoletana_plan_survives_restart(self):
         app = self.app
         app.start_fresh()

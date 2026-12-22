@@ -1,0 +1,26 @@
+<resources>
+    <plurals name="servings">
+        <item quantity="one">%1$d porcja</item>
+        <item quantity="few">%1$d porcje</item>
+        <item quantity="many">%1$d porcji</item>
+        <item quantity="other">%1$d porcji</item>
+    </plurals>
+    <plurals name="unit_cloves">
+        <item quantity="one">%1$s ząbek</item>
+        <item quantity="few">%1$s ząbki</item>
+        <item quantity="many">%1$s ząbków</item>
+        <item quantity="other">%1$s ząbka</item>
+    </plurals>
+    <plurals name="unit_teaspoons">
+        <item quantity="one">%1$s łyżeczka</item>
+        <item quantity="few">%1$s łyżeczki</item>
+        <item quantity="many">%1$s łyżeczek</item>
+        <item quantity="other">%1$s łyżeczki</item>
+    </plurals>
+    <plurals name="unit_tablespoons">
+        <item quantity="one">%1$s łyżka</item>
+        <item quantity="few">%1$s łyżki</item>
+        <item quantity="many">%1$s łyżek</item>
+        <item quantity="other">%1$s łyżki</item>
+    </plurals>
+</resources>

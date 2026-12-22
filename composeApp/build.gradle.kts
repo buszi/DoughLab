@@ -16,6 +16,7 @@ kotlin {
             implementation(project(":feature:home"))
             implementation(project(":feature:pizza"))
             implementation(project(":feature:focaccia"))
+            implementation(project(":feature:recipes"))
             implementation(project(":core:planner"))
         }
         commonTest.dependencies {

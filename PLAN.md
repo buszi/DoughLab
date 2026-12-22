@@ -302,7 +302,7 @@ See `SPEC.md` section 5.5 and `DESIGN.md` screens 4–6. The repository is publi
 
 ### Task 12.3: DoughLab and Recipes Sections (`:composeApp`, `:feature:recipes`)
 
-* \[ \] **Task 12.3 Complete**
+* \[x\] **Task 12.3 Complete**
 * **Scope:**
   * Bottom bar with DoughLab and Recipes, each with its own back stack.
   * Recipe list with search and an empty state.

@@ -7,6 +7,7 @@ import io.buszi.doughlab.core.planner.PlannerKoinModule
 import io.buszi.doughlab.feature.focaccia.FocacciaKoinModule
 import io.buszi.doughlab.feature.home.HomeKoinModule
 import io.buszi.doughlab.feature.pizza.PizzaKoinModule
+import io.buszi.doughlab.feature.recipes.RecipesKoinModule
 import org.koin.core.annotation.Module
 
 /** Root module. Every `:core:*` and `:feature:*` Koin module is included here. */
@@ -18,6 +19,7 @@ import org.koin.core.annotation.Module
         HomeKoinModule::class,
         PizzaKoinModule::class,
         FocacciaKoinModule::class,
+        RecipesKoinModule::class,
         PlannerKoinModule::class,
     ],
 )

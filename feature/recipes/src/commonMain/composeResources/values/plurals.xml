@@ -1,0 +1,16 @@
+<resources>
+    <plurals name="servings">
+        <item quantity="one">%1$d serving</item>
+        <item quantity="other">%1$d servings</item>
+    </plurals>
+    <plurals name="unit_cloves">
+        <item quantity="one">%1$s clove</item>
+        <item quantity="other">%1$s cloves</item>
+    </plurals>
+    <plurals name="unit_teaspoons">
+        <item quantity="other">%1$s tsp</item>
+    </plurals>
+    <plurals name="unit_tablespoons">
+        <item quantity="other">%1$s tbsp</item>
+    </plurals>
+</resources>
