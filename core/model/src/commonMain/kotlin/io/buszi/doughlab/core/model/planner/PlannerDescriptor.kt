@@ -1,5 +1,7 @@
 package io.buszi.doughlab.core.model.planner
 
+import androidx.navigation3.runtime.NavKey
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -13,9 +15,12 @@ interface PlannerDescriptor {
     val titleRes: StringResource
     val subtitleRes: StringResource
 
-    /** Localized search keywords. */
+    /** Single-color icon, tinted by the UI. */
+    val iconRes: DrawableResource
+
+    /** Localized search keywords. One resource may hold several, separated by commas. */
     val searchTagsRes: List<StringResource>
 
     /** Type-safe `@Serializable` navigation route. */
-    val route: Any
+    val route: NavKey
 }

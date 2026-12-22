@@ -16,7 +16,7 @@
 * \[x\] **Task 1.1 Complete**
 * **Scope:**
   * Set `minSdk = 37`, `compileSdk = 37`, `targetSdk = 37` across Android modules.
-  * Populate `gradle/libs.versions.toml` with KMP, CMP, Navigation Compose, Koin + Koin Annotations (`koin-ksp-compiler`), Room 3 KMP (`androidx.room3`), `androidx.sqlite:sqlite-framework`, `kotlinx-datetime`, `kotlinx-serialization`, and `androidx.appfunctions`.
+  * Populate `gradle/libs.versions.toml` with KMP, CMP, Navigation 3, Koin + Koin Annotations (`koin-ksp-compiler`), Room 3 KMP (`androidx.room3`), `androidx.sqlite:sqlite-framework`, `kotlinx-datetime`, `kotlinx-serialization`, and `androidx.appfunctions`.
   * Create empty Gradle modules per `SPEC.md`: `:androidApp`, `:composeApp`, `:core:model`, `:core:math`, `:core:database`, `:core:ui`, `:core:ai`, `:feature:home`, `:feature:pizza`.
   * Enforce strict dependency rules (no `:feature:*` to `:feature:*` dependencies).
 * **Acceptance Criteria:**
@@ -92,12 +92,12 @@
 
 ### Task 4.1: Home Screen, Planner Catalog & Global Search (`:feature:home`)
 
-* \[ \] **Task 4.1 Complete**
+* \[x\] **Task 4.1 Complete**
 * **Scope:**
   * Implement `HomeScreen` / `HomeContent` + `@KoinViewModel HomeViewModel` following `DESIGN.md`.
   * Display `DoughLabSearchBar`, dynamic `PlannerCategory` filter chips, 2-column `Planners` grid from `PlannerRegistry`, and `Saved Plans` list from Room.
   * Implement live search across localized planner titles, subtitles, tags (EN & PL), and saved plan titles.
-  * Wire type-safe Navigation Compose host in `:composeApp`.
+  * Wire type-safe Navigation 3 host in `:composeApp`.
 * **Acceptance Criteria (Appium on Emulator):**
   * Appium launches app, asserts `home_search_bar` and `planner_card_pizza_napoletana` / `planner_card_pizza_teglia` are displayed.
   * Typing `"teglia"` into `home_search_bar` filters the grid to show only Teglia; clearing restores all planners.

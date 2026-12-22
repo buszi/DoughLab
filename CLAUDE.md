@@ -24,7 +24,7 @@ Read the relevant section before starting a task; don't work from memory of them
 - The KSP-generated `.module` extension is only visible from Android source sets, so tests that need it go in `androidHostTest`.
 - `:core:ui` holds `DoughLabTheme`, the shared components and the font. Use `TextStyle.tabular()` for numbers. Dialogs and bottom sheets need `Modifier.exposeTestTags()` on their content, since they don't inherit it from `App()`.
 - Generated resources are `<module namespace>.resources.Res`.
-- `App()` shows a temporary `ComponentCatalog` with hardcoded sample text; Task 4.1 deletes it.
+- Feature modules apply `doughlab.feature` (Compose, Koin, serialization, `:core:model`, `:core:ui`). Navigation is Navigation 3: each feature exposes its `NavKey` routes, a `SerializersModule` listing all of them (a missing one crashes when the back stack is saved) and an `EntryProviderScope<NavKey>` extension, all wired in `AppNavigation.kt`; `:feature:home` opens planners only through `PlannerDescriptor.route`.
 - Koin silently ignores annotations on `actual` classes, and the config check doesn't notice. Provide them through an annotated function in `androidMain` instead.
 - Room is Room 3: package `androidx.room3`, not `androidx.room`. Features use `PlanRepository`, never DAOs or entities. Changing an entity needs a version bump and a migration; commit the new file in `core/database/schemas/`.
 

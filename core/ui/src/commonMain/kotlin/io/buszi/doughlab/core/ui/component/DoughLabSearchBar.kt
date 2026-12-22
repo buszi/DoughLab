@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,21 +41,19 @@ import org.jetbrains.compose.resources.stringResource
 /** @param testTag tag of the text field; the clear button is tagged `<testTag>_clear`. */
 @Composable
 fun DoughLabSearchBar(
-    query: String,
-    onQueryChange: (String) -> Unit,
+    state: TextFieldState,
     placeholder: String,
     testTag: String,
     modifier: Modifier = Modifier,
 ) {
     BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
+        state = state,
         modifier = modifier.fillMaxWidth().testTag(testTag),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        decorationBox = { textField ->
+        decorator = { textField ->
             Row(
                 modifier = Modifier
                     .background(MaterialTheme.colorScheme.surfaceContainerLow, PillShape)
@@ -65,7 +67,7 @@ fun DoughLabSearchBar(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    if (query.isEmpty()) {
+                    if (state.text.isEmpty()) {
                         Text(
                             text = placeholder,
                             style = MaterialTheme.typography.bodyLarge,
@@ -76,9 +78,9 @@ fun DoughLabSearchBar(
                     }
                     textField()
                 }
-                if (query.isNotEmpty()) {
+                if (state.text.isNotEmpty()) {
                     IconButton(
-                        onClick = { onQueryChange("") },
+                        onClick = { state.clearText() },
                         modifier = Modifier.size(Spacing.minTouchTarget).testTag("${testTag}_clear"),
                     ) {
                         Icon(
@@ -98,8 +100,8 @@ fun DoughLabSearchBar(
 private fun DoughLabSearchBarPreview() {
     PreviewSurface {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            DoughLabSearchBar(query = "", onQueryChange = {}, placeholder = "Search planners", testTag = "empty")
-            DoughLabSearchBar(query = "Teglia", onQueryChange = {}, placeholder = "Search planners", testTag = "filled")
+            DoughLabSearchBar(state = rememberTextFieldState(), placeholder = "Search planners", testTag = "empty")
+            DoughLabSearchBar(state = rememberTextFieldState("Teglia"), placeholder = "Search planners", testTag = "filled")
         }
     }
 }

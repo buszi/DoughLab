@@ -7,6 +7,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            api(libs.androidx.navigation3.runtime)
             api(libs.compose.components.resources)
             implementation(libs.kotlinx.serialization.core)
         }

@@ -19,7 +19,7 @@ Although the initial target is **Android only (`minSdk = 37`, Android 17)**, the
 | Android SDK | `minSdk = 37`, `compileSdk = 37`, `targetSdk = 37` (Android 17) | Personal-first modern target. No legacy API `< 37` fallbacks or `@RequiresApi` guards needed. |
 | Language | Kotlin (KMP) | No `java.*` or `android.*` imports in `commonMain`. Use `kotlinx.datetime`, `kotlinx.serialization`, `kotlinx.coroutines`. |
 | UI | Compose Multiplatform (CMP) + Material 3 | 100% shared UI in `commonMain`. Adaptive layouts ready for phones, App Bubbles, and wider screens. |
-| Navigation | JetBrains Navigation Compose (Multiplatform) | Type-safe `@Serializable` route contracts with state restoration for multitasking / Handoff readiness. |
+| Navigation | Navigation 3 (Multiplatform) | Back stack owned by the app, so list-detail and other multi-pane layouts can be added through `sceneStrategies` (`adaptive-navigation3`) without changing features. Type-safe `@Serializable` route contracts with state restoration for multitasking / Handoff readiness. |
 | DI | Koin + Koin Annotations (KMP + CMP) | Use `koin-annotations` + `koin-ksp-compiler` (`@Module`, `@ComponentScan`, `@Single`, `@Factory`, `@KoinViewModel`). Each Gradle module exposes an annotated `@Module` class; plugin descriptors auto-bind via `@Single(binds = [PlannerDescriptor::class])` and are collected via `List<PlannerDescriptor>`. |
 | Persistence | AndroidX Room 3 KMP (`androidx.room3`) + OS SQLite (`expect/actual`) | Define `@Database`, `@Entity`, `@Dao`, and `AppDatabaseConstructor` in `commonMain`. Provide `DatabaseBuilderFactory` via `expect/actual`: `androidMain` uses `androidx.sqlite:sqlite-framework` (`AndroidSQLiteDriver`) to leverage OS built-in SQLite without bundling native `.so` binaries. (Future targets: `NativeSQLiteDriver` on iOS, `BundledSQLiteDriver` on JVM only.) |
 | Localization | Compose Multiplatform Resources (`compose.components.resources`) | Default: English (`values/strings.xml`). Secondary: Polish (`values-pl/strings.xml`). Zero hardcoded UI strings. |
@@ -109,8 +109,9 @@ interface PlannerDescriptor {
     val category: PlannerCategory
     val titleRes: StringResource
     val subtitleRes: StringResource
+    val iconRes: DrawableResource
     val searchTagsRes: List<StringResource> // Localized keywords for EN/PL search
-    val route: Any                          // Type-safe Navigation route
+    val route: NavKey                       // Type-safe Navigation 3 route
 }
 ```
 
@@ -130,7 +131,7 @@ interface PlannerDescriptor {
   class NapoletanaPlannerDescriptor : PlannerDescriptor { ... }
   ```
 * ViewModels are annotated with `@KoinViewModel` so no manual factory boilerplate is needed.
-* `:core:model` provides `@Single class PlannerRegistry(@Provided val planners: List<PlannerDescriptor>)` (resolved via Koin multibinding / `getAll<PlannerDescriptor>()`), which powers:
+* `:core:model` provides `@Single class PlannerRegistry(@Provided planners: List<PlannerDescriptor>)` (resolved via Koin multibinding / `getAll<PlannerDescriptor>()`, sorted by category and id), which powers:
   * Home screen catalog & category filters.
   * Global search across titles, subtitles, categories, and localized tags (EN & PL).
   * AI tool discovery (`listAvailablePlanners`).

@@ -1,0 +1,9 @@
+<resources>
+    <string name="planner_napoletana_title">Pizza Napoletana</string>
+    <string name="planner_napoletana_subtitle">Dough balls · 55–75% hydr.</string>
+    <string name="planner_napoletana_tags">neapolitan, naples, margherita, dough, balls, biga, round</string>
+    <string name="planner_teglia_title">Teglia alla Romana</string>
+    <string name="planner_teglia_subtitle">Any pan · 70–90% hydr.</string>
+    <string name="planner_teglia_tags">pizza, roman, rome, pan, tray, sheet, dough, crispy</string>
+    <string name="navigate_back">Back</string>
+</resources>

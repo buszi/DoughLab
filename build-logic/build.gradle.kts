@@ -27,5 +27,9 @@ gradlePlugin {
             id = "doughlab.kmp.koin"
             implementationClass = "KmpKoinPlugin"
         }
+        register("feature") {
+            id = "doughlab.feature"
+            implementationClass = "FeaturePlugin"
+        }
     }
 }

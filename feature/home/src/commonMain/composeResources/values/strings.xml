@@ -1,0 +1,14 @@
+<resources>
+    <string name="home_search_placeholder">Search planners or saved plans</string>
+    <string name="home_section_planners">Planners</string>
+    <string name="home_section_saved_plans">Saved plans</string>
+    <string name="home_saved_plans_empty">Plans you save will show up here.</string>
+    <string name="home_no_results">Nothing matches your search.</string>
+    <string name="home_plan_progress">%1$d/%2$d prepped</string>
+    <string name="category_all">All</string>
+    <string name="category_pizza">Pizza</string>
+    <string name="category_bread">Bread</string>
+    <string name="category_focaccia">Focaccia</string>
+    <string name="category_pasta">Pasta</string>
+    <string name="category_other">Other</string>
+</resources>

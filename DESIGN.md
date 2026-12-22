@@ -99,9 +99,9 @@
 
 ### Screen 1: Home & Planner Catalog (`:feature:home`)
 
-**Layout:** Single `LazyColumn` with `16.dp` horizontal padding and `20.dp` item spacing.
+**Layout:** Single `LazyVerticalGrid` (adaptive columns, 2 on phones; everything but planner cards spans the full width) with `16.dp` horizontal padding and `12.dp` item spacing.
 
-1. **Top Search Bar:** `DoughLabSearchBar` with localized placeholder (*"Search planners, flours, or saved bakes..."*).
+1. **Top Search Bar:** `DoughLabSearchBar` with localized placeholder (*"Search planners or saved plans"*).
 2. **Category Filter Row:** Horizontally scrollable `FilterChip` row (`All`, `Pizza`, `Bread`, `Focaccia`, `Pasta` — dynamically populated from `PlannerRegistry`).
 3. **Active Fermentation Banner (Conditional):** `MetricStripCard` shown only when a fermentation timer is running. Tapping opens the active plan's Timeline tab.
 4. **Planners Grid (`Planners` section):**

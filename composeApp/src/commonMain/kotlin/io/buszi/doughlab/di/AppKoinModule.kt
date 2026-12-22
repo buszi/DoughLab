@@ -2,8 +2,17 @@ package io.buszi.doughlab.di
 
 import io.buszi.doughlab.core.database.DatabaseKoinModule
 import io.buszi.doughlab.core.model.ModelKoinModule
+import io.buszi.doughlab.feature.home.HomeKoinModule
+import io.buszi.doughlab.feature.pizza.PizzaKoinModule
 import org.koin.core.annotation.Module
 
 /** Root module. Every `:core:*` and `:feature:*` Koin module is included here. */
-@Module(includes = [ModelKoinModule::class, DatabaseKoinModule::class])
+@Module(
+    includes = [
+        ModelKoinModule::class,
+        DatabaseKoinModule::class,
+        HomeKoinModule::class,
+        PizzaKoinModule::class,
+    ],
+)
 class AppKoinModule

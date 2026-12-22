@@ -1,6 +1,8 @@
 package io.buszi.doughlab.core.model.planner
 
+import androidx.navigation3.runtime.NavKey
 import io.buszi.doughlab.core.model.ModelKoinModule
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.module.Module
 import org.koin.dsl.bind
@@ -17,14 +19,13 @@ class PlannerRegistryTest {
         koinApplication { modules(ModelKoinModule().module, *features) }.koin.get()
 
     @Test
-    fun collectsDescriptorsBoundInSeparateModules() {
+    fun collectsDescriptorsFromSeparateModulesInFixedOrder() {
         val registry = registryWith(
-            module { single { FirstPlanner() } bind PlannerDescriptor::class },
             module { single { SecondPlanner() } bind PlannerDescriptor::class },
+            module { single { FirstPlanner() } bind PlannerDescriptor::class },
         )
 
-        assertEquals(setOf("first", "second"), registry.planners.map { it.id }.toSet())
-        assertEquals(2, registry.planners.size)
+        assertEquals(listOf("first", "second"), registry.planners.map { it.id })
     }
 
     @Test
@@ -39,7 +40,8 @@ class PlannerRegistryTest {
         override val category = PlannerCategory.OTHER
         override val titleRes: StringResource get() = error("Not used")
         override val subtitleRes: StringResource get() = error("Not used")
+        override val iconRes: DrawableResource get() = error("Not used")
         override val searchTagsRes: List<StringResource> = emptyList()
-        override val route: Any = id
+        override val route = object : NavKey {}
     }
 }

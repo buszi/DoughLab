@@ -1,0 +1,14 @@
+<resources>
+    <string name="home_search_placeholder">Szukaj kalkulatorów lub planów</string>
+    <string name="home_section_planners">Kalkulatory</string>
+    <string name="home_section_saved_plans">Zapisane plany</string>
+    <string name="home_saved_plans_empty">Tutaj pojawią się zapisane plany.</string>
+    <string name="home_no_results">Nic nie pasuje do wyszukiwania.</string>
+    <string name="home_plan_progress">Gotowe %1$d/%2$d</string>
+    <string name="category_all">Wszystkie</string>
+    <string name="category_pizza">Pizza</string>
+    <string name="category_bread">Chleb</string>
+    <string name="category_focaccia">Focaccia</string>
+    <string name="category_pasta">Makaron</string>
+    <string name="category_other">Inne</string>
+</resources>

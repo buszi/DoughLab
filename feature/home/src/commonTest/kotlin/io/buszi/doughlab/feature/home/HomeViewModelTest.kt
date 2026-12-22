@@ -1,0 +1,154 @@
+package io.buszi.doughlab.feature.home
+
+import androidx.navigation3.runtime.NavKey
+import io.buszi.doughlab.core.database.repository.PlanRepository
+import io.buszi.doughlab.core.model.ingredient.IngredientItem
+import io.buszi.doughlab.core.model.plan.PlanDraft
+import io.buszi.doughlab.core.model.plan.SavedPlan
+import io.buszi.doughlab.core.model.plan.SavedPlanSummary
+import io.buszi.doughlab.core.model.planner.PlannerCategory
+import io.buszi.doughlab.core.model.planner.PlannerDescriptor
+import io.buszi.doughlab.core.model.planner.PlannerRegistry
+import io.buszi.doughlab.core.ui.resources.Res
+import io.buszi.doughlab.core.ui.resources.ic_check
+import io.buszi.doughlab.feature.home.model.HomeUiState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.jetbrains.compose.resources.InternalResourceApi
+import org.jetbrains.compose.resources.StringResource
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class, InternalResourceApi::class)
+class HomeViewModelTest {
+
+    private val plans = MutableStateFlow(
+        listOf(plan("1", "napoletana", "Friday dinner"), plan("2", "bread", "Sunday loaf"), plan("3", "removed", "Old plan")),
+    )
+    private var language = "en"
+
+    private val viewModel by lazy {
+        HomeViewModel(
+            registry = PlannerRegistry(
+                listOf(
+                    FakePlanner("napoletana", PlannerCategory.PIZZA, tags = "naples"),
+                    FakePlanner("teglia", PlannerCategory.PIZZA, tags = "pan"),
+                    FakePlanner("bread", PlannerCategory.BREAD, tags = "loaf"),
+                ),
+            ),
+            textResolver = object : TextResolver {
+                override suspend fun resolve(resource: StringResource) = "$language-${resource.key}"
+            },
+            planRepository = FakePlanRepository(plans),
+        )
+    }
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun test(body: TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) {
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        viewModel.loadTexts()
+        body()
+    }
+
+    private val state get() = viewModel.uiState.value
+    private fun HomeUiState.plannerIds() = planners.map { it.id }
+    private fun HomeUiState.planIds() = savedPlans.map { it.id }
+
+    @Test
+    fun showsEverythingByDefault() = test {
+        assertEquals(listOf("napoletana", "teglia", "bread"), state.plannerIds())
+        assertEquals(listOf("1", "2", "3"), state.planIds())
+        assertEquals(listOf(PlannerCategory.PIZZA, PlannerCategory.BREAD), state.categories)
+        assertFalse(state.isLoading)
+        assertFalse(state.isFiltered)
+    }
+
+    @Test
+    fun searchesPlannerTitlesAndTags() = test {
+        viewModel.onQueryChange("teglia")
+        assertEquals(listOf("teglia"), state.plannerIds())
+
+        viewModel.onQueryChange("naples")
+        assertEquals(listOf("napoletana"), state.plannerIds())
+        assertTrue(state.isFiltered)
+
+        viewModel.onQueryChange("")
+        assertEquals(3, state.planners.size)
+    }
+
+    @Test
+    fun searchesSavedPlansByTitleAndPlanner() = test {
+        viewModel.onQueryChange("friday")
+        assertEquals(listOf("1"), state.planIds())
+        assertEquals(emptyList(), state.plannerIds())
+
+        viewModel.onQueryChange("title_bread")
+        assertEquals(listOf("2"), state.planIds())
+    }
+
+    @Test
+    fun categoryFiltersPlannersAndPlans() = test {
+        viewModel.onCategorySelect(PlannerCategory.BREAD)
+        assertEquals(listOf("bread"), state.plannerIds())
+        assertEquals(listOf("2"), state.planIds())
+
+        viewModel.onCategorySelect(null)
+        assertEquals(listOf("1", "2", "3"), state.planIds())
+    }
+
+    @Test
+    fun reloadsTextsInTheNewLanguage() = test {
+        language = "pl"
+        viewModel.loadTexts()
+
+        assertEquals("pl-title_napoletana", state.planners.first().title)
+        assertEquals("pl-title_napoletana", state.savedPlans.first().plannerTitle)
+    }
+
+    @Test
+    fun showsNewPlansAsTheyAreSaved() = test {
+        plans.value += plan("4", "teglia", "Party")
+
+        assertEquals(listOf("1", "2", "3", "4"), state.planIds())
+    }
+
+    private fun plan(id: String, plannerId: String, title: String) =
+        SavedPlanSummary(id, plannerId, title, targetBakeAt = null, configJson = "{}", ingredientCount = 8, checkedCount = 2)
+
+    private class FakePlanner(override val id: String, override val category: PlannerCategory, tags: String) : PlannerDescriptor {
+        override val titleRes = string("title_$id")
+        override val subtitleRes = string("subtitle")
+        override val iconRes = Res.drawable.ic_check
+        override val searchTagsRes = listOf(string(tags))
+        override val route = object : NavKey {}
+
+        private fun string(key: String) = StringResource(key, key, emptySet())
+    }
+
+    private class FakePlanRepository(private val plans: Flow<List<SavedPlanSummary>>) : PlanRepository {
+        override fun observePlans() = plans
+        override fun observePlan(planId: String): Flow<SavedPlan?> = error("Not used")
+        override suspend fun createPlan(draft: PlanDraft): String = error("Not used")
+        override suspend fun updatePlan(plan: SavedPlan) = error("Not used")
+        override suspend fun addIngredient(planId: String, ingredient: IngredientItem) = error("Not used")
+        override suspend fun setIngredientChecked(ingredientId: String, checked: Boolean) = error("Not used")
+        override suspend fun deletePlan(planId: String) = error("Not used")
+    }
+}

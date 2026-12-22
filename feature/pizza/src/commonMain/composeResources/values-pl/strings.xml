@@ -1,0 +1,9 @@
+<resources>
+    <string name="planner_napoletana_title">Pizza Napoletana</string>
+    <string name="planner_napoletana_subtitle">Kulki ciasta · 55–75% hydr.</string>
+    <string name="planner_napoletana_tags">neapolitańska, neapol, margherita, ciasto, kulki, biga, okrągła</string>
+    <string name="planner_teglia_title">Teglia alla Romana</string>
+    <string name="planner_teglia_subtitle">Blacha · 70–90% hydr.</string>
+    <string name="planner_teglia_tags">pizza, rzymska, rzym, blacha, forma, prostokątna, ciasto, chrupiąca</string>
+    <string name="navigate_back">Wstecz</string>
+</resources>
