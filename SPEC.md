@@ -232,6 +232,15 @@ A section of its own for dishes written from start to end, such as an orzotto or
 * **Rounding:** only for display of a scaled recipe, never in the calculation. Weights and volumes are rounded to steps that grow with the amount (272 g → 270 g, 2080 ml → 2.1 l) and spoons to halves, or quarters below one. Servings and pieces are rounded to whole numbers from 3 up and to tenths below, and marked as approximate if that changes them (*"about 13"*).
 * **Shopping:** ingredients can be ticked off, and all ticks cleared at once. Ticks belong to the recipe but aren't part of its content.
 
+### 5.6 Recipes from Gemini
+
+A skill the user imports into the Gemini app (`gemini/kitchenlab-recipe/SKILL.md`) writes a recipe agreed on in a conversation as text, which KitchenLab reads from the clipboard. The skill and the reader must stay in step: change the format in both.
+
+* **Format:** `# title`, `servings:`, `## Ingredients` with lines `- name | amount | note | main`, and `## Steps` with lines `1. title | text`. `###` starts a section. The note and `main` are optional.
+* **Amounts:** the amount field takes a number or range with one of the units `g`, `kg`, `ml`, `l`, `pcs`, `cloves`, `tsp`, `tbsp` or none, or else words. In notes and steps, only amounts in `{ }` scale, whatever `AmountRecognizer` would decide. They are written as in the conversation (`{2 łyżki}`).
+* **Language:** the markers and the units in the amount field are never translated. Everything else is in the language of the conversation.
+* **Reading:** tolerant of small deviations. What can't be read is kept as text and pointed out, never dropped, and nothing is saved before the user has seen it in the editor.
+
 ---
 
 ## 6. Data Layer (`:core:database`)

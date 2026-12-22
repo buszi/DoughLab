@@ -364,9 +364,65 @@ See `SPEC.md` section 5.5 and `DESIGN.md` screens 4–6. The repository is publi
 * **Acceptance Criteria:**
   * Ticks survive a restart and can be cleared at once.
 
+## Phase 13: Recipes from Gemini
+
+The user talks a recipe through with Gemini, a skill writes it in a fixed format, and KitchenLab opens it in the editor. See `SPEC.md` section 5.6. Task 13.1 comes first and alone: if Gemini's output isn't good enough, the phase stops before any app code. The user's real recipes and chats stay out of the repository.
+
+### Task 13.1: Skill File (`gemini/`)
+
+* \[ \] **Task 13.1 Complete**
+* **Scope:**
+  * `gemini/kitchenlab-recipe/SKILL.md` with the format, its rules, an example in English and in Polish, and how to answer a pasted list of problems. The same text works as a prompt to paste if skills don't.
+  * Find out whether a skill uploaded on the web shows up on the phone, whether it sees the earlier conversation, and whether the phone app can share an answer as text.
+* **Acceptance Criteria:**
+  * The user runs it on a phone at the end of a real conversation, and the output has every ingredient and step agreed on.
+  * A Polish conversation gives a recipe with no English in it except the markers.
+
+### Task 13.2: Reading the Format (`:core:recipe`)
+
+* \[ \] **Task 13.2 Complete**
+* **Scope:**
+  * Turn the text into a recipe that may be unfinished, without any UI.
+  * Accept a decimal comma or point, different dashes in ranges, a code block or chat around the recipe, and missing fields.
+  * Keep a line that can't be read as text and mark it for checking, never drop it.
+* **Acceptance Criteria:**
+  * `commonTest` covers both examples of the skill, invented recipes with the quirks seen in 13.1, damaged text, and text with no recipe in it.
+
+### Task 13.3: Paste Recipe (`:feature:recipes`)
+
+* \[ \] **Task 13.3 Complete**
+* **Scope:**
+  * The `+` button on the Recipes screen expands into `Create in editor` and `Create from clipboard`.
+  * `Create from clipboard` opens the editor with a `Paste from clipboard` button. The clipboard is read only when it is tapped, so the user can go to Gemini and copy the text first.
+  * Pasting fills in the editor and points out lines that couldn't be read. Text without a recipe gives a message, and the button stays. Nothing is saved until the user taps Save.
+* **Acceptance Criteria:**
+  * End-to-end tests open both options, leave the app to copy an invented recipe, come back, paste and save it on a shrunk build, in EN and PL.
+  * The waiting editor and a pasted draft survive process death.
+
+### Task 13.4: Validation and Preview (`:core:recipe`, `:feature:recipes`)
+
+* \[ \] **Task 13.4 Complete**
+* **Scope:**
+  * Return every problem at once with its line number: no title, servings or steps, an unknown unit, an amount that can't be read, no main ingredient or more than one, and unclosed `{ }`.
+  * After pasting, show a preview of what the app understood, with the problems above it.
+  * `Copy problems for Gemini` copies them as a message for the chat, `Paste from clipboard` takes the corrected text, and `Continue in editor` works also with problems left.
+* **Acceptance Criteria:**
+  * `commonTest` covers each kind of problem.
+  * End-to-end tests paste a text with mistakes, copy its problems, paste a corrected one and save it, in EN and PL.
+  * The preview survives process death.
+
+### Task 13.5: Share to KitchenLab (`:androidApp`)
+
+* \[ \] **Task 13.5 Complete**
+* **Scope:**
+  * Optional, depending on what 13.1 finds. The app appears in Android's share menu for text and opens the same editor.
+* **Acceptance Criteria:**
+  * Sharing text works with the app closed and open, and doesn't replace a recipe being edited without asking.
+
 ### Later, Not in This Phase
 
-* **Recipes recorded by Gemini:** the user describes or dictates a recipe and the app fills it in. The in-app assistant can get a function for this. The Gemini app can call functions only of apps in Google's preview program, so until then its text would be shared with or pasted into KitchenLab.
-* **Recipe from a link or pasted text:** read the recipe data many sites embed in their pages first, and use on-device AI only for the rest. The result always opens in the editor before it is saved.
+* **Editing a saved recipe with Gemini:** the recipe screen hands the recipe to Gemini in the format of Phase 13, and pasting the result back updates that recipe, after a preview of what changed. Research first whether the app can open Gemini with the prompt already filled in. Until then, pasting always makes a new recipe.
+* **Gemini saving recipes directly:** needs acceptance into Google's Connected Apps preview, a paid developer account and every version uploaded to Google Play's internal testing. Publishing isn't needed. Judged too complicated for now.
+* **Recipe from a link or free text:** read the recipe data many sites embed in their pages first, and use on-device AI only for the rest. The result always opens in the editor before it is saved.
 * Pasta dough calculator in the Dough section, linked from recipes such as lasagna. `DoughConfig` first needs to allow doughs without yeast and fermentation.
 * Assistant on the recipe screen, and step timers.

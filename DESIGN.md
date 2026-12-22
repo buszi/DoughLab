@@ -178,6 +178,10 @@
    * Only one card is open at a time. The others show one or two lines, so a long recipe stays easy to follow. A card removed by mistake can be brought back with `Undo`.
    * Each ingredient has a segmented choice between `Amount` (one number or two for a range, and unit) and `Text only`. The second shows `Won't scale` under the field while typing, and a label on the closed card.
    * Recognised amounts in steps and notes are highlighted in `primaryContainer` while they scale. Each is also a chip under the field, and tapping that turns its scaling off or on. A tap in the text itself only moves the cursor.
+4. **Recipe From the Clipboard** (Phase 13, not built yet):
+   * The `+` button of the list expands into `Create in editor` and `Create from clipboard`. The second opens the editor with a `Paste from clipboard` button at the top, which waits while the user copies the recipe in another app.
+   * After pasting, a preview shows what the app understood: title, servings, main ingredient, ingredients with `Won't scale` labels, and steps with the scaling amounts in bold. Problems are listed above it, each with its line and what is wrong.
+   * Actions: `Copy problems for Gemini`, `Paste from clipboard` for a corrected text, and `Continue in editor`.
    * One ingredient with a single amount can be marked as the main one.
    * Mistakes are pointed out only after the first attempt to save, which also opens the first one.
 
