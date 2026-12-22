@@ -323,7 +323,7 @@ Expose app capabilities directly to **Gemini on Android** using `androidx.appfun
 ### 8.4 Android 17 (API 37) Platform Notes
 
 * **Live Updates (`MetricStyle`):** Implement `AndroidFermentationSessionTracker` in `:androidApp` using Android 17 Live Updates with `MetricStyle` and semantic status colors so active fermentation countdowns stay visible hands-free on the lock screen and AOD.
-* **Distribution & In-App Updates:** GitHub Actions publishes a signed APK as a GitHub release for every push to `main`. `AppUpdater` (`:core:model`) is implemented by `GitHubAppUpdater` in `:androidApp`: it compares the latest release with the installed `versionCode`, downloads the APK with `DownloadManager` and opens it in the system's installer, which asks for the permission, checks the signature and installs it.
+* **Distribution & In-App Updates:** A manually started GitHub Actions workflow builds a signed APK and publishes it as a GitHub release. `AppUpdater` (`:core:model`) is implemented by `GitHubAppUpdater` in `:androidApp`: it compares the latest release with the installed `versionCode`, downloads the APK with `DownloadManager` and opens it in the system's installer, which asks for the permission, checks the signature and installs it.
 * **Multitasking Readiness (App Bubbles & Handoff):** Keep Compose UI responsive to compact/resizable window bounds and preserve active plan state cleanly in Navigation/Room so the app works smoothly in floating App Bubbles and supports future Handoff ("Continue On").
 * **Future Ktor Self-Hosted Server Networking (API 37 Requirements):**
   * **Local Network Access:** Connecting to a LAN-hosted Ktor server requires declaring and requesting `ACCESS_LOCAL_NETWORK` (under `NEARBY_DEVICES`) on API 37.

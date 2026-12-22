@@ -36,7 +36,7 @@ Read the relevant section before starting a task; don't work from memory of them
 - `PizzaConfig` in `:core:pizza` is the saved plan format. Create plans with `PizzaConfig.toDraft`, so the app and AI save the same thing.
 - A Live Update shows about 6 characters per metric: use `stepShortTitle` there. Check it with `adb shell dumpsys notification --noredact` (`PROMOTED_ONGOING`, `MetricStyle`).
 - The app updates itself from GitHub releases: `AppUpdater` in `:core:model`, implemented in `androidApp/.../update` and bound in `updateModule` (`@Provided`, like the timer). It is off in debug builds, whose signature differs. To test it, install a release build signed with a throwaway key on a separate emulator, and serve a newer one signed with the same key.
-- `.github/workflows/release.yml` releases every push to `main`. Its run number is the `versionCode`, so never rename the file, and `GitHubRelease` reads the code back from the tag `v1.0.<versionCode>`.
+- The app's version is `doughlab` in `gradle/libs.versions.toml`. The user starts `.github/workflows/release.yml` by hand to release it as `v<version>`. The `versionCode` is calculated from it in both `androidApp/build.gradle.kts` and `GitHubRelease`: keep them the same. Raise the version only when the user asks.
 - Numbers, units and dates are formatted with `core.ui.format`, never by hand.
 - Koin silently ignores annotations on `actual` classes, and the config check doesn't notice. Provide them through an annotated function in `androidMain` instead.
 - Room is Room 3: package `androidx.room3`, not `androidx.room`. Features use `PlanRepository`, never DAOs or entities. Changing an entity needs a version bump and a migration; commit the new file in `core/database/schemas/`.

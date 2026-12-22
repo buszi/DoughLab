@@ -21,8 +21,16 @@ class GitHubReleaseTest {
         )
 
         assertEquals("1.0.42", release.versionName)
-        assertEquals(42, release.versionCode)
+        assertEquals(10_042, release.versionCode)
         assertEquals(GitHubAsset("DoughLab-1.0.42.apk", "https://example.com/app.apk"), release.apk)
+    }
+
+    @Test
+    fun laterVersionsHaveHigherCodes() {
+        val codes = listOf("v1.0.0", "v1.0.1", "v1.0.10", "v1.1.0", "v1.10.0", "v2.0.0").map { GitHubRelease(it).versionCode!! }
+
+        assertEquals(10_000, codes.first())
+        assertEquals(codes.sorted().distinct(), codes)
     }
 
     @Test

@@ -185,7 +185,7 @@
 
 * \[ \] **Task 6.1 Complete**
 * **Scope:**
-  * GitHub Actions workflow that tests, builds and signs the APK on every push to `main`, then publishes it as a workflow artifact and a GitHub release.
+  * Manually started GitHub Actions workflow that tests, builds and signs the APK, then publishes it as a workflow artifact and a GitHub release.
   * `AppUpdater` contract in `:core:model`, its GitHub implementation in `:androidApp`, and an update card on Home.
 * **Acceptance Criteria:**
   * On an emulator, a signed build finds a newer version, downloads it, opens the system's installer and is updated without losing data.

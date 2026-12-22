@@ -1,13 +1,11 @@
-# Tests every push to main, then publishes a signed APK that the app updates itself to.
+# Started by hand from the Actions tab. Tests the app, builds a signed APK and releases the version in
+# gradle/libs.versions.toml, which the installed app then offers as an update.
 name: Release
 
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["**.md", "e2e/**"]
   workflow_dispatch:
 
-# Releases must come out in order, so that the newest one is the latest.
+# Two runs must not release the same version.
 concurrency:
   group: release
 
@@ -22,9 +20,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: write
-    env:
-      # The app compares this number with its own. It starts again if this file is renamed.
-      VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,6 +30,21 @@ jobs:
           distribution: zulu
           java-version: 21
           cache: gradle
+
+      - name: Read version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -nE 's/^doughlab = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' gradle/libs.versions.toml)
+          if [ -z "$version" ]; then
+            echo "::error::No version like 1.2.3 in gradle/libs.versions.toml"
+            exit 1
+          fi
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::$version is already released. Raise it in gradle/libs.versions.toml first."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Run tests
         run: ./gradlew testAndroidHostTest :androidApp:testDebugUnitTest
@@ -52,12 +62,12 @@ jobs:
           trap 'rm -f "$SIGNING_KEYSTORE_PATH"' EXIT
           echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$SIGNING_KEYSTORE_PATH"
           # The configuration cache would write the password to disk.
-          ./gradlew :androidApp:assembleRelease -Pdoughlab.versionCode="$VERSION_CODE" --no-configuration-cache
-          mv androidApp/build/outputs/apk/release/androidApp-release.apk "DoughLab-1.0.$VERSION_CODE.apk"
+          ./gradlew :androidApp:assembleRelease --no-configuration-cache
+          mv androidApp/build/outputs/apk/release/androidApp-release.apk "DoughLab-$VERSION.apk"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: DoughLab-1.0.${{ github.run_number }}
+          name: DoughLab-${{ env.VERSION }}
           path: DoughLab-*.apk
           if-no-files-found: error
 
@@ -65,6 +75,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "v1.0.$VERSION_CODE" "DoughLab-1.0.$VERSION_CODE.apk"
+          gh release create "v$VERSION" "DoughLab-$VERSION.apk"
           --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
-          --title "DoughLab 1.0.$VERSION_CODE" --generate-notes --latest
+          --title "DoughLab $VERSION" --generate-notes --latest

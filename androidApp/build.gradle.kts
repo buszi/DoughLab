@@ -8,8 +8,9 @@ plugins {
     id("doughlab.module-rules")
 }
 
+val appVersion = libs.versions.doughlab.get()
+
 // Set by the release workflow. Builds without them are for development.
-val releaseVersionCode = providers.gradleProperty("doughlab.versionCode").map { it.toInt() }
 val signingKeystore = providers.environmentVariable("SIGNING_KEYSTORE_PATH")
 val signingPassword = providers.environmentVariable("SIGNING_PASSWORD")
 
@@ -42,9 +43,12 @@ android {
         applicationId = "io.buszi.doughlab"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = releaseVersionCode.getOrElse(1)
-        // GitHubRelease reads the version code back from the release's tag.
-        versionName = "1.0.$versionCode"
+        // 1.2.3 is 10203. GitHubRelease calculates the same from the release's tag.
+        versionCode = appVersion.split(".").map { it.toInt() }.let { (major, minor, patch) ->
+            require(minor < 100 && patch < 100) { "Version $appVersion needs a minor and patch below 100" }
+            major * 10_000 + minor * 100 + patch
+        }
+        versionName = appVersion
     }
     packaging {
         resources {

@@ -18,7 +18,12 @@ Built with Kotlin Multiplatform and Compose Multiplatform. Android 17 (API 37) i
 
 ## Releases
 
-Every push to `main` that changes more than docs or end-to-end tests runs [the release workflow](.github/workflows/release.yml). It tests the app, builds a signed APK and publishes it as a [GitHub release](https://github.com/buszi/DoughLab/releases). The installed app looks for a newer release when it is opened, at most once an hour, and offers it on the Home screen.
+1. Raise the version, `doughlab` in [libs.versions.toml](gradle/libs.versions.toml), and push it to `main`.
+2. On GitHub, open Actions > Release and choose Run workflow.
+
+[The workflow](.github/workflows/release.yml) tests the app, builds a signed APK and publishes it as a [GitHub release](https://github.com/buszi/DoughLab/releases). It stops if that version is already released. Nothing runs on ordinary pushes.
+
+The installed app looks for a newer release when it is opened, at most once an hour, and offers it on the Home screen.
 
 The workflow needs a signing key. Create it once, outside of the repository, and choose a password of at least 6 characters when asked:
 
