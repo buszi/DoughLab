@@ -92,4 +92,17 @@
     <string name="delete_plan_title">Usunąć ten plan?</string>
     <string name="delete_plan_message">Plan „%1$s” i jego lista składników znikną na zawsze.</string>
     <string name="dialog_delete">Usuń</string>
+    <string name="timer_start">Włącz minutnik</string>
+    <string name="timer_stop">Zatrzymaj minutnik</string>
+    <string name="timer_notifications_off">Powiadomienia są wyłączone, więc minutnik widać tylko w aplikacji.</string>
+    <string name="step_mix_biga_short">Biga</string>
+    <string name="step_ripen_biga_short">Biga</string>
+    <string name="step_mix_dough_short">Wyrób</string>
+    <string name="step_bulk_rise_short">Wzrost</string>
+    <string name="step_cold_ferment_short">Chłód</string>
+    <string name="step_shape_balls_short">Kulki</string>
+    <string name="step_final_proof_short">Wzrost</string>
+    <string name="step_divide_into_pans_short">Blachy</string>
+    <string name="step_pan_proof_short">Wzrost</string>
+    <string name="step_bake_short">Piecz</string>
 </resources>

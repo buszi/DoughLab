@@ -17,6 +17,7 @@ dependencies {
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.koin.android)
+    implementation(libs.kotlinx.serialization.json)
 }
 
 android {

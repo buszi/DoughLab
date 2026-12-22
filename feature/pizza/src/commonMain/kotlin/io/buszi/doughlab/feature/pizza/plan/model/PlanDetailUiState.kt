@@ -21,5 +21,6 @@ sealed interface PlanDetailUiState {
         val dough: List<IngredientItem>,
         val toppings: List<IngredientItem>,
         val steps: List<TimelineStepUi>,
+        val timer: PlanTimer,
     ) : PlanDetailUiState
 }

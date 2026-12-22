@@ -8,20 +8,31 @@ import io.buszi.doughlab.feature.pizza.resources.flour
 import io.buszi.doughlab.feature.pizza.resources.olive_oil
 import io.buszi.doughlab.feature.pizza.resources.salt
 import io.buszi.doughlab.feature.pizza.resources.step_bake
+import io.buszi.doughlab.feature.pizza.resources.step_bake_short
 import io.buszi.doughlab.feature.pizza.resources.step_bulk_rise
+import io.buszi.doughlab.feature.pizza.resources.step_bulk_rise_short
 import io.buszi.doughlab.feature.pizza.resources.step_cold_ferment
+import io.buszi.doughlab.feature.pizza.resources.step_cold_ferment_short
 import io.buszi.doughlab.feature.pizza.resources.step_divide_into_pans
+import io.buszi.doughlab.feature.pizza.resources.step_divide_into_pans_short
 import io.buszi.doughlab.feature.pizza.resources.step_final_proof
+import io.buszi.doughlab.feature.pizza.resources.step_final_proof_short
 import io.buszi.doughlab.feature.pizza.resources.step_mix_biga
+import io.buszi.doughlab.feature.pizza.resources.step_mix_biga_short
 import io.buszi.doughlab.feature.pizza.resources.step_mix_dough
+import io.buszi.doughlab.feature.pizza.resources.step_mix_dough_short
 import io.buszi.doughlab.feature.pizza.resources.step_pan_proof
+import io.buszi.doughlab.feature.pizza.resources.step_pan_proof_short
 import io.buszi.doughlab.feature.pizza.resources.step_ripen_biga
+import io.buszi.doughlab.feature.pizza.resources.step_ripen_biga_short
 import io.buszi.doughlab.feature.pizza.resources.step_shape_balls
+import io.buszi.doughlab.feature.pizza.resources.step_shape_balls_short
 import io.buszi.doughlab.feature.pizza.resources.topping_basil
 import io.buszi.doughlab.feature.pizza.resources.topping_fior_di_latte
 import io.buszi.doughlab.feature.pizza.resources.topping_tomatoes
 import io.buszi.doughlab.feature.pizza.resources.water
 import io.buszi.doughlab.feature.pizza.resources.yeast_manual
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 private val texts = mapOf(
@@ -46,8 +57,26 @@ private val texts = mapOf(
     PizzaStepKeys.BAKE to Res.string.step_bake,
 )
 
+private val shortStepTitles = mapOf(
+    PizzaStepKeys.MIX_BIGA to Res.string.step_mix_biga_short,
+    PizzaStepKeys.RIPEN_BIGA to Res.string.step_ripen_biga_short,
+    PizzaStepKeys.MIX_DOUGH to Res.string.step_mix_dough_short,
+    PizzaStepKeys.BULK_RISE to Res.string.step_bulk_rise_short,
+    PizzaStepKeys.COLD_FERMENT to Res.string.step_cold_ferment_short,
+    PizzaStepKeys.SHAPE_BALLS to Res.string.step_shape_balls_short,
+    PizzaStepKeys.FINAL_PROOF to Res.string.step_final_proof_short,
+    PizzaStepKeys.DIVIDE_INTO_PANS to Res.string.step_divide_into_pans_short,
+    PizzaStepKeys.PAN_PROOF to Res.string.step_pan_proof_short,
+    PizzaStepKeys.BAKE to Res.string.step_bake_short,
+)
+
 internal fun isPizzaTextKey(key: String): Boolean = key in texts
 
 /** The name behind a key stored with a plan. Anything else was typed by the user and is shown as is. */
 @Composable
 internal fun pizzaText(key: String): String = texts[key]?.let { stringResource(it) } ?: key
+
+/** [pizzaText] for use outside of Compose. */
+internal suspend fun loadPizzaText(key: String): String = texts[key]?.let { getString(it) } ?: key
+
+internal suspend fun loadShortStepTitle(key: String): String = shortStepTitles[key]?.let { getString(it) } ?: key

@@ -9,8 +9,12 @@ import io.buszi.doughlab.core.model.plan.SavedPlanSummary
 import io.buszi.doughlab.core.model.planner.PlannerCategory
 import io.buszi.doughlab.core.model.planner.PlannerDescriptor
 import io.buszi.doughlab.core.model.planner.PlannerRegistry
+import io.buszi.doughlab.core.model.session.FermentationSession
+import io.buszi.doughlab.core.model.session.SessionStep
+import io.buszi.doughlab.core.model.time.TimeCalculator
 import io.buszi.doughlab.core.ui.resources.Res
 import io.buszi.doughlab.core.ui.resources.ic_check
+import io.buszi.doughlab.feature.home.model.ActiveTimerUi
 import io.buszi.doughlab.feature.home.model.HomeUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,6 +26,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.InternalResourceApi
 import org.jetbrains.compose.resources.StringResource
 import kotlin.test.AfterTest
@@ -31,6 +36,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class, InternalResourceApi::class)
 class HomeViewModelTest {
@@ -39,6 +48,8 @@ class HomeViewModelTest {
         listOf(plan("1", "napoletana", "Friday dinner"), plan("2", "bread", "Sunday loaf"), plan("3", "removed", "Old plan")),
     )
     private var language = "en"
+    private var now = Instant.parse("2026-12-22T18:00:00Z")
+    private val sessionTracker = FakeSessionTracker()
 
     private val viewModel by lazy {
         HomeViewModel(
@@ -53,6 +64,11 @@ class HomeViewModelTest {
                 override suspend fun resolve(resource: StringResource) = "$language-${resource.key}"
             },
             planRepository = FakePlanRepository(plans),
+            timeCalculator = TimeCalculator(
+                clock = object : Clock { override fun now() = now },
+                timeZoneProvider = { TimeZone.UTC },
+            ),
+            sessionTracker = sessionTracker,
         )
     }
 
@@ -139,6 +155,22 @@ class HomeViewModelTest {
         assertEquals(listOf("1", "2", "3", "4"), state.planIds())
     }
 
+    @Test
+    fun showsTheRunningTimerAndFollowsTheClock() = test {
+        assertNull(state.activeTimer)
+
+        val steps = listOf(SessionStep("mix", now + 5.minutes), SessionStep("fridge", now + 10.minutes, 4.0), SessionStep("bake", now + 90.minutes))
+        sessionTracker.start(FermentationSession("7", "bread", "Loaf", steps))
+        assertEquals(ActiveTimerUi(null, 5, null, FakePlanRoute("7", showTimeline = true)), state.activeTimer)
+
+        now += 10.minutes
+        testScheduler.advanceTimeBy(1.minutes + 1.seconds)
+        assertEquals(ActiveTimerUi("step-fridge", 80, 4.0, FakePlanRoute("7", showTimeline = true)), state.activeTimer)
+
+        sessionTracker.stop()
+        assertNull(state.activeTimer)
+    }
+
     private fun plan(id: String, plannerId: String, title: String, configJson: String = "") =
         SavedPlanSummary(id, plannerId, title, targetBakeAt = null, configJson = configJson, ingredientCount = 8, checkedCount = 2)
 
@@ -149,13 +181,15 @@ class HomeViewModelTest {
         override val searchTagsRes = listOf(string(tags))
         override val route = object : NavKey {}
 
-        override fun planRoute(planId: String) = FakePlanRoute(planId)
+        override fun planRoute(planId: String, showTimeline: Boolean) = FakePlanRoute(planId, showTimeline)
+        override suspend fun stepTitle(titleKey: String) = "step-$titleKey"
+        override suspend fun stepShortTitle(titleKey: String) = error("Not used")
         override suspend fun describePlan(configJson: String) = configJson.ifEmpty { null }
 
         private fun string(key: String) = StringResource(key, key, emptySet())
     }
 
-    private data class FakePlanRoute(val planId: String) : NavKey
+    private data class FakePlanRoute(val planId: String, val showTimeline: Boolean = false) : NavKey
 
     private class FakePlanRepository(private val plans: Flow<List<SavedPlanSummary>>) : PlanRepository {
         override fun observePlans() = plans

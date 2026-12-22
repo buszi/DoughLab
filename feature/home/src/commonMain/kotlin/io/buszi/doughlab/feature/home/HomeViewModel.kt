@@ -7,6 +7,10 @@ import io.buszi.doughlab.core.model.plan.SavedPlanSummary
 import io.buszi.doughlab.core.model.planner.PlannerCategory
 import io.buszi.doughlab.core.model.planner.PlannerDescriptor
 import io.buszi.doughlab.core.model.planner.PlannerRegistry
+import io.buszi.doughlab.core.model.session.FermentationSession
+import io.buszi.doughlab.core.model.session.FermentationSessionTracker
+import io.buszi.doughlab.core.model.time.TimeCalculator
+import io.buszi.doughlab.feature.home.model.ActiveTimerUi
 import io.buszi.doughlab.feature.home.model.HomeUiState
 import io.buszi.doughlab.feature.home.model.PlannerCardUi
 import io.buszi.doughlab.feature.home.model.SavedPlanCardUi
@@ -18,12 +22,18 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
+import org.koin.core.annotation.Provided
+import kotlin.math.ceil
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 @KoinViewModel
 class HomeViewModel(
     private val registry: PlannerRegistry,
     private val textResolver: TextResolver,
     planRepository: PlanRepository,
+    timeCalculator: TimeCalculator,
+    @Provided sessionTracker: FermentationSessionTracker,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -35,6 +45,7 @@ class HomeViewModel(
         selectedCategory,
         planners.filterNotNull(),
         planRepository.observePlans(),
+        combine(sessionTracker.activeSession, timeCalculator.everyMinute(), ::activeTimer),
         ::createState,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -62,11 +73,23 @@ class HomeViewModel(
         selectedCategory.value = category
     }
 
+    private suspend fun activeTimer(session: FermentationSession?, now: Instant): ActiveTimerUi? {
+        val stage = session?.stageAt(now) ?: return null
+        val planner = registry.planners.find { it.id == session.plannerId }
+        return ActiveTimerUi(
+            stage = stage.step?.let { planner?.stepTitle(it.titleKey) ?: it.titleKey },
+            remainingMinutes = ceil((stage.endsAt - now) / 1.minutes).toInt(),
+            temperatureCelsius = stage.step?.temperatureCelsius,
+            route = planner?.planRoute(session.planId, showTimeline = true),
+        )
+    }
+
     private suspend fun createState(
         query: String,
         category: PlannerCategory?,
         planners: List<LocalizedPlanner>,
         plans: List<SavedPlanSummary>,
+        activeTimer: ActiveTimerUi?,
     ): HomeUiState {
         val search = SearchQuery(query)
         val plannersById = planners.associateBy { it.descriptor.id }
@@ -92,6 +115,7 @@ class HomeViewModel(
                         route = planner?.descriptor?.planRoute(it.id),
                     )
                 },
+            activeTimer = activeTimer,
             isFiltered = category != null || !search.isEmpty,
         )
     }

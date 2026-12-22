@@ -11,4 +11,5 @@
     <string name="category_focaccia">Focaccia</string>
     <string name="category_pasta">Makaron</string>
     <string name="category_other">Inne</string>
+    <string name="home_timer_before_start">Przed startem</string>
 </resources>

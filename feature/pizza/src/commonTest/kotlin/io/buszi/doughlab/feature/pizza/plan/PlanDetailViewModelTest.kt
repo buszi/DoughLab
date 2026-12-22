@@ -6,10 +6,12 @@ import io.buszi.doughlab.core.pizza.ingredient.PizzaIngredientKeys
 import io.buszi.doughlab.core.pizza.timeline.PizzaStepKeys
 import io.buszi.doughlab.core.ui.component.PrepTimelineStatus
 import io.buszi.doughlab.feature.pizza.FakePlanRepository
+import io.buszi.doughlab.feature.pizza.FakeSessionTracker
 import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
 import io.buszi.doughlab.feature.pizza.calculator.model.PizzaStyle
 import io.buszi.doughlab.feature.pizza.plan.component.parseGrams
 import io.buszi.doughlab.feature.pizza.plan.model.PlanDetailUiState
+import io.buszi.doughlab.feature.pizza.plan.model.PlanTimer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -37,11 +39,12 @@ class PlanDetailViewModelTest {
     private val bakeAt = Instant.parse("2026-12-25T18:00:00Z")
     private var now = bakeAt - 48.hours
     private val repository = FakePlanRepository()
+    private val sessionTracker = FakeSessionTracker()
     private val timeCalculator = TimeCalculator(
         clock = object : Clock { override fun now() = now },
         timeZoneProvider = { TimeZone.UTC },
     )
-    private val viewModel by lazy { PlanDetailViewModel("1", repository, timeCalculator) }
+    private val viewModel by lazy { PlanDetailViewModel("1", repository, timeCalculator, sessionTracker) }
 
     private val ready get() = assertIs<PlanDetailUiState.Ready>(viewModel.uiState.value)
 
@@ -105,6 +108,44 @@ class PlanDetailViewModelTest {
         viewModel.onEvent(PlanDetailEvent.DeletePlan)
         assertEquals(PlanDetailUiState.Deleted, viewModel.uiState.value)
         assertEquals(emptyList(), repository.plans.value)
+    }
+
+    @Test
+    fun startsAndStopsTheTimer() = test {
+        assertEquals(PlanTimer.READY, ready.timer)
+
+        viewModel.onEvent(PlanDetailEvent.StartTimer)
+        assertEquals(PlanTimer.RUNNING, ready.timer)
+        val session = sessionTracker.activeSession.value!!
+        assertEquals(listOf("1", "pizza_napoletana", "Friday"), session.run { listOf(planId, plannerId, planTitle) })
+        assertEquals(ready.steps.map { it.titleKey to it.startAt }, session.steps.map { it.titleKey to it.startAt })
+
+        viewModel.onEvent(PlanDetailEvent.StopTimer)
+        assertEquals(PlanTimer.READY, ready.timer)
+    }
+
+    @Test
+    fun hasNoTimerOnceBakingStarts() = test {
+        now = bakeAt
+        advanceTimeBy(2.minutes)
+
+        assertEquals(PlanTimer.UNAVAILABLE, ready.timer)
+    }
+
+    @Test
+    fun deletingOnlyStopsThePlansOwnTimer() = test {
+        viewModel.onEvent(PlanDetailEvent.StartTimer)
+        val other = sessionTracker.activeSession.value!!.copy(planId = "2")
+        sessionTracker.start(other)
+        viewModel.onEvent(PlanDetailEvent.DeletePlan)
+        assertEquals(other, sessionTracker.activeSession.value)
+    }
+
+    @Test
+    fun deletingAPlanStopsItsTimer() = test {
+        viewModel.onEvent(PlanDetailEvent.StartTimer)
+        viewModel.onEvent(PlanDetailEvent.DeletePlan)
+        assertNull(sessionTracker.activeSession.value)
     }
 
     @Test

@@ -1,5 +1,8 @@
 package io.buszi.doughlab.core.model.time
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -19,6 +22,15 @@ class TimeCalculator(
     private val timeZoneProvider: TimeZoneProvider,
 ) {
     fun now(): Instant = clock.now()
+
+    /** The current time now and at the start of every minute, which is when plan steps begin. */
+    fun everyMinute(): Flow<Instant> = flow {
+        while (true) {
+            val now = now()
+            emit(now)
+            delay(60_000 - now.toEpochMilliseconds().mod(60_000L))
+        }
+    }
 
     /** The first moment, no earlier than [notBefore], when clocks show [time]. */
     fun nextAt(time: LocalTime, notBefore: Instant): Instant {

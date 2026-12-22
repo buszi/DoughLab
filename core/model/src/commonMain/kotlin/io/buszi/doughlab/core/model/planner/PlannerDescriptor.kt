@@ -24,8 +24,14 @@ interface PlannerDescriptor {
     /** Type-safe `@Serializable` navigation route. */
     val route: NavKey
 
-    /** Route to one of this planner's saved plans. */
-    fun planRoute(planId: String): NavKey
+    /** Route to one of this planner's saved plans, optionally straight to its timeline. */
+    fun planRoute(planId: String, showTimeline: Boolean = false): NavKey
+
+    /** Localized name of a step in this planner's timelines. */
+    suspend fun stepTitle(titleKey: String): String
+
+    /** [stepTitle] in 6 characters or fewer, for places as narrow as a Live Update. */
+    suspend fun stepShortTitle(titleKey: String): String
 
     /** One localized line about a saved plan, e.g. "4 balls · 65%", or null if [configJson] can't be read. */
     suspend fun describePlan(configJson: String): String?

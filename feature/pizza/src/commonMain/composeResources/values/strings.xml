@@ -92,4 +92,17 @@
     <string name="delete_plan_title">Delete this plan?</string>
     <string name="delete_plan_message">“%1$s” and its checklist will be gone for good.</string>
     <string name="dialog_delete">Delete</string>
+    <string name="timer_start">Start live timer</string>
+    <string name="timer_stop">Stop timer</string>
+    <string name="timer_notifications_off">Notifications are off, so the timer only shows in the app.</string>
+    <string name="step_mix_biga_short">Mix</string>
+    <string name="step_ripen_biga_short">Biga</string>
+    <string name="step_mix_dough_short">Knead</string>
+    <string name="step_bulk_rise_short">Rise 1</string>
+    <string name="step_cold_ferment_short">Fridge</string>
+    <string name="step_shape_balls_short">Shape</string>
+    <string name="step_final_proof_short">Rise 2</string>
+    <string name="step_divide_into_pans_short">Divide</string>
+    <string name="step_pan_proof_short">Rise 2</string>
+    <string name="step_bake_short">Bake</string>
 </resources>

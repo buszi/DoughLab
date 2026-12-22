@@ -29,6 +29,8 @@ Read the relevant section before starting a task; don't work from memory of them
 - Results passed back between screens go through Boomerang (`io.github.buszi.boomerang`), not yet added. For panes or sheets that stay visible, use its `ObservableBoomerangStore`.
 - The current time, time zone and calendar maths come from the injected `core.model.time.TimeCalculator`, never from `Clock.System` or `TimeZoneContext` in a ViewModel. Tests give it a fixed clock and zone.
 - Saved plans store localization keys (`PizzaIngredientKeys`, `PizzaStepKeys`) and `PizzaConfig` as JSON. Never rename the keys, and give new config fields a default, or old plans stop loading. A new key also needs an entry in `PizzaTexts.kt`.
+- The live timer is `FermentationSessionTracker` in `:core:model`, implemented in `androidApp/.../session` and bound in `sessionModule`. Koin's config check can't see it, so inject it with `@Provided`. The stage is always calculated from the clock (`FermentationSession.stageAt`), and an exact alarm wakes the app at each change.
+- A Live Update shows about 6 characters per metric: use `stepShortTitle` there. Check it with `adb shell dumpsys notification --noredact` (`PROMOTED_ONGOING`, `MetricStyle`).
 - Numbers, units and dates are formatted with `core.ui.format`, never by hand.
 - Koin silently ignores annotations on `actual` classes, and the config check doesn't notice. Provide them through an annotated function in `androidMain` instead.
 - Room is Room 3: package `androidx.room3`, not `androidx.room`. Features use `PlanRepository`, never DAOs or entities. Changing an entity needs a version bump and a migration; commit the new file in `core/database/schemas/`.

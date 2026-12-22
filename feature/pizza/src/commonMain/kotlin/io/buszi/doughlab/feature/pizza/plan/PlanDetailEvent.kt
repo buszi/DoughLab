@@ -8,5 +8,9 @@ sealed interface PlanDetailEvent {
 
     data class RemoveTopping(val id: String) : PlanDetailEvent
 
+    data object StartTimer : PlanDetailEvent
+
+    data object StopTimer : PlanDetailEvent
+
     data object DeletePlan : PlanDetailEvent
 }

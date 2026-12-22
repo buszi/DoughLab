@@ -8,7 +8,8 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.androidx.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodelNavigation3)
-            implementation(project(":core:model"))
+            api(project(":core:model"))
+            implementation(libs.koin.compose.viewmodel)
             implementation(project(":core:database"))
             implementation(project(":core:ui"))
             implementation(project(":core:ai"))

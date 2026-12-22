@@ -25,12 +25,16 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import io.buszi.doughlab.core.model.planner.PlannerCategory
 import io.buszi.doughlab.core.ui.component.DoughLabSearchBar
+import io.buszi.doughlab.core.ui.component.MetricStripCard
+import io.buszi.doughlab.core.ui.format.celsiusText
+import io.buszi.doughlab.core.ui.format.durationText
 import io.buszi.doughlab.core.ui.preview.PreviewSurface
 import io.buszi.doughlab.core.ui.resources.ic_check
 import io.buszi.doughlab.core.ui.theme.Spacing
 import io.buszi.doughlab.feature.home.component.CategoryChips
 import io.buszi.doughlab.feature.home.component.PlannerCard
 import io.buszi.doughlab.feature.home.component.SavedPlanCard
+import io.buszi.doughlab.feature.home.model.ActiveTimerUi
 import io.buszi.doughlab.feature.home.model.HomeUiState
 import io.buszi.doughlab.feature.home.model.PlannerCardUi
 import io.buszi.doughlab.feature.home.model.SavedPlanCardUi
@@ -40,6 +44,7 @@ import io.buszi.doughlab.feature.home.resources.home_saved_plans_empty
 import io.buszi.doughlab.feature.home.resources.home_search_placeholder
 import io.buszi.doughlab.feature.home.resources.home_section_planners
 import io.buszi.doughlab.feature.home.resources.home_section_saved_plans
+import io.buszi.doughlab.feature.home.resources.home_timer_before_start
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -74,6 +79,17 @@ internal fun HomeContent(
 
         fullWidthItem("categories") {
             CategoryChips(uiState.categories, uiState.selectedCategory, onCategorySelect)
+        }
+        uiState.activeTimer?.let { timer ->
+            fullWidthItem("active_timer") {
+                MetricStripCard(
+                    stage = timer.stage ?: stringResource(Res.string.home_timer_before_start),
+                    remaining = durationText(timer.remainingMinutes),
+                    targetTemperature = timer.temperatureCelsius?.let { celsiusText(it) } ?: "–",
+                    onClick = { timer.route?.let(onOpen) },
+                    modifier = Modifier.testTag("home_active_fermentation_card"),
+                )
+            }
         }
         if (uiState.planners.isNotEmpty()) {
             sectionHeader(Res.string.home_section_planners)
@@ -129,6 +145,7 @@ private val previewState = HomeUiState(
         PlannerCardUi("napoletana", "Pizza Napoletana", "55–75% hydr.", CoreRes.drawable.ic_check, HomeRoute),
         PlannerCardUi("teglia", "Teglia alla Romana", "Any pan · 80% hydr.", CoreRes.drawable.ic_check, HomeRoute),
     ),
+    activeTimer = ActiveTimerUi("In the fridge", remainingMinutes = 860, temperatureCelsius = 4.0, HomeRoute),
     savedPlans = listOf(SavedPlanCardUi("1", "Friday Napoletana", "4 balls · 65%", 4, 8, HomeRoute)),
 )
 

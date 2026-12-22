@@ -112,7 +112,9 @@ interface PlannerDescriptor {
     val iconRes: DrawableResource
     val searchTagsRes: List<StringResource> // Localized keywords for EN/PL search
     val route: NavKey                       // Type-safe Navigation 3 route
-    fun planRoute(planId: String): NavKey   // Route to one of its saved plans
+    fun planRoute(planId: String, showTimeline: Boolean = false): NavKey // Route to one of its saved plans
+    suspend fun stepTitle(titleKey: String): String      // e.g., "In the fridge"
+    suspend fun stepShortTitle(titleKey: String): String // At most 6 characters, for Live Updates
     suspend fun describePlan(configJson: String): String? // e.g., "4 balls · 65%"
 }
 ```
@@ -189,6 +191,7 @@ Registers two planners sharing `:core:pizza`:
 #### D. Active Fermentation Timer (Live Updates)
 
 * Any saved plan with a timeline can start an active fermentation session.
+* One session runs at a time; starting another replaces it. It ends with a "Time to bake" notification, and swiping the Live Update away keeps the timer running without it.
 * Exposed in `commonMain` via a `FermentationSessionTracker` interface so Android renders it as an **Android 17 Live Update (`MetricStyle`)**, displaying up to 3 live metrics (e.g., **Stage:** *Cold Ferment*, **Remaining:** *14h 20m*, **Target:** *4°C*) with semantic colors on the status bar, lock screen, and Always-On Display.
 
 ---

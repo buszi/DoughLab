@@ -6,21 +6,24 @@ import io.buszi.doughlab.core.database.repository.PlanRepository
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import io.buszi.doughlab.core.model.ingredient.IngredientRole
 import io.buszi.doughlab.core.model.plan.SavedPlan
+import io.buszi.doughlab.core.model.session.FermentationSession
+import io.buszi.doughlab.core.model.session.FermentationSessionTracker
+import io.buszi.doughlab.core.model.session.SessionStep
 import io.buszi.doughlab.core.model.time.TimeCalculator
 import io.buszi.doughlab.core.ui.component.PrepTimelineStatus
 import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
 import io.buszi.doughlab.feature.pizza.plan.model.PlanDetailUiState
+import io.buszi.doughlab.feature.pizza.plan.model.PlanTimer
 import io.buszi.doughlab.feature.pizza.plan.model.TimelineStepUi
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 import org.koin.core.annotation.InjectedParam
+import org.koin.core.annotation.Provided
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -29,12 +32,17 @@ class PlanDetailViewModel(
     @InjectedParam private val planId: String,
     private val planRepository: PlanRepository,
     private val timeCalculator: TimeCalculator,
+    @Provided private val sessionTracker: FermentationSessionTracker,
 ) : ViewModel() {
 
     private var isDeleting = false
 
-    val uiState: StateFlow<PlanDetailUiState> = combine(planRepository.observePlan(planId), currentTime(), ::createState)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanDetailUiState.Loading)
+    val uiState: StateFlow<PlanDetailUiState> = combine(
+        planRepository.observePlan(planId),
+        sessionTracker.activeSession,
+        timeCalculator.everyMinute(),
+        ::createState,
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanDetailUiState.Loading)
 
     fun onEvent(event: PlanDetailEvent) {
         viewModelScope.launch {
@@ -42,8 +50,11 @@ class PlanDetailViewModel(
                 is PlanDetailEvent.CheckIngredient -> planRepository.setIngredientChecked(event.id, event.checked)
                 is PlanDetailEvent.AddTopping -> planRepository.addIngredient(planId, topping(event))
                 is PlanDetailEvent.RemoveTopping -> planRepository.deleteIngredient(event.id)
+                PlanDetailEvent.StartTimer -> startTimer()
+                PlanDetailEvent.StopTimer -> sessionTracker.stop()
                 PlanDetailEvent.DeletePlan -> {
                     isDeleting = true
+                    if (sessionTracker.activeSession.value?.planId == planId) sessionTracker.stop()
                     planRepository.deletePlan(planId)
                 }
             }
@@ -54,24 +65,36 @@ class PlanDetailViewModel(
     private fun topping(event: PlanDetailEvent.AddTopping) =
         IngredientItem(id = "", nameKey = event.name.trim(), amountGrams = event.grams, role = IngredientRole.TOPPING)
 
-    /** Keeps the current step up to date while the screen is open. */
-    private fun currentTime(): Flow<Instant> = flow {
-        while (true) {
-            emit(timeCalculator.now())
-            delay(1.minutes)
-        }
+    private suspend fun startTimer() {
+        val plan = planRepository.observePlan(planId).first() ?: return
+        val bakeAt = plan.targetBakeAt ?: return
+        val timeline = PizzaConfig.fromJson(plan.configJson)?.timeline(bakeAt) ?: return
+        sessionTracker.start(
+            FermentationSession(
+                planId = plan.id,
+                plannerId = plan.plannerId,
+                planTitle = plan.title,
+                steps = timeline.steps.map { SessionStep(it.titleKey, timeline.startOf(it), it.temperatureCelsius) },
+            ),
+        )
     }
 
-    private fun createState(plan: SavedPlan?, now: Instant): PlanDetailUiState {
+    private fun createState(plan: SavedPlan?, session: FermentationSession?, now: Instant): PlanDetailUiState {
         if (plan == null) return if (isDeleting) PlanDetailUiState.Deleted else PlanDetailUiState.NotFound
         val config = PizzaConfig.fromJson(plan.configJson)
         val (dough, toppings) = plan.ingredients.partition { it.role in DOUGH_ROLES }
+        val steps = plan.targetBakeAt?.let { config?.steps(bakeAt = it, now) }.orEmpty()
         return PlanDetailUiState.Ready(
             title = plan.title,
             config = config,
             dough = dough,
             toppings = toppings,
-            steps = plan.targetBakeAt?.let { config?.steps(bakeAt = it, now) }.orEmpty(),
+            steps = steps,
+            timer = when {
+                steps.isEmpty() || steps.last().startAt <= now -> PlanTimer.UNAVAILABLE
+                session?.planId == plan.id -> PlanTimer.RUNNING
+                else -> PlanTimer.READY
+            },
         )
     }
 

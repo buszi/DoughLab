@@ -4,6 +4,7 @@ import io.buszi.doughlab.core.model.ingredient.IngredientRole
 import io.buszi.doughlab.core.ui.component.PrepTimelineStatus
 import io.buszi.doughlab.feature.pizza.calculator.model.PizzaConfig
 import io.buszi.doughlab.feature.pizza.plan.model.PlanDetailUiState
+import io.buszi.doughlab.feature.pizza.plan.model.PlanTimer
 import io.buszi.doughlab.feature.pizza.plan.model.TimelineStepUi
 import kotlin.time.Instant
 
@@ -18,6 +19,7 @@ internal fun previewPlan(config: PizzaConfig): PlanDetailUiState.Ready {
         config = config,
         dough = dough,
         toppings = toppings,
+        timer = PlanTimer.READY,
         steps = timeline.steps.mapIndexed { index, step ->
             TimelineStepUi(
                 titleKey = step.titleKey,

@@ -134,7 +134,7 @@
 
 ### Task 5.1: Android 17 Live Updates (`MetricStyle`) Fermentation Timer (`:androidApp`)
 
-* \[ \] **Task 5.1 Complete**
+* \[x\] **Task 5.1 Complete**
 * **Scope:**
   * Define `FermentationSessionTracker` interface in `:core:model` (`commonMain`).
   * Implement `AndroidFermentationSessionTracker` in `:androidApp` using Android 17 Live Updates (`Notification.MetricStyle`) displaying 3 live metrics (**Stage**, **Remaining**, **Target Temp**) with Olive Sage semantic color.

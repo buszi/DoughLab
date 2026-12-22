@@ -15,6 +15,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -46,23 +47,28 @@ fun MetricStripCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
     ) {
         Row(Modifier.height(IntrinsicSize.Min).padding(vertical = Spacing.cardPadding)) {
-            Metric(stringResource(Res.string.metric_stage), stage)
+            Metric(stringResource(Res.string.metric_stage), stage, "metric_stage")
             Hairline()
-            Metric(stringResource(Res.string.metric_remaining), remaining)
+            Metric(stringResource(Res.string.metric_remaining), remaining, "metric_remaining")
             Hairline()
-            Metric(stringResource(Res.string.metric_target_temperature), targetTemperature)
+            Metric(stringResource(Res.string.metric_target_temperature), targetTemperature, "metric_target_temperature")
         }
     }
 }
 
 @Composable
-private fun RowScope.Metric(label: String, value: String) {
+private fun RowScope.Metric(label: String, value: String, testTag: String) {
     Column(
         modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, style = MaterialTheme.typography.titleMedium.tabular(), textAlign = TextAlign.Center)
+        Text(
+            text = value,
+            modifier = Modifier.testTag(testTag),
+            style = MaterialTheme.typography.titleMedium.tabular(),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

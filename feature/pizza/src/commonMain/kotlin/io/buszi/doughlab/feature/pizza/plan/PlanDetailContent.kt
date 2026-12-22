@@ -60,8 +60,10 @@ import io.buszi.doughlab.core.ui.resources.Res as CoreRes
 internal fun PlanDetailContent(
     uiState: PlanDetailUiState,
     onEvent: (PlanDetailEvent) -> Unit,
+    onStartTimer: () -> Unit,
     onBack: () -> Unit,
     initialTab: PlanTab = PlanTab.INGREDIENTS,
+    areNotificationsOff: Boolean = false,
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     var isAddingTopping by rememberSaveable { mutableStateOf(false) }
@@ -85,7 +87,12 @@ internal fun PlanDetailContent(
                         .padding(horizontal = Spacing.screenHorizontal, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    PlanHeader(uiState)
+                    PlanHeader(
+                        plan = uiState,
+                        areNotificationsOff = areNotificationsOff,
+                        onStartTimer = onStartTimer,
+                        onStopTimer = { onEvent(PlanDetailEvent.StopTimer) },
+                    )
                     SegmentedControl(
                         options = listOf(
                             SegmentedOption(PlanTab.INGREDIENTS, stringResource(Res.string.tab_ingredients), "tab_ingredients"),
@@ -161,18 +168,18 @@ private fun PlanTopBar(title: String, onBack: () -> Unit, onDelete: (() -> Unit)
 @Composable
 private fun BigaIngredientsPreview() {
     val config = PizzaConfig(PizzaStyle.NAPOLETANA, NapoletanaInput(prefermentMode = PrefermentMode.BIGA))
-    PreviewSurface { PlanDetailContent(previewPlan(config), {}, {}) }
+    PreviewSurface { PlanDetailContent(previewPlan(config), {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun TegliaTimelinePreview() {
     val config = PizzaConfig(PizzaStyle.TEGLIA, teglia = TegliaInput(pans = listOf(RectangularPan(40.0, 30.0), RoundPan(32.0))))
-    PreviewSurface { PlanDetailContent(previewPlan(config), {}, {}, initialTab = PlanTab.TIMELINE) }
+    PreviewSurface { PlanDetailContent(previewPlan(config), {}, {}, {}, initialTab = PlanTab.TIMELINE) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NotFoundPreview() {
-    PreviewSurface { PlanDetailContent(PlanDetailUiState.NotFound, {}, {}) }
+    PreviewSurface { PlanDetailContent(PlanDetailUiState.NotFound, {}, {}, {}) }
 }
