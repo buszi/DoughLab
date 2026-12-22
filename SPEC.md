@@ -1,0 +1,335 @@
+# Project Specification: DoughLab (KMP Culinary & Fermentation Planner)
+
+## 1. Purpose & Architectural Vision
+
+Build a local-first, modular culinary planning mobile application starting with **Pizza Planning** (Napoletana and Teglia alla Romana calculators + ingredient/topping planner).
+
+Although the initial target is **Android only (`minSdk = 37`, Android 17)**, the project MUST be structured as a **Kotlin Multiplatform (KMP) + Compose Multiplatform (CMP)** application:
+
+* 100% of business logic, domain math, persistence schemas, ViewModels, localization resources, and Compose UI MUST live in `commonMain`.
+* Android-specific code (`androidMain` / `:androidApp`) is strictly limited to: Application entry point, Activity host, `actual` Room `DatabaseBuilderFactory` (using OS SQLite), Android 17 Live Updates (`MetricStyle`) timer notifications, and Android AI integrations (`AppFunctions` / Gemini).
+* Future expansion targets (iOS, Desktop JVM, Ktor Self-Hosted Sync + MCP Server) MUST be addable by declaring new KMP targets and thin platform adapters without rewriting domain or UI code.
+
+---
+
+## 2. Tech Stack & Constraints
+
+| Layer | Technology | Rules / Constraints |
+| --- | --- | --- |
+| Android SDK | `minSdk = 37`, `compileSdk = 37`, `targetSdk = 37` (Android 17) | Personal-first modern target. No legacy API `< 37` fallbacks or `@RequiresApi` guards needed. |
+| Language | Kotlin (KMP) | No `java.*` or `android.*` imports in `commonMain`. Use `kotlinx.datetime`, `kotlinx.serialization`, `kotlinx.coroutines`. |
+| UI | Compose Multiplatform (CMP) + Material 3 | 100% shared UI in `commonMain`. Adaptive layouts ready for phones, App Bubbles, and wider screens. |
+| Navigation | JetBrains Navigation Compose (Multiplatform) | Type-safe `@Serializable` route contracts with state restoration for multitasking / Handoff readiness. |
+| DI | Koin + Koin Annotations (KMP + CMP) | Use `koin-annotations` + `koin-ksp-compiler` (`@Module`, `@ComponentScan`, `@Single`, `@Factory`, `@KoinViewModel`). Each Gradle module exposes an annotated `@Module` class; plugin descriptors auto-bind via `@Single(binds = [PlannerDescriptor::class])` and are collected via `List<PlannerDescriptor>`. |
+| Persistence | AndroidX Room KMP + OS SQLite (`expect/actual`) | Define `@Database`, `@Entity`, `@Dao`, and `AppDatabaseConstructor` in `commonMain`. Provide `DatabaseBuilderFactory` via `expect/actual`: `androidMain` uses `androidx.sqlite:sqlite-framework` (`AndroidSQLiteDriver`) to leverage OS built-in SQLite without bundling native `.so` binaries. (Future targets: `NativeSQLiteDriver` on iOS, `BundledSQLiteDriver` on JVM only.) |
+| Localization | Compose Multiplatform Resources (`compose.components.resources`) | Default: English (`values/strings.xml`). Secondary: Polish (`values-pl/strings.xml`). Zero hardcoded UI strings. |
+| Live Timers | Android 17 Live Updates (`Notification.MetricStyle`) | Surface active fermentation/bake stages (up to 3 metrics + semantic colors) on status bar, lock screen, and Always-On Display. |
+| AI (OS-level) | Jetpack AppFunctions (`androidx.appfunctions`) | Expose local app capabilities as on-device tools for Gemini on Android 17. |
+| AI (In-app) | Abstracted `CulinaryAssistant` interface | `commonMain` contract for voice/text recipe adjustments mapped to the same use cases as AppFunctions. |
+| Build & Codegen | Gradle Kotlin DSL + Version Catalog (`libs.versions.toml`) + KSP | KSP configured for Koin Annotations (`koin-ksp-compiler` in `kspCommonMainMetadata` + `kspAndroid`), Room KMP (`kspAndroid`), and AppFunctions (`androidx.appfunctions:appfunctions-compiler`). |
+
+---
+
+## 3. Multi-Module Architecture
+
+The app uses a **plugin-style modular architecture**. Adding a future culinary category (e.g., `:feature:focaccia`, `:feature:pasta`, `:feature:sourdough`) MUST NOT modify existing feature modules, database core logic, search logic, or AppFunctions routing.
+
+```text
+:androidApp                  // Android Application, MainActivity, Manifest, AppFunctions Service, Live Updates controller
+:composeApp                  // KMP umbrella module: App() root composable, Navigation host, Koin @Module aggregator
+
+:core:model                  // Pure Kotlin domain models, PlannerDescriptor plugin contract, Search models
+:core:math                   // Pure deterministic baker's % math, hydration, biga/poolish, yeast & pan-area engine
+:core:database               // Room KMP database, entities, DAOs, expect/actual DatabaseBuilderFactory, repositories
+:core:ui                     // Shared CMP theme, Material 3 components (IngredientList, StepTimeline, SearchBar)
+:core:ai                     // Shared AI tool facades/use-cases invoked by Android AppFunctions & future Ktor MCP
+
+:feature:home                // Global searchable planner catalog + active saved plans list
+:feature:pizza               // MVP plugin: Napoletana & Teglia alla Romana calculators + topping/ingredient planner
+// Future drop-in plugins:
+// :feature:focaccia
+// :feature:pasta
+```
+
+### Strict Dependency Rules
+
+1. `:feature:*` modules MAY depend ONLY on `:core:*` modules. **Feature-to-feature dependencies are FORBIDDEN.**
+2. `:core:model` and `:core:math` MUST have zero UI and zero database dependencies (pure Kotlin + `kotlinx.*` + `StringResource` refs where needed in model/UI metadata).
+3. `:composeApp` is the only module that aggregates all `:feature:*` Koin `@Module` classes and navigation graphs.
+4. `:androidApp` depends on `:composeApp` and `:core:ai` and hosts Android-only platform integrations (`AppFunctionService`, Live Updates notification controller).
+
+---
+
+## 4. Core Extensibility Contract (`:core:model`)
+
+Every culinary planner registers itself via a shared interface so the Home catalog, Global Search, Ingredient Aggregator, Room storage, and AI tools work generically across all modules.
+
+```kotlin
+enum class PlannerCategory {
+    PIZZA, BREAD, FOCACCIA, PASTA, OTHER
+}
+
+enum class IngredientRole {
+    FLOUR, WATER, YEAST, SALT, FAT, PREFERMENT, SAUCE, CHEESE, TOPPING, OTHER
+}
+
+@Serializable
+data class IngredientItem(
+    val id: String,
+    val nameKey: String,          // Localization key or custom user name
+    val customLabel: String? = null,
+    val amountGrams: Double,
+    val bakersPercentage: Double? = null,
+    val role: IngredientRole,
+    val isChecked: Boolean = false
+)
+
+@Serializable
+data class PrepStep(
+    val order: Int,
+    val titleKey: String,
+    val offsetMinutesFromStart: Int,
+    val durationMinutes: Int? = null,
+    val temperatureCelsius: Double? = null
+)
+
+@Serializable
+data class CalculationResult(
+    val plannerId: String,
+    val totalDoughWeightGrams: Double,
+    val effectiveHydrationPercent: Double,
+    val ingredients: List<IngredientItem>,
+    val steps: List<PrepStep>
+)
+
+interface PlannerDescriptor {
+    val id: String                          // Stable slug, e.g., "pizza_napoletana", "pizza_teglia"
+    val category: PlannerCategory
+    val titleRes: StringResource
+    val subtitleRes: StringResource
+    val searchTagsRes: List<StringResource> // Localized keywords for EN/PL search
+    val route: Any                          // Type-safe Navigation route
+}
+```
+
+### Plugin Registration Pattern (Koin Annotations)
+
+* Each feature module defines an annotated Koin module with `@ComponentScan` scoped to its own package:
+
+  ```kotlin
+  @Module
+  @ComponentScan("io.buszi.doughlab.feature.pizza")
+  class PizzaKoinModule
+  ```
+* Each planner descriptor inside the feature module auto-registers via `@Single`:
+
+  ```kotlin
+  @Single(binds = [PlannerDescriptor::class])
+  class NapoletanaPlannerDescriptor : PlannerDescriptor { ... }
+  ```
+* ViewModels are annotated with `@KoinViewModel` so no manual factory boilerplate is needed.
+* `:core:model` provides `@Single class PlannerRegistry(val planners: List<PlannerDescriptor>)` (resolved via Koin multibinding / `getAll<PlannerDescriptor>()`), which powers:
+  * Home screen catalog & category filters.
+  * Global search across titles, subtitles, categories, and localized tags (EN & PL).
+  * AI tool discovery (`listAvailablePlanners`).
+* `:composeApp` aggregates all modules in one root `@Module(includes = [DatabaseKoinModule::class, AiKoinModule::class, HomeKoinModule::class, PizzaKoinModule::class])`. Adding `:feature:focaccia` later only requires adding `FocacciaKoinModule::class` to `includes` and registering its destination in the NavHost.
+* Enable Koin compile-time safety (`arg("KOIN_CONFIG_CHECK", "true")` in KSP) to catch missing bindings at build time.
+
+---
+
+## 5. MVP Feature Specification
+
+### 5.1 Home & Global Search (`:feature:home`)
+
+* **Search Bar:** Live filtering across all registered `PlannerDescriptor` items (matching localized title, subtitle, category, and tags) AND saved user plans in Room.
+* **Category Chips:** Dynamic filter chips derived from registered `PlannerCategory` values.
+* **Saved Plans Section:** Lists active/saved plans (e.g., *"Friday Napoletana – 4 balls"*) with quick access to the prep/shopping checklist, fermentation timeline, and active Live Update timer toggle.
+
+### 5.2 Pizza Module (`:feature:pizza`)
+
+Registers two planners sharing `:core:math`:
+
+#### A. Napoletana Calculator (`pizza_napoletana`)
+
+* **Inputs:**
+  * Ball count (`Int`, default `4`, range `1..20`)
+  * Ball weight (`Int` grams, default `260`, range `180..350`)
+  * Hydration (`Double` %, default `65.0`, range `55.0..75.0`)
+  * Salt (`Double` %, default `2.8`, range `1.5..3.5`)
+  * Yeast type: `FRESH`, `INSTANT_DRY (IDY)`, `SOURDOUGH_STARTER`
+  * Preferment mode: `DIRECT`, `BIGA`, `POOLISH` (with configurable preferment flour % `20..100%`)
+  * Fermentation profile: Room Temp hours & °C, Cold Retardation hours & °C (auto-estimates yeast % with manual override option)
+* **Outputs:**
+  * Exact gram breakdown (flour(s), water, salt, yeast/starter; split into Preferment + Final Dough if Biga/Poolish is enabled).
+  * Back-calculated prep timeline anchored to a target bake time (e.g., *"Eat at Saturday 19:00"*).
+
+#### B. Teglia alla Romana Calculator (`pizza_teglia`)
+
+* **Inputs:**
+  * Pan shape: `RECTANGULAR` (`lengthCm × widthCm`, default `40 × 30`) or `ROUND` (`diameterCm`)
+  * Pan count (`Int`, default `1`)
+  * Surface dough factor (`Double` g/cm², default `0.60`, range `0.45..0.75` for thin/crisp vs. airy/thick) -> auto-computes `totalDoughWeight = areaCm2 * factor * panCount`
+  * Hydration (`Double` %, default `80.0`, range `70.0..90.0`)
+  * Olive oil (`Double` %, default `2.5`, range `0.0..5.0`)
+  * Salt (`Double` %, default `2.5`)
+  * Yeast type & Cold Fermentation duration (default 24–48h at 4°C)
+* **Outputs:**
+  * Exact gram breakdown + pan-area summary + timeline.
+
+#### C. Pizza Ingredient & Topping Planner
+
+* Attached to any calculated pizza batch (and persisted when saved).
+* Scales per-ball or per-pan presets (e.g., San Marzano tomatoes \~75g/ball, Fior di Latte \~80g/ball, fresh basil, Parmigiano, olive oil) plus user-added custom toppings.
+* Produces a **unified checkable shopping & mise-en-place list** combining Dough Ingredients + Toppings, grouped by `IngredientRole` or shopping category.
+
+#### D. Active Fermentation Timer (Live Updates)
+
+* Any saved plan with a timeline can start an active fermentation session.
+* Exposed in `commonMain` via a `FermentationSessionTracker` interface so Android renders it as an **Android 17 Live Update (`MetricStyle`)**, displaying up to 3 live metrics (e.g., **Stage:** *Cold Ferment*, **Remaining:** *14h 20m*, **Target:** *4°C*) with semantic colors on the status bar, lock screen, and Always-On Display.
+
+---
+
+## 6. Data Layer (`:core:database`)
+
+Use **AndroidX Room KMP** (`androidx.room`) with platform-native SQLite via `expect/actual`. Do **not** include `BundledSQLiteDriver` on Android.
+
+### Entities
+
+1. `SavedPlanEntity`
+   * `id: String` (UUID)
+   * `plannerId: String` (e.g., `"pizza_napoletana"`)
+   * `title: String`
+   * `targetBakeEpochMillis: Long?`
+   * `configJson: String` (serialized planner-specific input config so any future plugin persists cleanly without schema migrations)
+   * `createdAtEpochMillis: Long`
+   * `updatedAtEpochMillis: Long`
+2. `PlanIngredientEntity`
+   * `id: String`
+   * `planId: String` (FK -> `SavedPlanEntity.id`, `ON DELETE CASCADE`)
+   * `name: String`
+   * `amountGrams: Double`
+   * `role: String` (`IngredientRole.name`)
+   * `isChecked: Boolean`
+   * `sortOrder: Int`
+3. `BakeNoteEntity` (lightweight hook for bake history & AI queries)
+   * `id: String`
+   * `planId: String`
+   * `rating: Int?`
+   * `notes: String`
+   * `createdAtEpochMillis: Long`
+
+### Room KMP Implementation Rules (`expect/actual` Builder)
+
+* Annotate `AppDatabase` with `@ConstructedBy(AppDatabaseConstructor::class)` in `commonMain`.
+* Declare `expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase>` in `commonMain`.
+* Define `DatabaseBuilderFactory` via `expect/actual` so each platform supplies its own native SQLite driver:
+
+```kotlin
+// :core:database — commonMain
+expect class DatabaseBuilderFactory {
+    fun create(): RoomDatabase.Builder<AppDatabase>
+}
+
+fun buildAppDatabase(factory: DatabaseBuilderFactory): AppDatabase =
+    factory.create()
+        .setQueryCoroutineContext(Dispatchers.IO)
+        .build()
+
+// :core:database — androidMain (uses androidx.sqlite:sqlite-framework)
+actual class DatabaseBuilderFactory(private val context: Context) {
+    actual fun create(): RoomDatabase.Builder<AppDatabase> {
+        val appContext = context.applicationContext
+        val dbFile = appContext.getDatabasePath("doughlab.db")
+        return Room.databaseBuilder<AppDatabase>(
+            context = appContext,
+            name = dbFile.absolutePath,
+        ).setDriver(AndroidSQLiteDriver())
+    }
+}
+```
+
+* Future targets plug into the same contract: `iosMain` uses `NativeSQLiteDriver()`, and `jvmMain` (if added) can use `BundledSQLiteDriver()` strictly within `jvmMain`.
+* Export Room schemas (`room { schemaDirectory("$projectDir/schemas") }`) for verifiable migrations.
+
+---
+
+## 7. Localization (`en` & `pl`) via Compose Multiplatform Resources
+
+* Use `compose.components.resources` (`org.jetbrains.compose.components:components-resources`).
+* Enable `publicResClass = true` with distinct `packageOfResClass` per module (e.g., `io.buszi.doughlab.core.ui.resources`, `io.buszi.doughlab.feature.pizza.resources`) so feature plugins own their own translations and remain self-contained.
+* **Required resource directories in every UI/feature module:**
+  * `src/commonMain/composeResources/values/strings.xml` (English — default fallback)
+  * `src/commonMain/composeResources/values-pl/strings.xml` (Polish — natural culinary Polish terminology, e.g., *hydracja*, *zaczyn / zakwas*, *biga*, *kulki ciasta*, *blacha / teglia*, *fermentacja w chłodzie*)
+* Use proper Polish plurals (`values-pl/plurals.xml` supporting `one`, `few`, `many`, `other`) for counts like *"1 kulka / 2 kulki / 5 kulek"*.
+* Domain math returns structured keys or `StringResource` references; formatted units (`g`, `kg`, `%`, `°C`, `cm`) are formatted via locale-aware helpers.
+
+---
+
+## 8. AI Integrations & Android 17 Platform Capabilities
+
+### 8.1 Shared AI Facade (`:core:ai`)
+
+Create pure KMP use cases in `:core:ai` (`commonMain`) that accept primitive/serializable parameters and return structured domain DTOs. This exact layer will be invoked by:
+
+1. **Android AppFunctions** now (`:androidApp`).
+2. **In-app Gemini Assistant** (optional).
+3. **Ktor MCP Server** in the future.
+
+### 8.2 Android AppFunctions (`:androidApp`, API 37)
+
+Expose app capabilities directly to **Gemini on Android** using `androidx.appfunctions`:
+
+* Dependencies: `androidx.appfunctions:appfunctions`, `androidx.appfunctions:appfunctions-service`, `ksp(androidx.appfunctions:appfunctions-compiler)`.
+* No `@RequiresApi` guards needed (`minSdk = 37`).
+* Verify exact annotation names (`@AppFunction` vs. `@AppFunctionDeclaration`, `@AppFunctionServiceEntryPoint`, `@AppFunctionSerializable`) against the resolved `androidx.appfunctions` version in `libs.versions.toml`; leverage Android 17 elicitation and dynamic registration where supported.
+* **KDoc is a compiled API contract:** Every exposed function and parameter MUST have clear, unambiguous KDoc describing units (grams, %, cm, hours), valid ranges, and examples so Gemini calls them accurately.
+* **Threading & Error Rules:**
+  * All AppFunction methods MUST be `suspend` and switch to `Dispatchers.Default` / `Dispatchers.IO` immediately (Binder dispatches on Main).
+  * Never leak raw exceptions across Binder; map validation/lookup failures to `AppFunctionInvalidArgumentException` or `AppFunctionElementNotFoundException`.
+* **Testing & Availability Note:** Verify functions locally via `adb` and Google's AppFunctions test agent app (system-level Gemini invocation may require Google Early Access Program enrollment, making the in-app Gemini hook and future Ktor MCP layer valuable complements).
+
+#### MVP AppFunctions Surface
+
+1. `listPlanners(query: String?): List<AppFunctionPlannerSummary>`
+   * Lists or searches available culinary planners (Napoletana, Teglia, etc.).
+2. `calculatePizzaDough(style: String, ballCount: Int?, ballWeightGrams: Int?, panLengthCm: Int?, panWidthCm: Int?, hydrationPercent: Double?, yeastType: String?): AppFunctionDoughCalculation`
+   * Runs `:core:math` without opening the UI; answers hands-free kitchen queries like *"Calculate 4 Neapolitan balls at 68% hydration"*.
+3. `createAndSavePizzaPlan(title: String, style: String, ...): AppFunctionSavedPlan`
+   * Calculates dough + default toppings and persists a new `SavedPlanEntity` + `PlanIngredientEntity` list in Room.
+4. `getSavedPlanChecklist(planTitleOrId: String): AppFunctionChecklist`
+   * Returns ingredients and checked/unchecked status for a saved plan.
+5. `updateIngredientChecked(planId: String, ingredientName: String, checked: Boolean): AppFunctionChecklist`
+   * Marks an ingredient bought/prepped via Gemini voice command.
+
+### 8.3 In-App Gemini Integration Hook
+
+* Define `interface CulinaryAssistant` in `:core:ai` (`commonMain`) with `suspend fun ask(prompt: String, activePlanId: String?): AssistantReply`.
+* Implement an optional `AndroidGeminiAssistant` adapter in `:androidApp` using Gemini Function Calling bound to the same `:core:ai` use cases (supporting hands-free recalculation like *"I only have 420g of flour, rescale everything"*). Keep API keys strictly out of version control (`local.properties` / BuildConfig or user-configurable settings).
+
+### 8.4 Android 17 (API 37) Platform Notes
+
+* **Live Updates (`MetricStyle`):** Implement `AndroidFermentationSessionTracker` in `:androidApp` using Android 17 Live Updates with `MetricStyle` and semantic status colors so active fermentation countdowns stay visible hands-free on the lock screen and AOD.
+* **Multitasking Readiness (App Bubbles & Handoff):** Keep Compose UI responsive to compact/resizable window bounds and preserve active plan state cleanly in Navigation/Room so the app works smoothly in floating App Bubbles and supports future Handoff ("Continue On").
+* **Future Ktor Self-Hosted Server Networking (API 37 Requirements):**
+  * **Local Network Access:** Connecting to a LAN-hosted Ktor server requires declaring and requesting `ACCESS_LOCAL_NETWORK` (under `NEARBY_DEVICES`) on API 37.
+  * **Certificate Transparency:** Enforced by default on API 37. Publicly trusted certs (e.g., Let's Encrypt / Cloudflare behind reverse proxy) work out of the box; if using a private/self-signed CA on LAN, configure an explicit `network_security_config.xml` exception.
+
+---
+
+## 9. Agent Implementation Guidelines & Delivery Phases
+
+### Non-Negotiable Rules for Coding Agents
+
+1. **Verify `commonMain` Purity:** Never import `android.*`, `java.time.*`, or `java.util.UUID` in `commonMain`. Use `kotlin.uuid.Uuid` (or KMP UUID helper) and `kotlinx.datetime`.
+2. **Unit Test Math First:** All `:core:math` formulas (baker's %, biga/poolish flour-water subtraction, Teglia pan area, yeast conversion ratios) MUST have deterministic unit tests in `commonTest` before wiring UI.
+3. **Stateful vs. Stateless Compose:** Separate `*Screen` (injects Koin ViewModel, collects `StateFlow`) from `*Content` (pure stateless composable taking `UiState` + event lambdas) for easy previews and testing.
+4. **No Hardcoded Strings:** Every visible label, error, unit suffix, and search tag goes into both `values/strings.xml` (EN) and `values-pl/strings.xml` (PL).
+5. **Preserve Plugin Decoupling:** Before adding code to `:feature:home` or `:core:*`, ask: *"Will this need editing when `:feature:focaccia` is added?"* If yes, abstract it behind `PlannerDescriptor` or `:core:model`.
+
+### Recommended Execution Phases
+
+* **Phase 1 — Project Scaffold & Core Contracts:** Gradle multi-module setup (`minSdk = 37`, `compileSdk = 37`, `targetSdk = 37`), `libs.versions.toml`, KMP/CMP Android target config, KSP + Koin Annotations (`KOIN_CONFIG_CHECK = true`) bootstrap, `:core:model`, `:core:ui` theme.
+* **Phase 2 — Pure Math Engine & Tests (`:core:math`):** Napoletana, Teglia alla Romana, preferments (Biga/Poolish), yeast estimation, prep timeline generator + full `commonTest` suite.
+* **Phase 3 — Persistence (`:core:database`):** Room KMP entities, DAOs, `expect/actual` `DatabaseBuilderFactory` using `AndroidSQLiteDriver` (`androidx.sqlite:sqlite-framework`), repositories + DB tests.
+* **Phase 4 — Features & Localization (`:feature:home`, `:feature:pizza`):** Catalog + global search, Napoletana & Teglia calculators, topping/ingredient checklist, complete EN + PL Compose Resources.
+* **Phase 5 — Android 17 Platform & AI Integrations (`:core:ai` + `:androidApp`):** Shared AI use-case facade, Live Updates (`MetricStyle`) fermentation timer controller, Jetpack AppFunctions service with KDoc schemas + `adb` verification steps, and optional in-app Gemini assistant hook.

@@ -1,0 +1,156 @@
+# Design Specification: DoughLab (Compose Multiplatform / Material 3)
+
+## 1. Visual Direction & Kitchen Ergonomics
+
+* **Aesthetic:** Warm artisanal precision — a clean scientific kitchen tool meets a modern craft bakery.
+* **Readability:** High contrast, generous whitespace, and clear visual hierarchy designed to be read from across a kitchen counter with floury hands.
+* **Touch Targets:** Minimum `48.dp` height/width for all interactive controls (steppers, chips, checkboxes, segmented buttons).
+* **Tabular Numerals:** ALL gram weights, hydration percentages, baker's percentages, temperatures, and timers MUST use `fontFeatureSettings = "tnum"` (tabular numerals) so numbers never jitter when sliders or steppers update.
+* **Adaptive Layouts:** Layouts must gracefully handle standard phones, narrow floating **Android 17 App Bubbles**, and wider screens (using `WindowSizeClass` / responsive padding).
+
+---
+
+## 2. Color System (`:core:ui` Material 3 `ColorScheme`)
+
+### Light Theme (Primary)
+
+| Token | Hex | Compose Role | Usage |
+| --- | --- | --- | --- |
+| Flour Canvas | `#FAF7F2` | `background` | Main screen canvas |
+| Surface Card | `#FFFFFF` | `surfaceContainerLowest` | Primary cards, result sheets |
+| Warm Stone | `#F3EDE4` | `surfaceContainerLow` / `surfaceVariant` | Input containers, search bar, inactive chips |
+| Elevated Stone | `#EAE1D5` | `surfaceContainerHigh` | Pressed states, dividers, slider tracks |
+| Terracotta Oven | `#C85A32` | `primary` | Primary CTAs, active chips, hydration slider, key highlights |
+| On Primary | `#FFFFFF` | `onPrimary` | Text/icons on Terracotta |
+| Terracotta Tint | `#FBEAE3` | `primaryContainer` | Selected segmented control, active preset chip fill |
+| On Primary Container | `#5C220D` | `onPrimaryContainer` | Text/icons on Terracotta Tint |
+| Olive Sage | `#5C6E58` | `secondary` | Active fermentation status, Live Updates badge, checked states |
+| Olive Tint | `#E6ECE4` | `secondaryContainer` | Active fermentation card tint, completed pill badges |
+| On Secondary Container | `#212B1F` | `onSecondaryContainer` | Text/icons on Olive Tint |
+| Espresso Charcoal | `#1E1A17` | `onBackground` / `onSurface` | Primary headings, gram values |
+| Warm Umber | `#5E554E` | `onSurfaceVariant` | Subtitles, baker's %, secondary metadata |
+| Hairline Border | `#DED6CA` | `outlineVariant` | Subtle 1.dp card borders & table dividers |
+| Error Brick | `#B3261E` | `error` | Out-of-range warnings, destructive actions |
+
+### Dark Theme (Secondary)
+
+| Token | Hex | Compose Role |
+| --- | --- | --- |
+| Charcoal Hearth | `#161311` | `background` |
+| Dark Surface | `#211D1A` | `surfaceContainerLow` |
+| Dark Card | `#2A2521` | `surfaceContainer` |
+| Warm Terracotta | `#E07A54` | `primary` |
+| On Primary Dark | `#3B1305` | `onPrimary` |
+| Terracotta Dark Container | `#542413` | `primaryContainer` |
+| Soft Olive | `#8FA38A` | `secondary` |
+| Olive Dark Container | `#283326` | `secondaryContainer` |
+| Cream Text | `#F5EFE8` | `onBackground` / `onSurface` |
+| Muted Stone | `#B8AEA4` | `onSurfaceVariant` |
+| Dark Border | `#3D3630` | `outlineVariant` |
+
+---
+
+## 3. Typography & Spacing Tokens (`:core:ui`)
+
+### Typography
+
+* **Display / Headings:** Geometric sans-serif (e.g., `Plus Jakarta Sans` or `DM Sans` bundled in `composeResources/font`, falling back to `FontFamily.SansSerif`).
+* **Numeric / Data Readouts:** Monospace or tabular sans-serif (`JetBrains Mono` or primary font with `fontFeatureSettings = "tnum"`).
+* **Scale:**
+  * `headlineMedium`: `24.sp`, Bold — Screen titles, Total Dough Weight readout.
+  * `titleMedium`: `16.sp`, SemiBold — Section headers, planner card titles.
+  * `bodyLarge`: `16.sp`, Regular — Ingredient names, checklist items.
+  * `bodyMedium`: `14.sp`, Regular — Subtitles, fermentation summaries.
+  * `labelLarge`: `14.sp`, SemiBold — Buttons, chips, right-aligned gram values (`tnum`).
+  * `labelSmall`: `11.sp`, Medium — Baker's % badges, spec tags (`60–75% hydr.`).
+
+### Spacing & Shapes
+
+* **Screen horizontal padding:** `16.dp`
+* **Section vertical gap:** `20.dp`
+* **Card internal padding:** `16.dp`
+* **Card corner radius:** `20.dp` (`RoundedCornerShape(20.dp)`)
+* **Pill / Chip / Search bar radius:** `RoundedCornerShape(50)`
+* **Card elevation:** Flat `0.dp` with `1.dp` `outlineVariant` border on light mode (or subtle `1.dp` tonal elevation) for a crisp, editorial feel.
+
+---
+
+## 4. Shared Components (`:core:ui`)
+
+1. **`DoughLabSearchBar`**
+   * Pill-shaped (`height >= 52.dp`), `surfaceContainerLow` fill, leading search icon, trailing clear button when non-empty.
+2. **`MetricStripCard`** (Active Fermentation Banner)
+   * `secondaryContainer` background with `1.dp` `secondary` subtle border.
+   * Displays 3 equal-width tabular columns separated by vertical hairlines: **Stage** | **Remaining** | **Target Temp**.
+   * Mirrors the Android 17 Live Update (`MetricStyle`) layout for visual continuity.
+3. **`TactileStepperCard`**
+   * Used for Ball Count, Ball Weight, Pan Count, Dimensions.
+   * Label on top, large tabular value in center, `-` and `+` circular `48.dp` icon buttons on left/right.
+4. **`IngredientRow`**
+   * Checkable row (`minHeight = 52.dp`) with custom rounded checkbox, ingredient name (left, `weight(1f)`), optional baker's % pill, and bold tabular gram value (right).
+   * Checked state applies `0.5f` alpha + strikethrough on label.
+5. **`PrepTimelineItem`**
+   * Vertical timeline rail (`2.dp` line + circular node dot; active node in `secondary`, completed in `outlineVariant`, upcoming in `primary`).
+   * Shows clock time (e.g., `Fri 18:00`), step title, duration, and target temperature badge.
+
+---
+
+## 5. Screen Specifications
+
+### Screen 1: Home & Planner Catalog (`:feature:home`)
+
+**Layout:** Single `LazyColumn` with `16.dp` horizontal padding and `20.dp` item spacing.
+
+1. **Top Search Bar:** `DoughLabSearchBar` with localized placeholder (*"Search planners, flours, or saved bakes..."*).
+2. **Category Filter Row:** Horizontally scrollable `FilterChip` row (`All`, `Pizza`, `Bread`, `Focaccia`, `Pasta` — dynamically populated from `PlannerRegistry`).
+3. **Active Fermentation Banner (Conditional):** `MetricStripCard` shown only when a fermentation timer is running. Tapping opens the active plan's Timeline tab.
+4. **Planners Grid (`Planners` section):**
+   * 2-column grid of cards (`aspectRatio` \~ `1.05f` or min height `132.dp`).
+   * Each card: minimalist 28.dp vector icon in `primaryContainer` circle, planner title (`Pizza Napoletana`, `Teglia alla Romana`), and 1-line spec tag (`60–75% hydr.` / `Pan area · 80% hydr.`).
+5. **Saved Plans List (`Saved Plans` section):**
+   * Vertical list of compact cards showing: Plan Title (`Friday Napoletana`), batch metadata (`4 balls · 65%`), and a right-aligned progress pill (`4/8 prepped` in `secondaryContainer`).
+
+### Screen 2: Pizza Calculator (`:feature:pizza`)
+
+**Layout:** `Scaffold` with TopAppBar, scrollable input body, and a sticky bottom **Live Results Summary** card (or expandable bottom sheet).
+
+1. **Top Bar:** Back button, title (`Pizza Calculator`), and primary `Save Plan` button.
+2. **Mode Switcher:** Material 3 `SingleChoiceSegmentedButtonRow` (`Napoletana` | `Teglia`).
+3. **Input Controls (Napoletana mode):**
+   * Row of 2 `TactileStepperCard`s: **Ball Count** (`4`) and **Ball Weight** (`260 g`).
+   * **Hydration Card:** Bold tabular readout (`65%`) + Material 3 `Slider` (`55..75`) + quick-tap preset chips (`62%`, `65%`, `68%`, `70%`).
+   * **Dough Profile Card:**
+     * Preferment segmented chips (`Direct` | `Biga` | `Poolish`) + conditional preferment % slider when Biga/Poolish is selected.
+     * Yeast type chips (`Fresh` | `IDY` | `Sourdough`).
+     * Salt compact stepper (`2.8%`).
+   * **Fermentation Summary Row:** Tappable card (`24h Cold (4°C) + 4h RT (21°C) · Target: Sat 19:00`) opening a bottom sheet to tweak hours, temperatures, and target bake time.
+4. **Input Controls (Teglia mode):**
+   * Replaces Ball Count/Weight with Pan Shape toggle (`Rect` | `Round`), Pan Dimensions (`40 × 30 cm`), Pan Count (`1`), and Surface Factor slider (`0.45–0.75 g/cm²`). Adds Olive Oil % stepper (`2.5%`).
+5. **Live Results Card (Sticky bottom / expandable):**
+   * High-contrast `surfaceContainerLowest` card with `Total Dough: 1,040 g` header and clean tabular rows for Flour, Water, Salt, Yeast (with both grams and `%`).
+
+### Screen 3: Plan Detail — Checklist & Timeline (`:feature:pizza`)
+
+**Layout:** `Scaffold` with TopAppBar, tabbed content, and a floating `"Ask Assistant"` extended FAB / pill.
+
+1. **Header Block:**
+   * Plan title (`Friday Napoletana`), metadata chips (`4 × 260g`, `65%`, `Biga`), and a prominent `"Start Live Timer"` pill button (`secondary` / Olive Sage fill).
+2. **Tab Switcher:** Segmented control switching between **Ingredients** and **Timeline**.
+3. **Ingredients Tab:**
+   * Grouped by section header:
+     * **Dough** (Flour, Water, Salt, Yeast — auto-calculated).
+     * **Toppings** (San Marzano Tomatoes, Fior di Latte, Fresh Basil, Olive Oil — scaled per ball/pan) + `"+ Add Topping"` text button.
+   * Uses `IngredientRow` with instant Room persistence on check/uncheck.
+4. **Timeline Tab:**
+   * Vertical list of `PrepTimelineItem`s anchored to the target bake time, highlighting the current active stage.
+5. **Assistant Action:**
+   * Floating bottom pill (`Ask Assistant` with sparkle icon) opening a modal bottom sheet to send prompts to `CulinaryAssistant` (e.g., *"I only have 420g of flour, rescale"*).
+
+---
+
+## 6. Agent Implementation Checklist
+
+* \[ \] Put all color, typography, shape, and shared component definitions in `:core:ui`.
+* \[ \] Apply `fontFeatureSettings = "tnum"` via a reusable `TabularTextStyle` helper for every numeric display.
+* \[ \] Keep all screen composables split into stateful `*Screen` (Koin ViewModel) and stateless `*Content(uiState, onEvent)` with `@Preview` functions for both Light and Dark themes.
+* \[ \] Ensure every label and unit string comes from Compose Multiplatform Resources (`values/strings.xml` + `values-pl/strings.xml`).

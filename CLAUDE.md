@@ -1,0 +1,46 @@
+# DoughLab
+
+Local-first culinary planner (pizza first). Kotlin Multiplatform + Compose Multiplatform, Android-only target for now (Android 17 / API 37).
+
+## Source documents
+
+Read the relevant section before starting a task; don't work from memory of them.
+
+- `SPEC.md`: architecture, module boundaries, contracts, data layer, AI integrations.
+- `DESIGN.md`: colors, typography, components, screen layouts. Read before any UI work.
+- `PLAN.md`: ordered tasks with acceptance criteria. This is the progress tracker.
+
+## Workflow
+
+- Work one PLAN.md task at a time, in order. Tick its checkbox only after every acceptance criterion was actually run and passed; if one can't be run, say so and leave it unticked.
+- Look up current library docs/versions before adding a dependency (Room KMP, Koin Annotations, AppFunctions, `MetricStyle` all move quickly). All versions go in `gradle/libs.versions.toml`.
+
+## Current state
+
+Wizard scaffold with the demo code removed: `:androidApp` (Activity host) and `:shared` (empty `App()`). Task 1.1 replaces `:shared` with `:composeApp` plus the `:core:*` / `:feature:*` modules and raises `minSdk` from 24 to 37. Update this section when that lands.
+
+## Commands
+
+Base package and applicationId: `io.buszi.doughlab`. KMP modules use `com.android.kotlin.multiplatform.library`, which has no build variants, so there are no `*Debug*` test tasks in them.
+
+```sh
+./gradlew :androidApp:assembleDebug          # build the APK
+./gradlew :androidApp:installDebug           # install on the running emulator
+./gradlew :<module>:testAndroidHostTest      # commonTest + host tests on the JVM
+./gradlew :<module>:connectedAndroidDeviceTest  # device tests (needs an API 37 emulator)
+```
+
+Pass several tasks to one `./gradlew` call rather than starting several: parallel execution and the configuration cache are on, and separate invocations block on the project lock.
+
+## Hard rules
+
+- `commonMain` never imports `android.*` or `java.*`. Use `kotlin.uuid.Uuid`, `kotlinx.datetime`, `kotlinx.serialization`.
+- `:feature:*` depends only on `:core:*`, never on another feature. Only `:composeApp` aggregates features.
+- `:core:model` and `:core:math` have no UI or database dependencies (`StringResource` references are the one exception).
+- Before editing `:core:*` or `:feature:home` for a feature, ask whether adding `:feature:focaccia` would need the same edit. If so, put it behind `PlannerDescriptor`.
+- `:core:math` formulas get `commonTest` coverage before any UI uses them.
+- Split screens into stateful `*Screen` (ViewModel) and stateless `*Content(uiState, onEvent)` with light and dark previews.
+- No hardcoded UI strings: every label, unit and search tag goes in both `values/` (EN) and `values-pl/` (PL).
+- Every interactive element and key readout gets a stable `Modifier.testTag`; Appium locates by tag, never by text.
+- Numeric readouts use tabular numerals (`tnum`); touch targets are at least `48.dp`.
+- No `BundledSQLiteDriver` on Android. No API keys in version control.

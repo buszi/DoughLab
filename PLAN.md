@@ -1,0 +1,176 @@
+# Implementation Plan: DoughLab MVP
+
+## Entry Point & Verification Environment
+
+* **Starting State:** Fresh Kotlin Multiplatform Wizard project with **Android target only** and Compose Multiplatform enabled.
+* **Target Emulator:** Android 17 (API 37) AVD running locally, accessible via `adb`.
+* **UI Verification Harness:** Appium (`UiAutomator2` driver) executing against the debug APK installed on the Android 17 emulator.
+* **Agent Testability Rule:** Every interactive Compose element and key numeric readout MUST expose a stable `Modifier.testTag("...")` (with `semantics { testTagsAsResourceId = true }` enabled at the root `App()` composable) so Appium can locate elements deterministically via `resource-id` regardless of EN/PL locale.
+
+---
+
+## Phase 1: Project Scaffold, Tooling & Core Contracts
+
+### Task 1.1: Configure Android 17 SDK, Version Catalog & Multi-Module Skeleton
+
+* \[ \] **Task 1.1 Complete**
+* **Scope:**
+  * Set `minSdk = 37`, `compileSdk = 37`, `targetSdk = 37` across Android modules.
+  * Populate `gradle/libs.versions.toml` with KMP, CMP, Navigation Compose, Koin + Koin Annotations (`koin-ksp-compiler`), Room KMP, `androidx.sqlite:sqlite-framework`, `kotlinx-datetime`, `kotlinx-serialization`, and `androidx.appfunctions`.
+  * Create empty Gradle modules per `SPEC.md`: `:androidApp`, `:composeApp`, `:core:model`, `:core:math`, `:core:database`, `:core:ui`, `:core:ai`, `:feature:home`, `:feature:pizza`.
+  * Enforce strict dependency rules (no `:feature:*` to `:feature:*` dependencies).
+* **Acceptance Criteria:**
+  * `./gradlew :androidApp:assembleDebug` succeeds with zero errors.
+  * App installs and launches on the Android 17 emulator; Appium starts a session and verifies the app process is in the foreground without crashing.
+
+### Task 1.2: Koin Annotations Bootstrap & Plugin Contract (`:core:model`)
+
+* \[ \] **Task 1.2 Complete**
+* **Scope:**
+  * Implement `PlannerCategory`, `IngredientRole`, `IngredientItem`, `PrepStep`, `CalculationResult`, `PlannerDescriptor`, and `@Single class PlannerRegistry(val planners: List<PlannerDescriptor>)` in `:core:model`.
+  * Configure KSP for `koin-ksp-compiler` with `arg("KOIN_CONFIG_CHECK", "true")`.
+  * Wire root `@Module` in `:composeApp` and initialize Koin in `:androidApp` (`Application` class).
+* **Acceptance Criteria:**
+  * `./gradlew :androidApp:assembleDebug` passes Koin compile-time config verification (`KOIN_CONFIG_CHECK`).
+  * Unit test in `:core:model` verifies `PlannerRegistry` resolves bound `PlannerDescriptor` instances.
+  * App launches on the Android 17 emulator with Koin initialized (verified via Appium session launch + zero `Logcat` crash/DI errors).
+
+### Task 1.3: Design System, Theme & Shared Components (`:core:ui`)
+
+* \[ \] **Task 1.3 Complete**
+* **Scope:**
+  * Implement Light & Dark `ColorScheme`, Typography (with `TabularTextStyle` using `fontFeatureSettings = "tnum"`), and Shapes from `DESIGN.md`.
+  * Build stateless reusable components: `DoughLabSearchBar`, `MetricStripCard`, `TactileStepperCard`, `IngredientRow`, `PrepTimelineItem`.
+  * Enable Compose Multiplatform Resources (`publicResClass = true`) with baseline EN (`values/strings.xml`) and PL (`values-pl/strings.xml`) files.
+  * Enable `semantics { testTagsAsResourceId = true }` at root `App()`.
+* **Acceptance Criteria:**
+  * `:core:ui` compiles cleanly with zero `android.*` or `java.*` imports in `commonMain`.
+  * Render a temporary or debug catalog screen on the emulator; Appium verifies `DoughLabSearchBar` and `TactileStepperCard` are visible and have touch targets `>= 48dp`.
+
+---
+
+## Phase 2: Pure Math Engine (`:core:math`)
+
+### Task 2.1: Napoletana Dough & Preferment Engine
+
+* \[ \] **Task 2.1 Complete**
+* **Scope:**
+  * Implement pure KMP math for Napoletana dough: ball count × weight, hydration %, salt %, yeast types (`FRESH`, `IDY`, `SOURDOUGH_STARTER`), and preferment modes (`DIRECT`, `BIGA`, `POOLISH`) with accurate flour/water subtraction from final dough.
+  * Implement fermentation-aware yeast estimation (room temp + cold retardation hours/°C) with manual override support.
+* **Acceptance Criteria:**
+  * Comprehensive `commonTest` suite passes (`./gradlew :core:math:testAndroidHostTest`) verifying exact gram totals, effective hydration %, and Biga/Poolish splits within `±0.1g` tolerance.
+
+### Task 2.2: Teglia alla Romana Engine & Prep Timeline Generator
+
+* \[ \] **Task 2.2 Complete**
+* **Scope:**
+  * Implement Teglia pan-area calculator (`RECTANGULAR` `L × W` and `ROUND` `πr²`) × surface factor (`g/cm²`) × pan count, including olive oil % and high-hydration (70–90%) breakdown.
+  * Implement back-calculated `PrepStep` timeline generator anchored to a target bake `Instant` (using `kotlinx.datetime`).
+* **Acceptance Criteria:**
+  * `commonTest` suite passes verifying rectangular (`40×30 cm`) and round pan calculations, olive oil inclusion, and chronologically ordered timeline timestamps.
+
+---
+
+## Phase 3: Local-First Persistence (`:core:database`)
+
+### Task 3.1: Room KMP Schema & `expect/actual` OS SQLite Builder
+
+* \[ \] **Task 3.1 Complete**
+* **Scope:**
+  * Define `SavedPlanEntity`, `PlanIngredientEntity` (with cascade delete FK), `BakeNoteEntity`, DAOs, and `AppDatabase` (`@ConstructedBy(AppDatabaseConstructor::class)`) in `commonMain`.
+  * Implement `expect/actual` `DatabaseBuilderFactory` using `androidx.sqlite:sqlite-framework` (`AndroidSQLiteDriver`) in `androidMain`.
+  * Expose `PlanRepository` via Koin Annotations (`@Single`).
+  * Configure Room schema export directory.
+* **Acceptance Criteria:**
+  * `./gradlew :core:database:connectedAndroidDeviceTest` passes CRUD, cascade-delete, and ingredient check/uncheck persistence tests on the Android 17 emulator.
+  * Verify APK does **not** bundle `libsqliteJni.so` / `BundledSQLiteDriver`.
+
+---
+
+## Phase 4: Core Features & EN/PL Localization
+
+### Task 4.1: Home Screen, Planner Catalog & Global Search (`:feature:home`)
+
+* \[ \] **Task 4.1 Complete**
+* **Scope:**
+  * Implement `HomeScreen` / `HomeContent` + `@KoinViewModel HomeViewModel` following `DESIGN.md`.
+  * Display `DoughLabSearchBar`, dynamic `PlannerCategory` filter chips, 2-column `Planners` grid from `PlannerRegistry`, and `Saved Plans` list from Room.
+  * Implement live search across localized planner titles, subtitles, tags (EN & PL), and saved plan titles.
+  * Wire type-safe Navigation Compose host in `:composeApp`.
+* **Acceptance Criteria (Appium on Emulator):**
+  * Appium launches app, asserts `home_search_bar` and `planner_card_pizza_napoletana` / `planner_card_pizza_teglia` are displayed.
+  * Typing `"teglia"` into `home_search_bar` filters the grid to show only Teglia; clearing restores all planners.
+  * Switching emulator locale to Polish (`pl-PL`) via `adb` and relaunching shows Polish labels and matches Polish search tags (e.g., `"blacha"`).
+
+### Task 4.2: Pizza Calculator — Napoletana & Teglia UI (`:feature:pizza`)
+
+* \[ \] **Task 4.2 Complete**
+* **Scope:**
+  * Register `NapoletanaPlannerDescriptor` and `TegliaPlannerDescriptor` with `@Single(binds = [PlannerDescriptor::class])` in `PizzaKoinModule`.
+  * Build `PizzaCalculatorScreen` / `PizzaCalculatorContent` + `@KoinViewModel PizzaCalculatorViewModel` with `Napoletana | Teglia` segmented switcher, `TactileStepperCard`s, hydration slider + preset chips, preferment/yeast/salt controls, fermentation bottom sheet, and sticky **Live Results** card.
+  * Add full EN & PL strings + Polish plurals (`values-pl/plurals.xml` for *kulka/kulki/kulek*).
+* **Acceptance Criteria (Appium on Emulator):**
+  * Appium taps `planner_card_pizza_napoletana`, increments `stepper_ball_count_plus` from `4` to `5`, and asserts `result_total_dough_weight` updates from `1,040 g` to `1,300 g`.
+  * Tapping hydration preset chip `68%` updates `result_water_grams` immediately.
+  * Switching segmented control to `Teglia` reveals pan dimension steppers (`40 × 30 cm`) and olive oil control, and updates `result_total_dough_weight` accordingly.
+
+### Task 4.3: Save Plan, Topping Planner & Ingredient Checklist (`:feature:pizza`)
+
+* \[ \] **Task 4.3 Complete**
+* **Scope:**
+  * Wire `"Save Plan"` action to persist `SavedPlanEntity` + auto-scaled dough ingredients + default pizza toppings (San Marzano tomatoes, Fior di Latte, basil, olive oil) into Room.
+  * Build `PlanDetailScreen` with `Ingredients` and `Timeline` tabs, grouped `IngredientRow` checklist, and `"+ Add Topping"` dialog.
+* **Acceptance Criteria (Appium on Emulator):**
+  * Appium calculates a Napoletana batch, taps `btn_save_plan`, enters `"Friday Napoletana"`, and confirms navigation to Plan Detail.
+  * Checking 2 ingredients updates their checked state; force-stopping and relaunching the app shows `"Friday Napoletana"` on Home with updated progress pill (e.g., `2/8 prepped`) and preserved checkmarks.
+  * Adding a custom topping persists it to the Toppings section.
+  * Switching to the `Timeline` tab displays ordered `PrepTimelineItem` rows.
+
+---
+
+## Phase 5: Android 17 Platform & AI Integrations
+
+### Task 5.1: Android 17 Live Updates (`MetricStyle`) Fermentation Timer (`:androidApp`)
+
+* \[ \] **Task 5.1 Complete**
+* **Scope:**
+  * Define `FermentationSessionTracker` interface in `:core:model` (`commonMain`).
+  * Implement `AndroidFermentationSessionTracker` in `:androidApp` using Android 17 Live Updates (`Notification.MetricStyle`) displaying 3 live metrics (**Stage**, **Remaining**, **Target Temp**) with Olive Sage semantic color.
+  * Wire `"Start Live Timer"` button on `PlanDetailScreen` and reflect active session in Home's `MetricStripCard`.
+* **Acceptance Criteria (Appium + `adb` on Emulator):**
+  * Appium opens a saved plan and taps `btn_start_live_timer`.
+  * Navigating back to Home displays `home_active_fermentation_card` with the 3 live metrics.
+  * `adb shell dumpsys notification --noredact` confirms an active Live Update notification with `MetricStyle` metrics for the DoughLab package.
+
+### Task 5.2: Shared AI Use-Case Facade (`:core:ai`)
+
+* \[ \] **Task 5.2 Complete**
+* **Scope:**
+  * Implement pure KMP use cases in `:core:ai`: `ListPlannersUseCase`, `CalculatePizzaDoughUseCase`, `CreateAndSavePizzaPlanUseCase`, `GetSavedPlanChecklistUseCase`, `UpdateIngredientCheckedUseCase`.
+  * Define `interface CulinaryAssistant` (`suspend fun ask(prompt: String, activePlanId: String?): AssistantReply`) and wire the `"Ask Assistant"` bottom sheet UI on `PlanDetailScreen`.
+* **Acceptance Criteria:**
+  * `commonTest` suite passes for all 5 use cases, including validation error handling for out-of-range inputs.
+  * Appium taps `fab_ask_assistant` on `PlanDetailScreen`, enters a prompt, and verifies the assistant sheet renders a response without crashing.
+
+### Task 5.3: Jetpack AppFunctions Service (`:androidApp`, API 37)
+
+* \[ \] **Task 5.3 Complete**
+* **Scope:**
+  * Implement `DoughLabAppFunctionService` exposing the 5 MVP functions (`listPlanners`, `calculatePizzaDough`, `createAndSavePizzaPlan`, `getSavedPlanChecklist`, `updateIngredientChecked`) with `@AppFunctionSerializable` DTOs and thorough KDoc contracts.
+  * Dispatch all function bodies onto `Dispatchers.Default` / `Dispatchers.IO` and map invalid inputs/missing IDs to `AppFunctionInvalidArgumentException` / `AppFunctionElementNotFoundException`.
+* **Acceptance Criteria (`adb` + Appium on Emulator):**
+  * `./gradlew :androidApp:assembleDebug` generates AppFunctions metadata XML via KSP with zero warnings/errors.
+  * Verify registered AppFunctions schema on the Android 17 emulator via `adb` (AppFunctions inspection / test agent invocation) for `calculatePizzaDough` and `createAndSavePizzaPlan`.
+  * After invoking `createAndSavePizzaPlan` via AppFunctions, Appium opens the app and verifies the newly created plan appears in the Home `Saved Plans` list.
+
+### Task 5.4: End-to-End MVP Smoke Suite (Appium)
+
+* \[ \] **Task 5.4 Complete**
+* **Scope:**
+  * Add a consolidated Appium E2E test script (e.g., `/e2e/mvp_smoke_test.py` or Kotlin/Appium test) covering:
+    1. Search & category filtering on Home (EN + PL).
+    2. Napoletana calculation -> Save Plan -> Check ingredients -> Restart persistence.
+    3. Teglia calculation with pan dimensions.
+    4. Start Live Update timer -> verify Home banner.
+* **Acceptance Criteria:**
+  * Full Appium E2E suite passes green against a clean install on the Android 17 emulator.
