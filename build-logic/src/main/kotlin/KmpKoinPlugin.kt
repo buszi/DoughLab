@@ -12,7 +12,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
  */
 class KmpKoinPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        pluginManager.apply("doughlab.kmp.library")
+        pluginManager.apply("kitchenlab.kmp.library")
         pluginManager.apply("com.google.devtools.ksp")
 
         extensions.configure<KotlinMultiplatformExtension> {

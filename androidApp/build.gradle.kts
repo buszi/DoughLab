@@ -5,10 +5,10 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.ksp)
-    id("doughlab.module-rules")
+    id("kitchenlab.module-rules")
 }
 
-val appVersion = libs.versions.doughlab.get()
+val appVersion = libs.versions.kitchenlab.get()
 
 // Set by the release workflow. Builds without them are for development.
 val signingKeystore = providers.environmentVariable("SIGNING_KEYSTORE_PATH")
@@ -33,7 +33,7 @@ dependencies {
 }
 
 android {
-    namespace = "io.buszi.doughlab"
+    namespace = "io.buszi.kitchenlab"
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
@@ -41,7 +41,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.buszi.doughlab"
+        applicationId = "io.buszi.kitchenlab"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // 1.2.3 is 10203. GitHubRelease calculates the same from the release's tag.

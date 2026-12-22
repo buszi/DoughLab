@@ -1,0 +1,86 @@
+package io.buszi.kitchenlab.core.ui.theme
+
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+
+// Tokens come from DESIGN.md section 2. Roles it does not name are derived from the same palette and
+// grouped under "Derived", so that no Material component falls back to the default purple.
+
+internal val LightColors = lightColorScheme(
+    background = Color(0xFFFAF7F2),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF3EDE4),
+    surfaceVariant = Color(0xFFF3EDE4),
+    surfaceContainerHigh = Color(0xFFEAE1D5),
+    primary = Color(0xFFB9532E),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFFBEAE3),
+    onPrimaryContainer = Color(0xFF5C220D),
+    secondary = Color(0xFF5C6E58),
+    secondaryContainer = Color(0xFFE6ECE4),
+    onSecondaryContainer = Color(0xFF212B1F),
+    onBackground = Color(0xFF1E1A17),
+    onSurface = Color(0xFF1E1A17),
+    onSurfaceVariant = Color(0xFF5E554E),
+    outlineVariant = Color(0xFFDED6CA),
+    error = Color(0xFFB3261E),
+    // Derived
+    surface = Color(0xFFFAF7F2),
+    surfaceBright = Color(0xFFFAF7F2),
+    surfaceDim = Color(0xFFE2D9CC),
+    surfaceContainer = Color(0xFFEFE8DD),
+    surfaceContainerHighest = Color(0xFFE2D9CC),
+    surfaceTint = Color(0xFFB9532E),
+    onSecondary = Color(0xFFFFFFFF),
+    tertiary = Color(0xFF7A5C2E),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFF6E7CC),
+    onTertiaryContainer = Color(0xFF2C1E05),
+    outline = Color(0xFF8A7F75),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFF9DEDC),
+    onErrorContainer = Color(0xFF410E0B),
+    inverseSurface = Color(0xFF332E2A),
+    inverseOnSurface = Color(0xFFF5EFE8),
+    inversePrimary = Color(0xFFE07A54),
+)
+
+internal val DarkColors = darkColorScheme(
+    background = Color(0xFF161311),
+    surfaceContainerLow = Color(0xFF211D1A),
+    surfaceContainer = Color(0xFF2A2521),
+    primary = Color(0xFFE07A54),
+    onPrimary = Color(0xFF3B1305),
+    primaryContainer = Color(0xFF542413),
+    secondary = Color(0xFF8FA38A),
+    secondaryContainer = Color(0xFF283326),
+    onBackground = Color(0xFFF5EFE8),
+    onSurface = Color(0xFFF5EFE8),
+    onSurfaceVariant = Color(0xFFB8AEA4),
+    outlineVariant = Color(0xFF3D3630),
+    // Derived
+    surface = Color(0xFF161311),
+    surfaceBright = Color(0xFF3D3630),
+    surfaceDim = Color(0xFF161311),
+    surfaceVariant = Color(0xFF211D1A),
+    surfaceContainerLowest = Color(0xFF1B1815),
+    surfaceContainerHigh = Color(0xFF342E29),
+    surfaceContainerHighest = Color(0xFF3D3630),
+    surfaceTint = Color(0xFFE07A54),
+    onPrimaryContainer = Color(0xFFFBEAE3),
+    onSecondary = Color(0xFF1A2318),
+    onSecondaryContainer = Color(0xFFDCE6D9),
+    tertiary = Color(0xFFDDBF8A),
+    onTertiary = Color(0xFF3E2C08),
+    tertiaryContainer = Color(0xFF57421B),
+    onTertiaryContainer = Color(0xFFF6E7CC),
+    outline = Color(0xFF8A7F75),
+    error = Color(0xFFF2B8B5),
+    onError = Color(0xFF601410),
+    errorContainer = Color(0xFF8C1D18),
+    onErrorContainer = Color(0xFFF9DEDC),
+    inverseSurface = Color(0xFFF5EFE8),
+    inverseOnSurface = Color(0xFF332E2A),
+    inversePrimary = Color(0xFFB9532E),
+)

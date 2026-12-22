@@ -1,8 +1,8 @@
-# Project Specification: DoughLab (KMP Culinary & Fermentation Planner)
+# Project Specification: KitchenLab (KMP Culinary & Fermentation Planner)
 
 ## 1. Purpose & Architectural Vision
 
-**Name:** from Task 12.4 on, the app is called **KitchenLab**, and DoughLab is only its dough section. The application ID (`io.buszi.doughlab`), database, code packages and repository keep the old name for good, because the installed app couldn't be updated otherwise or would gain nothing from it.
+**Name:** the app is called **KitchenLab**, and DoughLab is only its dough section. The application ID is `io.buszi.kitchenlab`. Only the alias of the signing key keeps the old name, `doughlab`.
 
 Build a local-first, modular culinary planning mobile application starting with **Pizza Planning** (Napoletana and Teglia alla Romana calculators + ingredient/topping planner).
 
@@ -133,7 +133,7 @@ interface PlannerDescriptor {
 
   ```kotlin
   @Module(includes = [ModelKoinModule::class])
-  @ComponentScan("io.buszi.doughlab.feature.pizza")
+  @ComponentScan("io.buszi.kitchenlab.feature.pizza")
   class PizzaKoinModule
   ```
 * Each planner descriptor inside the feature module auto-registers via `@Single`:
@@ -302,7 +302,7 @@ fun buildAppDatabase(factory: DatabaseBuilderFactory): AppDatabase =
 actual class DatabaseBuilderFactory(private val context: Context) {
     actual fun create(): RoomDatabase.Builder<AppDatabase> {
         val appContext = context.applicationContext
-        val dbFile = appContext.getDatabasePath("doughlab.db")
+        val dbFile = appContext.getDatabasePath("kitchenlab.db")
         return Room.databaseBuilder<AppDatabase>(
             context = appContext,
             name = dbFile.absolutePath,
@@ -319,7 +319,7 @@ actual class DatabaseBuilderFactory(private val context: Context) {
 ## 7. Localization (`en` & `pl`) via Compose Multiplatform Resources
 
 * Use `compose.components.resources` (`org.jetbrains.compose.components:components-resources`).
-* Enable `publicResClass = true` with distinct `packageOfResClass` per module (e.g., `io.buszi.doughlab.core.ui.resources`, `io.buszi.doughlab.feature.pizza.resources`) so feature plugins own their own translations and remain self-contained.
+* Enable `publicResClass = true` with distinct `packageOfResClass` per module (e.g., `io.buszi.kitchenlab.core.ui.resources`, `io.buszi.kitchenlab.feature.pizza.resources`) so feature plugins own their own translations and remain self-contained.
 * **Required resource directories in every UI/feature module:**
   * `src/commonMain/composeResources/values/strings.xml` (English — default fallback)
   * `src/commonMain/composeResources/values-pl/strings.xml` (Polish — natural culinary Polish terminology, e.g., *hydracja*, *biga*, *drożdże świeże*, *kulki ciasta*, *blacha / teglia*, *fermentacja w chłodzie*)
@@ -346,7 +346,7 @@ The tools of the in-app assistant (8.3), built with `androidx.appfunctions`. The
 
 * Dependencies: `androidx.appfunctions:appfunctions` (includes the former `appfunctions-service`), `ksp(androidx.appfunctions:appfunctions-compiler)`.
 * No `@RequiresApi` guards needed (`minSdk = 37`).
-* `BaseDoughLabAppFunctionService` holds the functions; KSP generates `DoughLabAppFunctionService` and the metadata XML from it. `res/xml/app_metadata.xml` tells agents how the functions fit together. Leverage Android 17 elicitation and dynamic registration where supported.
+* `BaseKitchenLabAppFunctionService` holds the functions; KSP generates `KitchenLabAppFunctionService` and the metadata XML from it. `res/xml/app_metadata.xml` tells agents how the functions fit together. Leverage Android 17 elicitation and dynamic registration where supported.
 * **KDoc is a compiled API contract:** Every exposed function and parameter MUST have clear, unambiguous KDoc describing units (grams, %, cm, hours), valid ranges, and examples so Gemini calls them accurately.
 * **Threading & Error Rules:**
   * All AppFunction methods MUST be `suspend` and switch to `Dispatchers.Default` / `Dispatchers.IO` immediately (Binder dispatches on Main).

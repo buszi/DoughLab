@@ -1,0 +1,34 @@
+package io.buszi.kitchenlab.core.database
+
+import io.buszi.kitchenlab.core.database.dao.BakeNoteDao
+import io.buszi.kitchenlab.core.database.dao.PlanDao
+import io.buszi.kitchenlab.core.database.dao.RecipeDao
+import io.buszi.kitchenlab.core.database.dao.ToppingSetDao
+import io.buszi.kitchenlab.core.model.ModelKoinModule
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import org.koin.core.annotation.ComponentScan
+import org.koin.core.annotation.Module
+import org.koin.core.annotation.Single
+
+@Module(includes = [ModelKoinModule::class])
+@ComponentScan("io.buszi.kitchenlab.core.database")
+class DatabaseKoinModule {
+    @Single
+    fun database(factory: DatabaseBuilderFactory): AppDatabase =
+        factory.create()
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .build()
+
+    @Single
+    fun planDao(database: AppDatabase): PlanDao = database.planDao()
+
+    @Single
+    fun toppingSetDao(database: AppDatabase): ToppingSetDao = database.toppingSetDao()
+
+    @Single
+    fun recipeDao(database: AppDatabase): RecipeDao = database.recipeDao()
+
+    @Single
+    fun bakeNoteDao(database: AppDatabase): BakeNoteDao = database.bakeNoteDao()
+}

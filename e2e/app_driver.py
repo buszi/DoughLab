@@ -1,4 +1,4 @@
-"""Drives DoughLab through Appium and adb. Needs nothing beyond Python's standard library."""
+"""Drives KitchenLab through Appium and adb. Needs nothing beyond Python's standard library."""
 
 import base64
 import json
@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-PACKAGE = "io.buszi.doughlab"
+PACKAGE = "io.buszi.kitchenlab"
 ALLOW_BUTTON = "com.android.permissioncontroller:id/permission_allow_button"
 
 

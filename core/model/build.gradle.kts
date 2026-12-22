@@ -1,6 +1,6 @@
 plugins {
-    id("doughlab.kmp.library")
-    id("doughlab.kmp.koin")
+    id("kitchenlab.kmp.library")
+    id("kitchenlab.kmp.koin")
     alias(libs.plugins.kotlinSerialization)
 }
 

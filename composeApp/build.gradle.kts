@@ -1,6 +1,6 @@
 plugins {
-    id("doughlab.kmp.compose")
-    id("doughlab.kmp.koin")
+    id("kitchenlab.kmp.compose")
+    id("kitchenlab.kmp.koin")
 }
 
 kotlin {

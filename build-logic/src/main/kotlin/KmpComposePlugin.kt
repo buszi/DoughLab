@@ -14,7 +14,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
  */
 class KmpComposePlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        pluginManager.apply("doughlab.kmp.library")
+        pluginManager.apply("kitchenlab.kmp.library")
         pluginManager.apply("org.jetbrains.compose")
         pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
 

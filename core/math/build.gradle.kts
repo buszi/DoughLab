@@ -1,5 +1,5 @@
 plugins {
-    id("doughlab.kmp.library")
+    id("kitchenlab.kmp.library")
     alias(libs.plugins.kotlinSerialization)
 }
 

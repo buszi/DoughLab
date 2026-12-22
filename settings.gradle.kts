@@ -1,4 +1,4 @@
-rootProject.name = "DoughLab"
+rootProject.name = "KitchenLab"
 
 pluginManagement {
     includeBuild("build-logic")

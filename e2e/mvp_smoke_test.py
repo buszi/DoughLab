@@ -5,6 +5,7 @@ Every test starts without any app data, so they can run alone and in any order.
 """
 
 import argparse
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -318,12 +319,19 @@ class MvpSmokeTest(unittest.TestCase):
         app.wait_for("btn_start_live_timer")
 
 
+def is_read_only(udid: str) -> bool:
+    """Whether the emulator is a temporary copy, so that wiping the app can't delete anybody's plans."""
+    port = udid.removeprefix("emulator-")
+    commands = subprocess.run(["ps", "-axo", "command="], capture_output=True, text=True, check=True).stdout.splitlines()
+    return any("qemu-system" in command and f" -port {port} " in f"{command} " and " -read-only" in command for command in commands)
+
+
 def main():
     parser = argparse.ArgumentParser(description="End-to-end checks of the MVP on a clean install.")
     parser.add_argument("--udid", required=True, help="device to test on, such as emulator-5586")
     parser.add_argument("--appium-url", default="http://127.0.0.1:4723")
     parser.add_argument("--apk", type=Path, default=ROOT / "androidApp/build/outputs/apk/debug/androidApp-debug.apk")
-    parser.add_argument("--wipe", action="store_true", help="delete the app and its data if it is already installed")
+    parser.add_argument("--wipe", action="store_true", help="delete the app and its data if it is already installed on an emulator started with -read-only and -port")
     parser.add_argument("tests", nargs="*", help="names of single tests to run")
     parser.parse_args(namespace=options)
 
@@ -333,6 +341,9 @@ def main():
     if f"package:{PACKAGE}" in installed and not options.wipe:
         parser.error(f"{PACKAGE} is already installed on {options.udid}, and the tests delete its saved plans. "
                      "Use another emulator, or pass --wipe.")
+    if f"package:{PACKAGE}" in installed and not is_read_only(options.udid):
+        parser.error(f"--wipe works only on an emulator started with -read-only and -port, and {options.udid} wasn't. "
+                     "Uninstall the app there yourself if its saved plans can go.")
 
     names = [f"MvpSmokeTest.{name}" for name in options.tests] or None
     unittest.main(argv=[sys.argv[0]], defaultTest=names, verbosity=2)

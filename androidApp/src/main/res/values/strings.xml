@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">DoughLab</string>
+    <string name="app_name" translatable="false">KitchenLab</string>
     <string name="timer_channel">Fermentation timer</string>
     <string name="metric_stage">Stage</string>
     <string name="metric_remaining">Remaining</string>

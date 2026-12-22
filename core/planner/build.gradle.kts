@@ -1,5 +1,5 @@
 plugins {
-    id("doughlab.feature")
+    id("kitchenlab.feature")
 }
 
 kotlin {

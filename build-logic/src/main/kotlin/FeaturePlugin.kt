@@ -6,8 +6,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 /** Everything a `:feature:*` module needs: Compose UI, Koin view models and type-safe navigation. */
 class FeaturePlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        pluginManager.apply("doughlab.kmp.compose")
-        pluginManager.apply("doughlab.kmp.koin")
+        pluginManager.apply("kitchenlab.kmp.compose")
+        pluginManager.apply("kitchenlab.kmp.koin")
         pluginManager.apply("org.jetbrains.kotlin.plugin.serialization")
 
         extensions.configure<KotlinMultiplatformExtension> {

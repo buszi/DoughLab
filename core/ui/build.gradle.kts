@@ -1,5 +1,5 @@
 plugins {
-    id("doughlab.kmp.compose")
+    id("kitchenlab.kmp.compose")
 }
 
 kotlin {

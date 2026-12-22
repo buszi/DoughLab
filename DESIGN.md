@@ -1,4 +1,4 @@
-# Design Specification: DoughLab (Compose Multiplatform / Material 3)
+# Design Specification: KitchenLab (Compose Multiplatform / Material 3)
 
 ## 1. Visual Direction & Kitchen Ergonomics
 
@@ -7,8 +7,7 @@
 * **Touch Targets:** Minimum `48.dp` height/width for all interactive controls (steppers, chips, checkboxes, segmented buttons).
 * **Tabular Numerals:** ALL gram weights, hydration percentages, baker's percentages, temperatures, and timers MUST use `fontFeatureSettings = "tnum"` (tabular numerals) so numbers never jitter when sliders or steppers update.
 * **Adaptive Layouts:** Layouts must gracefully handle standard phones, narrow floating **Android 17 App Bubbles**, and wider screens (using `WindowSizeClass` / responsive padding).
-* **App Icon:** A lab flask that is also a slice of pizza, with crust at the bottom and mozzarella for bubbles, in cream on Terracotta Oven. It is an adaptive icon in `:androidApp`: `ic_launcher_foreground`, plus `ic_launcher_monochrome` for themed icons. Keep their shapes the same.
-* **KitchenLab Icon (from Task 12.4):** A cooking pot whose lid is the top of a lab flask, with sauce, bubbles and a basil leaf, in cream on Terracotta Oven. It replaces the icon above. The source is `design/kitchenlab-icon.svg`.
+* **App Icon:** A cooking pot whose lid is the top of a lab flask, with sauce, bubbles and a basil leaf, in cream on Terracotta Oven. The source is `design/kitchenlab-icon.svg`. In `:androidApp` it is an adaptive icon: `ic_launcher_foreground`, plus `ic_launcher_monochrome` for themed icons. `ic_notification` is the same pot without details. Change them together.
 
 ---
 
@@ -79,7 +78,7 @@
 
 ## 4. Shared Components (`:core:ui`)
 
-1. **`DoughLabSearchBar`**
+1. **`KitchenLabSearchBar`**
    * Pill-shaped (`height >= 52.dp`), `surfaceContainerLow` fill, leading search icon, trailing clear button when non-empty.
 2. **`MetricStripCard`** (Active Fermentation Banner)
    * `secondaryContainer` background with `1.dp` `secondary` subtle border.
@@ -106,7 +105,7 @@
 
 **Layout:** Search, category chips and tabs fixed at the top, and below them the list of the selected tab, which scrolls by itself. `16.dp` horizontal padding and `12.dp` item spacing.
 
-1. **Top Search Bar:** `DoughLabSearchBar` with localized placeholder (*"Search planners or saved plans"*). Filters all tabs at once.
+1. **Top Search Bar:** `KitchenLabSearchBar` with localized placeholder (*"Search planners or saved plans"*). Filters all tabs at once.
 2. **Category Filter Row:** Horizontally scrollable `FilterChip` row (`All`, `Pizza`, `Bread`, `Focaccia`, `Pasta` — dynamically populated from `PlannerRegistry`). Filters all tabs too.
 3. **Tabs:** `Baking`, `Plans` and `New plan`, underlined, each with the number of its items in a small `secondaryContainer` pill. `New plan` has one only while filtering. A tab without items shows an `EmptyState`, which says so if a search has matches in other tabs.
    * Home starts on `Baking` if something is baking, else on `Plans`, or on `New plan` if there are none. Saving a plan leads to `Plans`, starting a bake to `Baking`, and ending the last bake back to `Plans`.
@@ -168,7 +167,7 @@
 
 **Bottom Bar:** Material 3 `NavigationBar` with `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height.
 
-1. **Recipe List:** `DoughLabSearchBar`, compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), and an `"+ Add recipe"` button. An `EmptyState` when there are no recipes or no matches.
+1. **Recipe List:** `KitchenLabSearchBar`, compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), and an `"+ Add recipe"` button. An `EmptyState` when there are no recipes or no matches.
 2. **Recipe Screen:**
    * Title, and edit, duplicate and delete actions in the top bar. Deleting asks first.
    * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.

@@ -1,0 +1,85 @@
+package io.buszi.kitchenlab.feature.recipes.list
+
+import io.buszi.kitchenlab.core.database.repository.SavedRecipe
+import io.buszi.kitchenlab.core.recipe.model.IngredientSection
+import io.buszi.kitchenlab.core.recipe.model.Quantity
+import io.buszi.kitchenlab.core.recipe.model.Recipe
+import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
+import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
+import io.buszi.kitchenlab.core.recipe.scaling.DisplayAmount
+import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
+import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
+import io.buszi.kitchenlab.feature.recipes.list.model.RecipeCardUi
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RecipeListViewModelTest {
+
+    private val barley = RecipeIngredient("barley", "Kasza jęczmienna", Quantity.Amount(1500.0, unit = RecipeUnit.GRAM))
+    private val squash = Recipe("Barley with squash", 8.0, listOf(IngredientSection(ingredients = listOf(barley))), mainIngredientId = "barley")
+    private val repository = FakeRecipeRepository(
+        listOf(saved("1", squash.title, squash), saved("2", "Żurek", Recipe("Żurek", 4.0)), saved("3", "Damaged", null)),
+    )
+    private val viewModel by lazy { RecipeListViewModel(repository) }
+
+    private fun saved(id: String, title: String, recipe: Recipe?) =
+        SavedRecipe(id, title, recipe, emptySet(), Instant.DISTANT_PAST, Instant.DISTANT_PAST)
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun test(block: suspend TestScope.() -> Unit) = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        block()
+    }
+
+    private fun titles() = viewModel.uiState.value.recipes.map { it.title }
+
+    @Test
+    fun showsMainIngredientAndServings() = test {
+        assertEquals(
+            listOf(
+                RecipeCardUi("1", "Barley with squash", "Kasza jęczmienna", DisplayAmount(1.5, null, DisplayUnit.KILOGRAM), 8),
+                RecipeCardUi("2", "Żurek", null, null, 4),
+                RecipeCardUi("3", "Damaged", null, null, null),
+            ),
+            viewModel.uiState.value.recipes,
+        )
+    }
+
+    @Test
+    fun searchesTitlesAndIngredientsWithoutDiacritics() = test {
+        viewModel.onQueryChange("zurek")
+        assertEquals(listOf("Żurek"), titles())
+        viewModel.onQueryChange("JECZMIENNA")
+        assertEquals(listOf("Barley with squash"), titles())
+        viewModel.onQueryChange("")
+        assertEquals(3, titles().size)
+    }
+
+    @Test
+    fun tellsNoMatchesFromNoRecipes() = test {
+        viewModel.onQueryChange("sushi")
+        assertEquals(emptyList(), titles())
+        assertTrue(viewModel.uiState.value.hasRecipes)
+        repository.recipes.value = emptyList()
+        assertFalse(viewModel.uiState.value.hasRecipes)
+    }
+}

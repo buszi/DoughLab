@@ -1,4 +1,4 @@
-# Implementation Plan: DoughLab MVP
+# Implementation Plan: KitchenLab
 
 ## Entry Point & Verification Environment
 
@@ -40,12 +40,12 @@
 * \[x\] **Task 1.3 Complete**
 * **Scope:**
   * Implement Light & Dark `ColorScheme`, Typography (with `TabularTextStyle` using `fontFeatureSettings = "tnum"`), and Shapes from `DESIGN.md`.
-  * Build stateless reusable components: `DoughLabSearchBar`, `MetricStripCard`, `TactileStepperCard`, `IngredientRow`, `PrepTimelineItem`.
+  * Build stateless reusable components: `KitchenLabSearchBar`, `MetricStripCard`, `TactileStepperCard`, `IngredientRow`, `PrepTimelineItem`.
   * Enable Compose Multiplatform Resources (`publicResClass = true`) with baseline EN (`values/strings.xml`) and PL (`values-pl/strings.xml`) files.
   * Enable `semantics { testTagsAsResourceId = true }` at root `App()`.
 * **Acceptance Criteria:**
   * `:core:ui` compiles cleanly with zero `android.*` or `java.*` imports in `commonMain`.
-  * Render a temporary or debug catalog screen on the emulator; Appium verifies `DoughLabSearchBar` and `TactileStepperCard` are visible and have touch targets `>= 48dp`.
+  * Render a temporary or debug catalog screen on the emulator; Appium verifies `KitchenLabSearchBar` and `TactileStepperCard` are visible and have touch targets `>= 48dp`.
 
 ---
 
@@ -95,7 +95,7 @@
 * \[x\] **Task 4.1 Complete**
 * **Scope:**
   * Implement `HomeScreen` / `HomeContent` + `@KoinViewModel HomeViewModel` following `DESIGN.md`.
-  * Display `DoughLabSearchBar`, dynamic `PlannerCategory` filter chips, 2-column `Planners` grid from `PlannerRegistry`, and `Saved Plans` list from Room.
+  * Display `KitchenLabSearchBar`, dynamic `PlannerCategory` filter chips, 2-column `Planners` grid from `PlannerRegistry`, and `Saved Plans` list from Room.
   * Implement live search across localized planner titles, subtitles, tags (EN & PL), and saved plan titles.
   * Wire type-safe Navigation 3 host in `:composeApp`.
 * **Acceptance Criteria (Appium on Emulator):**
@@ -142,7 +142,7 @@
 * **Acceptance Criteria (Appium + `adb` on Emulator):**
   * Appium opens a saved plan and taps `btn_start_live_timer`.
   * Navigating back to Home displays `home_active_fermentation_card` with the 3 live metrics.
-  * `adb shell dumpsys notification --noredact` confirms an active Live Update notification with `MetricStyle` metrics for the DoughLab package.
+  * `adb shell dumpsys notification --noredact` confirms an active Live Update notification with `MetricStyle` metrics for the KitchenLab package.
 
 ### Task 5.2: Shared AI Use-Case Facade (`:core:ai`)
 
@@ -158,7 +158,7 @@
 
 * \[x\] **Task 5.3 Complete**
 * **Scope:**
-  * Implement `DoughLabAppFunctionService` exposing the 5 MVP functions (`listPlanners`, `calculatePizzaDough`, `createAndSavePizzaPlan`, `getSavedPlanChecklist`, `updateIngredientChecked`) with `@AppFunctionSerializable` DTOs and thorough KDoc contracts.
+  * Implement `KitchenLabAppFunctionService` exposing the 5 MVP functions (`listPlanners`, `calculatePizzaDough`, `createAndSavePizzaPlan`, `getSavedPlanChecklist`, `updateIngredientChecked`) with `@AppFunctionSerializable` DTOs and thorough KDoc contracts.
   * Dispatch all function bodies onto `Dispatchers.Default` / `Dispatchers.IO` and map invalid inputs/missing IDs to `AppFunctionInvalidArgumentException` / `AppFunctionElementNotFoundException`.
 * **Acceptance Criteria (`adb` + Appium on Emulator):**
   * `./gradlew :androidApp:assembleDebug` generates AppFunctions metadata XML via KSP with zero warnings/errors.
@@ -312,7 +312,7 @@ See `SPEC.md` section 5.5 and `DESIGN.md` screens 4–6. The repository is publi
 
 ### Task 12.4: Rebrand to KitchenLab (`:androidApp`)
 
-* \[ \] **Task 12.4 Complete**
+* \[x\] **Task 12.4 Complete**
 * **Scope:**
   * The app is called KitchenLab. DoughLab stays as the name of the dough section in the bottom bar, next to Recipes.
   * New launcher icon from `design/kitchenlab-icon.svg` and its monochrome version, and a notification icon that fits them. Colors and typography stay.
@@ -322,6 +322,17 @@ See `SPEC.md` section 5.5 and `DESIGN.md` screens 4–6. The repository is publi
   * On an emulator, a signed build of the previous version updates to the new one through the in-app updater, shows the new name and icon, and keeps its plans and bakes.
   * The icon is recognisable in round and square masks, and as a themed icon in light and dark.
   * The end-to-end suite passes on a shrunk build.
+
+### Task 12.4a: Rename the Code and Application ID (all modules)
+
+* \[x\] **Task 12.4a Complete**
+* **Scope:**
+  * The application ID, packages, class names, Gradle names, database file and updater address use KitchenLab. This replaces the last scope point of Task 12.4: nobody else uses the app, so nothing has to be carried over.
+  * The database starts again at version 1, without the old migrations.
+  * The signing key and its alias stay, and DoughLab stays as the name of the dough section.
+* **Acceptance Criteria:**
+  * All host and device tests pass, and the end-to-end suite passes on a shrunk build.
+  * The old name is left only in the dough section, the key alias, and notes about the past.
 
 ### Task 12.5: Recipe Editor (`:feature:recipes`)
 

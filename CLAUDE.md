@@ -1,6 +1,6 @@
-# DoughLab
+# KitchenLab
 
-Local-first culinary planner (pizza and focaccia). Kotlin Multiplatform + Compose Multiplatform, Android-only target for now (Android 17 / API 37).
+Local-first cooking app: dough planners (pizza and focaccia) and written recipes. The app is called KitchenLab, and DoughLab is its dough section. Only the signing key alias (`doughlab`) keeps the old name for good: don't rename it. Kotlin Multiplatform + Compose Multiplatform, Android-only target for now (Android 17 / API 37).
 
 ## Source documents
 
@@ -18,14 +18,14 @@ Read the relevant section before starting a task; don't work from memory of them
 ## Build setup
 
 - All modules from SPEC.md section 3 exist; those without a `src/` folder are still empty. `App()` lives in `:composeApp`.
-- `build-logic/` holds the convention plugins. KMP modules apply `doughlab.kmp.library`, or `doughlab.kmp.compose` if they contain UI. SDK levels, namespace (derived from the module path) and `commonTest` are set there, not per module.
-- `doughlab.module-rules` fails the build on forbidden module dependencies. A new module outside `:core:*` / `:feature:*` needs a rule in `ModuleRulesPlugin.kt`.
-- Modules with Koin definitions also apply `doughlab.kmp.koin` (KSP with the compile-time config check). List the Koin modules you inject from in `@Module(includes = [...])`, or the check fails with "Unreachable definition". Add new feature Koin modules to `AppKoinModule` in `:composeApp`.
+- `build-logic/` holds the convention plugins. KMP modules apply `kitchenlab.kmp.library`, or `kitchenlab.kmp.compose` if they contain UI. SDK levels, namespace (derived from the module path) and `commonTest` are set there, not per module.
+- `kitchenlab.module-rules` fails the build on forbidden module dependencies. A new module outside `:core:*` / `:feature:*` needs a rule in `ModuleRulesPlugin.kt`.
+- Modules with Koin definitions also apply `kitchenlab.kmp.koin` (KSP with the compile-time config check). List the Koin modules you inject from in `@Module(includes = [...])`, or the check fails with "Unreachable definition". Add new feature Koin modules to `AppKoinModule` in `:composeApp`.
 - The KSP-generated `.module` extension is only visible from Android source sets, so tests that need it go in `androidHostTest`.
-- `:core:ui` holds `DoughLabTheme`, the shared components and the font. Use `TextStyle.tabular()` for numbers. Dialogs and bottom sheets need `Modifier.exposeTestTags()` on their content, since they don't inherit it from `App()`.
+- `:core:ui` holds `KitchenLabTheme`, the shared components and the font. Use `TextStyle.tabular()` for numbers. Dialogs and bottom sheets need `Modifier.exposeTestTags()` on their content, since they don't inherit it from `App()`.
 - Generated resources are `<module namespace>.resources.Res`.
 - `:core:planner` holds what dough planners share: `CalculatorViewModel`, `CalculatorScaffold`, inputs, the saved plan screen, the assistant chat and the dough texts. A new dough implements `EditableDoughConfig` and extends `DoughPlannerDescriptor`; its feature adds only its inputs, topping names and routes. `:feature:focaccia` is the shortest example.
-- Feature modules apply `doughlab.feature` (Compose, Koin, serialization, `:core:model`, `:core:ui`). Navigation is Navigation 3: each feature exposes its `NavKey` routes, a `SerializersModule` listing all of them (a missing one crashes when the back stack is saved) and an `EntryProviderScope<NavKey>` extension, all wired in `AppNavigation.kt`; `:feature:home` opens planners and saved plans only through `PlannerDescriptor` (`route`, `planRoute`, `describePlan`).
+- Feature modules apply `kitchenlab.feature` (Compose, Koin, serialization, `:core:model`, `:core:ui`). Navigation is Navigation 3: each feature exposes its `NavKey` routes, a `SerializersModule` listing all of them (a missing one crashes when the back stack is saved) and an `EntryProviderScope<NavKey>` extension, all wired in `AppNavigation.kt`; `:feature:home` opens planners and saved plans only through `PlannerDescriptor` (`route`, `planRoute`, `describePlan`).
 - The app has two sections, `AppSection.DOUGH` and `AppSection.RECIPES`, each with a back stack of its own in `AppNavigator`. The bottom bar shows only on their first screens. `:feature:recipes` doesn't use `PlannerDescriptor`; its amounts are formatted by `amountText`.
 - Screen state that must survive process death goes through Respawn: one small `@Serializable` class in `savedStateHandle.respawnMutableStateFlow(...)`, with derived values recalculated. Test it on a device, since JVM tests have no `Bundle`.
 - Results passed back between screens go through Boomerang (`io.github.buszi.boomerang`), not yet added. For panes or sheets that stay visible, use its `ObservableBoomerangStore`.
@@ -35,13 +35,13 @@ Read the relevant section before starting a task; don't work from memory of them
 - Each ball or pan of a plan has its own `ToppingSet` (`SavedPlan.toppings`, unscaled; read it through `DoughConfig.toppingsFrom`, since old plans have none). A category gives its classics in `classicToppings` and the size of each pan in `toppingScales`, and names both in its topping names. `SavedPlan.ingredients` is only the shopping list: change toppings together with it through `withToppings`. The dough's weights are always calculated.
 - The live timer is `FermentationSessionTracker` in `:core:model`, implemented in `androidApp/.../session` and bound in `sessionModule`. Koin's config check can't see it, so inject it with `@Provided`. The stage is always calculated from the clock (`FermentationSession.stageAt`), and an exact alarm wakes the app at each change.
 - AI integrations call the use cases in `:core:ai`, which return their own `@Serializable` models because `:androidApp` can't see the category modules. They read saved plans through `DoughPlanner.readConfig`, and `PizzaDoughRequest` also takes focaccia. They throw `IllegalArgumentException` for bad input and `NoSuchElementException` for missing plans or ingredients.
-- AppFunctions live in `androidApp/.../appfunction`. KDoc there is read by agents, so keep ranges and defaults in it in step with the code, and document DTO properties inline. An omitted optional value arrives as null or empty, never as its declared default. Function IDs contain `BaseDoughLabAppFunctionService`, so don't rename it.
+- AppFunctions live in `androidApp/.../appfunction`. KDoc there is read by agents, so keep ranges and defaults in it in step with the code, and document DTO properties inline. An omitted optional value arrives as null or empty, never as its declared default. Function IDs contain `BaseKitchenLabAppFunctionService`, so don't rename it.
 - AppFunctions are the tools of the in-app assistant and closed to other apps (`ACCESS_LEVEL_SELF`), so `adb` can list them but not run them. A new function needs that annotation, and one that changes data must also ask the user in `PlanTool`.
 - The assistant is `CulinaryAssistant` in `:core:ai`, implemented by `GeminiNanoAssistant` in `androidApp/.../assistant` and bound in `assistantModule` (`@Provided`, like the timer). It sends the whole open plan with every question (`DescribeSavedPlanUseCase`), so new plan data the model should know goes there, and only the functions in `PlanTool.NAMES` are given to it. Its calls are logged under `PlanTool`. The preview model sometimes writes a call into its answer instead of making it; `WrittenCallParser` finds those, and they go through `PlanTool` like the others. Emulators have no AICore, so the button is hidden there. To test the chat, run a copy of the project whose `ask` calls the tools directly, and use a release build, since R8 breaks ML Kit more easily than the rest.
 - `PizzaConfig` and `FocacciaConfig` are the saved plan formats. Create plans with `DoughConfig.toDraft`, so the app and AI save the same thing.
 - A Live Update shows about 6 characters per metric: use `stepShortTitle` there. Check it with `adb shell dumpsys notification --noredact` (`PROMOTED_ONGOING`, `MetricStyle`).
-- The app updates itself from GitHub releases: `AppUpdater` in `:core:model`, implemented in `androidApp/.../update` and bound in `updateModule` (`@Provided`, like the timer). It is off in debug builds, whose signature differs. To test it, install a release build signed with a throwaway key on a separate emulator, and serve a newer one signed with the same key.
-- The app's version is `doughlab` in `gradle/libs.versions.toml`. The user starts `.github/workflows/release.yml` by hand to release it as `v<version>`. The `versionCode` is calculated from it in both `androidApp/build.gradle.kts` and `GitHubRelease`: keep them the same. Raise the version only when the user asks.
+- The app updates itself from GitHub releases: `AppUpdater` in `:core:model`, implemented in `androidApp/.../update` and bound in `updateModule` (`@Provided`, like the timer). It is off in debug builds, whose signature differs. To test it, install a release build signed with a throwaway key on a separate emulator, and serve a newer one signed with the same key. Both need the release URL changed to `http://127.0.0.1:<port>` with `adb reverse`, since Android 17 blocks local network addresses such as `10.0.2.2`.
+- The app's version is `kitchenlab` in `gradle/libs.versions.toml`. The user starts `.github/workflows/release.yml` by hand to release it as `v<version>`. The `versionCode` is calculated from it in both `androidApp/build.gradle.kts` and `GitHubRelease`: keep them the same. Raise the version only when the user asks.
 - Release builds are shrunk by R8, whose version is pinned in `libs.versions.toml`. Code reached only by reflection can break there while debug builds work, so after adding a library or serialization, build a release APK with a throwaway key and run the end-to-end tests on it with `--apk`.
 - `:core:recipe` holds written recipes and depends on no other module. `AmountRecognizer` turns typed steps and notes into `ScalableText`, `Recipe.scaled` gives a copy only for reading, and amounts are shown through `rounded()` if the recipe is scaled and `exact()` if not. Never rename the values of `RecipeUnit` or the serial names, since recipes are saved with them. Features read and save recipes through `RecipeRepository`, and new fields need a default.
 - Numbers, units and dates are formatted with `core.ui.format`, never by hand.
@@ -50,7 +50,7 @@ Read the relevant section before starting a task; don't work from memory of them
 
 ## Commands
 
-Base package and applicationId: `io.buszi.doughlab`. KMP modules use `com.android.kotlin.multiplatform.library`, which has no build variants, so there are no `*Debug*` test tasks in them.
+Base package and applicationId: `io.buszi.kitchenlab`. KMP modules use `com.android.kotlin.multiplatform.library`, which has no build variants, so there are no `*Debug*` test tasks in them.
 
 ```sh
 ./gradlew :androidApp:assembleDebug          # build the APK
@@ -65,7 +65,7 @@ Pass several tasks to one `./gradlew` call rather than starting several: paralle
 python3 e2e/mvp_smoke_test.py --udid <emulator>  # whole app through Appium, on a clean install
 ```
 
-The end-to-end tests delete the app's data, so run them on a separate emulator, never on the one with the user's plans. Update them when a flow or test tag they use changes.
+The end-to-end tests delete the app's data, so run them on a separate emulator, never on the one with the user's plans. Start one with `-read-only -port <port>`, which leaves the saved image alone, and check that it is yours and running before using it: if the user's own emulator is open, it won't start. Update them when a flow or test tag they use changes.
 
 Appium skips installing an APK whose `versionCode` is already on the device, so it silently tests an old build. Set `appium:enforceAppInstall` to true, or run `:androidApp:installDebug` first.
 

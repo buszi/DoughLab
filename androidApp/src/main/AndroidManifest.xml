@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
-        android:name=".DoughLabApplication"
+        android:name=".KitchenLabApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -28,9 +28,9 @@
             </intent-filter>
         </activity>
 
-        <!-- The tools of the in-app assistant. Generated from BaseDoughLabAppFunctionService. -->
+        <!-- The tools of the in-app assistant. Generated from BaseKitchenLabAppFunctionService. -->
         <service
-            android:name=".appfunction.DoughLabAppFunctionService"
+            android:name=".appfunction.KitchenLabAppFunctionService"
             android:exported="true"
             android:permission="android.permission.BIND_APP_FUNCTION_SERVICE">
             <property
@@ -38,7 +38,7 @@
                 android:value="app_functions_schema.xsd" />
             <property
                 android:name="android.app.appfunctions.v2"
-                android:value="doughlab_app_functions.xml" />
+                android:value="kitchenlab_app_functions.xml" />
             <intent-filter>
                 <action android:name="android.app.appfunctions.AppFunctionService" />
             </intent-filter>
