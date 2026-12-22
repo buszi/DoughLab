@@ -8,6 +8,7 @@
 * **Tabular Numerals:** ALL gram weights, hydration percentages, baker's percentages, temperatures, and timers MUST use `fontFeatureSettings = "tnum"` (tabular numerals) so numbers never jitter when sliders or steppers update.
 * **Adaptive Layouts:** Layouts must gracefully handle standard phones, narrow floating **Android 17 App Bubbles**, and wider screens (using `WindowSizeClass` / responsive padding).
 * **App Icon:** A lab flask that is also a slice of pizza, with crust at the bottom and mozzarella for bubbles, in cream on Terracotta Oven. It is an adaptive icon in `:androidApp`: `ic_launcher_foreground`, plus `ic_launcher_monochrome` for themed icons. Keep their shapes the same.
+* **KitchenLab Icon (from Task 12.4):** A cooking pot whose lid is the top of a lab flask, with sauce, bubbles and a basil leaf, in cream on Terracotta Oven. It replaces the icon above. The source is `design/kitchenlab-icon.svg`.
 
 ---
 
@@ -162,6 +163,22 @@
 5. **Assistant Action:**
    * Floating bottom pill (`Ask Assistant` with sparkle icon) opening a modal bottom sheet to send prompts to `CulinaryAssistant` (e.g., *"When do I start the dough?"*). Hidden on phones that can't run it.
    * Before the assistant changes anything, a card in the chat asks the user to allow it.
+
+### Screens 4–6: Recipes (`:feature:recipes`)
+
+**Bottom Bar:** Material 3 `NavigationBar` with `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height.
+
+1. **Recipe List:** `DoughLabSearchBar`, compact cards with the title and the main ingredient or servings (`500 g orzo · 8 servings`), and an `"+ Add recipe"` button. An `EmptyState` when there are no recipes or no matches.
+2. **Recipe Screen:**
+   * Title, and edit, duplicate and delete actions in the top bar. Deleting asks first.
+   * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.
+   * Ingredients as `IngredientRow`s with the scaled amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label.
+   * Steps, numbered, with a bold title and large, easily readable text. Scaled amounts in it are bold and use tabular numerals.
+3. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.
+   * Title and servings, then ingredients, then steps. Both lists can be reordered, also with buttons and not only by dragging, and can have section headings.
+   * Each ingredient has a segmented choice between `Amount` (number or range, and unit) and `Text only`. The second shows `Won't scale` next to the field while typing.
+   * Recognised amounts in steps and notes are highlighted in `primaryContainer`. Tapping one turns its scaling off or on.
+   * One ingredient with a single amount can be marked as the main one.
 
 ---
 

@@ -273,3 +273,92 @@
   * `commonTest` covers the first tab, following saved plans and bakes, staying on the chosen tab, and matches in other tabs.
   * The end-to-end suite passes on a shrunk build, including a search with matches only in other tabs.
   * The chosen tab survives process death.
+
+---
+
+## Phase 12: Recipes
+
+See `SPEC.md` section 5.5 and `DESIGN.md` screens 4–6. The repository is public, so tests use an invented recipe and never one of the user's.
+
+### Task 12.1: Recipe Model and Scaling (`:core:recipe`)
+
+* \[ \] **Task 12.1 Complete**
+* **Scope:**
+  * New `:core:recipe` module, with its rule in `ModuleRulesPlugin`.
+  * Recipe, quantities, units, sections, recognising amounts in steps and notes, scaling and rounding.
+* **Acceptance Criteria:**
+  * `commonTest` scales an invented recipe from 500 to 800 g. It covers an exact amount, a range, a text-only quantity, a single piece with its weight in a note, and a liquid mentioned in a step, while times and `30%` stay the same.
+  * `commonTest` covers scaling by servings, amounts written in English and Polish, and an amount whose scaling is turned off.
+  * The build fails if `:core:recipe` depends on a UI or database module.
+
+### Task 12.2: Recipe Storage (`:core:database`)
+
+* \[ \] **Task 12.2 Complete**
+* **Scope:**
+  * `RecipeEntity`, its DAO, `RecipeRepository` and the migration from version 4 to 5.
+* **Acceptance Criteria:**
+  * Device tests store, change and delete a recipe.
+  * A device test updates a version 4 database and leaves its plans, bakes and topping sets unchanged.
+
+### Task 12.3: DoughLab and Recipes Sections (`:composeApp`, `:feature:recipes`)
+
+* \[ \] **Task 12.3 Complete**
+* **Scope:**
+  * Bottom bar with DoughLab and Recipes, each with its own back stack.
+  * Recipe list with search and an empty state.
+* **Acceptance Criteria:**
+  * Each section keeps its place after switching and after process death.
+  * The existing end-to-end suite passes on a shrunk build.
+
+### Task 12.4: Rebrand to KitchenLab (`:androidApp`)
+
+* \[ \] **Task 12.4 Complete**
+* **Scope:**
+  * The app is called KitchenLab. DoughLab stays as the name of the dough section in the bottom bar, next to Recipes.
+  * New launcher icon from `design/kitchenlab-icon.svg` and its monochrome version, and a notification icon that fits them. Colors and typography stay.
+  * Release title, APK file name and documents use the new name.
+  * The application ID, signing key, database, code packages, Gradle names and GitHub repository keep the old one, so that the app updates without losing data.
+* **Acceptance Criteria:**
+  * On an emulator, a signed build of the previous version updates to the new one through the in-app updater, shows the new name and icon, and keeps its plans and bakes.
+  * The icon is recognisable in round and square masks, and as a themed icon in light and dark.
+  * The end-to-end suite passes on a shrunk build.
+
+### Task 12.5: Recipe Editor (`:feature:recipes`)
+
+* \[ \] **Task 12.5 Complete**
+* **Scope:**
+  * Add, edit, duplicate and delete recipes, reorder ingredients and steps, add sections and choose the main ingredient.
+  * A clear choice between an amount and text only, with a `Won't scale` label for the second.
+  * Amounts found in steps and notes are highlighted, and scaling can be turned off for each.
+* **Acceptance Criteria:**
+  * `commonTest` covers saving, validation, reordering and duplicating.
+  * A recipe with every kind of quantity, a note and six steps can be entered in full on an emulator, and its text-only quantities are marked as not scaling.
+  * An unfinished recipe survives process death.
+
+### Task 12.6: Recipe Screen (`:feature:recipes`)
+
+* \[ \] **Task 12.6 Complete**
+* **Scope:**
+  * Set the amount of the main ingredient or the servings, and read the scaled ingredients and steps.
+* **Acceptance Criteria:**
+  * `commonTest` covers both ways of scaling and returning to the original.
+  * The end-to-end suite scales the invented recipe to 800 g and back on a shrunk build, in EN and PL, and the saved recipe stays the same.
+  * The chosen amount survives process death.
+
+### Task 12.7: Shopping Ticks and Backup (`:feature:recipes`)
+
+* \[ \] **Task 12.7 Complete**
+* **Scope:**
+  * Tick ingredients off and clear all ticks.
+  * Export all recipes to a file and import them.
+* **Acceptance Criteria:**
+  * Ticks survive a restart and can be cleared at once.
+  * Recipes exported from one emulator import on another without losses, and importing them again adds no duplicates.
+  * A damaged file is refused with a message, and changes nothing.
+
+### Later, Not in This Phase
+
+* **Recipes recorded by Gemini:** the user describes or dictates a recipe and the app fills it in. The in-app assistant can get a function for this. The Gemini app can call functions only of apps in Google's preview program, so until then its text would be shared with or pasted into DoughLab.
+* **Recipe from a link or pasted text:** read the recipe data many sites embed in their pages first, and use on-device AI only for the rest. The result always opens in the editor before it is saved.
+* Pasta dough calculator in the Dough section, linked from recipes such as lasagna. `DoughConfig` first needs to allow doughs without yeast and fermentation.
+* Assistant on the recipe screen, and step timers.

@@ -2,6 +2,8 @@
 
 ## 1. Purpose & Architectural Vision
 
+**Name:** from Task 12.4 on, the app is called **KitchenLab**, and DoughLab is only its dough section. The application ID (`io.buszi.doughlab`), database, code packages and repository keep the old name for good, because the installed app couldn't be updated otherwise or would gain nothing from it.
+
 Build a local-first, modular culinary planning mobile application starting with **Pizza Planning** (Napoletana and Teglia alla Romana calculators + ingredient/topping planner).
 
 Although the initial target is **Android only (`minSdk = 37`, Android 17)**, the project MUST be structured as a **Kotlin Multiplatform (KMP) + Compose Multiplatform (CMP)** application:
@@ -42,6 +44,7 @@ The app uses a **plugin-style modular architecture**. Adding a future culinary c
 :core:math                   // Pure math any dough can use: pan area, baker's %, biga, yeast estimate, prep timeline, DoughConfig & DoughPlanner contracts
 :core:pizza                  // Pizza-only models & math: Napoletana & Teglia inputs, toppings
 :core:focaccia               // Focaccia-only models & math
+:core:recipe                 // Written recipes: amounts, units, scaling. Independent of the dough planners
 :core:database               // Room KMP database, entities, DAOs, expect/actual DatabaseBuilderFactory, repositories
 :core:ui                     // Shared CMP theme, Material 3 components (IngredientList, StepTimeline, SearchBar)
 :core:ai                     // Shared AI tool facades/use-cases invoked by Android AppFunctions & future Ktor MCP
@@ -50,6 +53,7 @@ The app uses a **plugin-style modular architecture**. Adding a future culinary c
 :feature:home                // Global searchable planner catalog + active saved plans list
 :feature:pizza               // MVP plugin: Napoletana & Teglia alla Romana calculators + topping/ingredient planner
 :feature:focaccia            // Focaccia calculator
+:feature:recipes             // Written recipes: list, editor and recipe screen
 // Future drop-in plugins:
 // :feature:pasta
 ```
@@ -57,7 +61,7 @@ The app uses a **plugin-style modular architecture**. Adding a future culinary c
 ### Strict Dependency Rules
 
 1. `:feature:*` modules MAY depend ONLY on `:core:*` modules. **Feature-to-feature dependencies are FORBIDDEN.**
-2. `:core:model`, `:core:math`, `:core:pizza` and `:core:focaccia` MUST have zero UI and zero database dependencies (pure Kotlin + `kotlinx.*` + `StringResource` refs where needed in model/UI metadata).
+2. `:core:model`, `:core:math`, `:core:pizza`, `:core:focaccia` and `:core:recipe` MUST have zero UI and zero database dependencies (pure Kotlin + `kotlinx.*` + `StringResource` refs where needed in model/UI metadata).
 3. Models and math specific to one culinary category live in their own `:core:<category>` module (e.g. `:core:pizza`), used only by the matching `:feature:<category>` and `:core:ai`. Shared code goes to `:core:math` only once a second category needs it, and shared dough screens to `:core:planner`.
 4. `:composeApp` is the only module that aggregates all `:feature:*` Koin `@Module` classes and navigation graphs.
 5. `:androidApp` depends on `:composeApp` and `:core:ai` and hosts Android-only platform integrations (`AppFunctionService`, Live Updates notification controller).
@@ -213,6 +217,21 @@ One planner (`focaccia`) for a soft, very wet focaccia, using `:core:focaccia`:
 * One session runs at a time; starting another replaces it. It ends with a "Time to bake" notification, and swiping the Live Update away keeps the timer running without it.
 * Exposed in `commonMain` via a `FermentationSessionTracker` interface so Android renders it as an **Android 17 Live Update (`MetricStyle`)**, displaying up to 3 live metrics (e.g., **Stage:** *Cold Ferment*, **Remaining:** *14h 20m*, **Target:** *4°C*) with semantic colors on the status bar, lock screen, and Always-On Display.
 
+### 5.5 Recipes (`:feature:recipes`)
+
+A section of its own for dishes written from start to end, such as an orzotto or a lasagna. A bottom bar in `:composeApp` switches between **DoughLab** (everything above) and **Recipes**, and each section keeps its own back stack. Recipes aren't planners: they don't use `PlannerDescriptor`, saved plans or bakes. The model and scaling are in `:core:recipe`.
+
+* **Recipe:** a title, base servings, ingredients, steps and optionally a main ingredient. Ingredients and steps can be grouped under optional section headings, such as *Ragù* and *Béchamel*. No recipes are built in; the user's own texts are in one language and aren't translated.
+* **Ingredient:** a name, a quantity and an optional note (*"finely diced"*, *"about 170 g"*). The quantity is one of:
+  * **Amount:** a number or a range (`4–5`) with a unit: g, ml, piece, clove, teaspoon, tablespoon or none. Both ends of a range scale. Large amounts are shown in kg or l.
+  * **Text only:** words such as *"a few sprigs"*, which never scale. The editor and the recipe say so.
+* **Step:** a short title and text.
+* **Amounts in texts:** in steps and notes, the editor recognises numbers and ranges followed by a weight or volume unit, in English and Polish spelling (`1,3 l`, `~170 g`). It highlights them, and the user can turn scaling off for each. Times, temperatures and percentages are never recognised. The text is stored as parts, plain or amount, so that later changes to the recognition don't alter saved recipes.
+* **Scaling:** one factor for the whole recipe, set through the main ingredient (500 g → 800 g is × 1.6) or the servings. The main ingredient must have a single number as its amount. Without one, only servings can be changed. Scaling never changes the saved recipe.
+* **Rounding:** only for display, never in the calculation. Rounded servings and pieces are marked as approximate (*"about 13"*).
+* **Shopping:** ingredients can be ticked off, and all ticks cleared at once. Ticks belong to the recipe but aren't part of its content.
+* **Backup:** all recipes can be exported to a file and imported from it. Importing a recipe that is already there doesn't duplicate it.
+
 ---
 
 ## 6. Data Layer (`:core:database`)
@@ -251,6 +270,13 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `category: String` (`PlannerCategory.name`)
    * `name: String`
    * `toppingsJson: String`
+5. `RecipeEntity` (planned, database version 5)
+   * `id: String` (UUID, kept in exported files so that an import can recognise the recipe)
+   * `title: String`
+   * `contentJson: String` (servings, ingredients, steps and sections from `:core:recipe`)
+   * `checkedIngredientIdsJson: String` (ticks, kept apart from the content and never exported)
+   * `createdAtEpochMillis: Long`
+   * `updatedAtEpochMillis: Long`
 
 ### Room KMP Implementation Rules (`expect/actual` Builder)
 

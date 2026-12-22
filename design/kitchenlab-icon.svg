@@ -1,0 +1,14 @@
+<!-- KitchenLab launcher icon: a cooking pot whose lid is the top of a lab flask. Source for Task 12.4.
+     108 x 108 like an Android adaptive icon; everything stays inside the 66-unit safe circle. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <rect id="background" width="108" height="108" fill="#B9532E"/>
+  <g id="foreground" transform="translate(54 54) scale(.94) translate(-54 -52.5)">
+    <path id="lid" fill="#FAF7F2" d="M46.5,30.5 H45.5 a3,3 0 0 1 0,-6 H62.5 a3,3 0 0 1 0,6 H61.5 V38 L75,50 a1,1 0 0 1 -.7,1.7 H33.7 a1,1 0 0 1 -.7,-1.7 L46.5,38 Z"/>
+    <path id="handles" fill="none" stroke="#FAF7F2" stroke-width="4" d="M35,59.5 H29 a3.8,3.8 0 0 0 0,7.6 H35 M73,59.5 H79 a3.8,3.8 0 0 1 0,7.6 H73"/>
+    <path id="pot" fill="#FAF7F2" d="M33.5,55.5 H74.5 V71 a8,8 0 0 1 -8,8 H41.5 a8,8 0 0 1 -8,-8 Z"/>
+    <path id="sauce" fill="#D9643A" d="M37.5,62.5 C43,59 48,64.5 54,62 C60,59.5 65,64 70.5,61.5 V70.5 a4.5,4.5 0 0 1 -4.5,4.5 H42 a4.5,4.5 0 0 1 -4.5,-4.5 Z"/>
+    <circle cx="44.5" cy="69" r="2.8" fill="#FAF7F2"/>
+    <circle cx="65.5" cy="70" r="2" fill="#FAF7F2"/>
+    <path id="leaf" fill="#4B5C47" transform="translate(51 64) scale(1.15)" d="M0,7.5 C-1.2,3.2 1.6,0 7,0 C7.8,5 4.8,8.4 0,7.5 Z"/>
+  </g>
+</svg>
