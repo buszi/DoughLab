@@ -105,7 +105,7 @@ class MvpSmokeTest(unittest.TestCase):
 
         app.restart()
         app.expect_text("saved_plan_summary", "5 balls · 68%")
-        app.expect_text("saved_plan_progress", "2/3 prepped")
+        self.assertFalse(app.is_shown("saved_plan_progress"), "Only bakes show what is prepped")
         app.tap("saved_plan_card")
         app.expect_text("plan_title", "Friday Napoletana")
         app.scroll_to("ingredient_basil")
@@ -193,7 +193,6 @@ class MvpSmokeTest(unittest.TestCase):
 
         app.restart()
         app.expect_text("saved_plan_summary", "1 pan · 100%")
-        app.expect_text("saved_plan_progress", "1/1 prepped")
         app.tap("saved_plan_card")
         app.expect_text("plan_title", "Friday focaccia")
 
@@ -249,6 +248,7 @@ class MvpSmokeTest(unittest.TestCase):
         app.restart()
         app.wait_for("active_plan_card")
         self.assertRegex(app.text("active_plan_bake_time"), r"^Bake \w+ \d+ \w+, 19:30$")
+        app.expect_text("saved_plan_progress", "0/3 prepped")
         app.scroll_to("saved_plan_card")
         app.restart()
         app.tap("active_plan_card")

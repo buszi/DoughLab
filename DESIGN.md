@@ -106,12 +106,12 @@
    * **Update Card (Conditional):** Shown below the search bar when a newer version is out. `primaryContainer` card with the version, a status line and an `Update` button, disabled while downloading. Progress and installing are left to Android's own notification and dialogs.
 2. **Category Filter Row:** Horizontally scrollable `FilterChip` row (`All`, `Pizza`, `Bread`, `Focaccia`, `Pasta` — dynamically populated from `PlannerRegistry`).
 3. **Active Fermentation Banner (Conditional):** `MetricStripCard` shown only when a fermentation timer is running. Tapping opens the active plan's Timeline tab.
-   * **Baking Now List (Conditional):** Bakes, the next one first, on the same cards as saved plans plus their bake time. Tapping opens the Timeline tab.
+   * **Baking Now List (Conditional):** Bakes, the next one first, on the same cards as saved plans plus their bake time and a right-aligned progress pill for the shopping list (`1/3 prepped` in `secondaryContainer`). Tapping opens the Timeline tab.
 4. **Planners Grid (`Planners` section):**
    * 2-column grid of cards (`aspectRatio` \~ `1.05f` or min height `132.dp`).
    * Each card: minimalist 28.dp vector icon in `primaryContainer` circle, planner title (`Pizza Napoletana`, `Teglia alla Romana`), and 1-line spec tag (`60–75% hydr.` / `Pan area · 80% hydr.`).
 5. **Saved Plans List (`Saved Plans` section):** Plans kept as templates, without dates. They stay here while they are being baked.
-   * Vertical list of compact cards showing: Plan Title (`Friday Napoletana`), batch metadata (`4 balls · 65%`), and a right-aligned progress pill (`4/8 prepped` in `secondaryContainer`).
+   * Vertical list of compact cards showing: Plan Title (`Friday Napoletana`), and batch metadata (`4 balls · 65%`). No progress, since they are only templates.
 
 ### Screen 2: Pizza Calculator (`:feature:pizza`)
 

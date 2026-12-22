@@ -61,7 +61,8 @@ internal fun SavedPlanCard(plan: SavedPlanCardUi, onClick: () -> Unit, modifier:
                     )
                 }
             }
-            if (plan.ingredientCount > 0) {
+            // A saved plan is only a template, so there is nothing to prepare until it is baked.
+            if (plan.bakeAt != null && plan.ingredientCount > 0) {
                 Text(
                     text = stringResource(Res.string.home_plan_progress, plan.checkedCount, plan.ingredientCount),
                     modifier = Modifier
