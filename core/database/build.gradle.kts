@@ -1,11 +1,41 @@
 plugins {
     id("doughlab.kmp.library")
+    id("doughlab.kmp.koin")
+    alias(libs.plugins.androidxRoom3)
 }
 
 kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+    android {
+        withDeviceTest {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
+    }
     sourceSets {
         commonMain.dependencies {
             api(project(":core:model"))
+            api(libs.kotlinx.coroutines.core)
+            implementation(libs.androidx.room3.runtime)
+        }
+        androidMain.dependencies {
+            implementation(libs.androidx.sqlite.framework)
+        }
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlin.testJunit)
+            implementation(libs.androidx.testRunner)
+            implementation(libs.androidx.testCore)
+            implementation(libs.koin.android)
         }
     }
+}
+
+room3 {
+    schemaDirectory("$projectDir/schemas")
+}
+
+dependencies {
+    add("kspAndroid", libs.androidx.room3.compiler)
 }

@@ -25,7 +25,8 @@ Read the relevant section before starting a task; don't work from memory of them
 - `:core:ui` holds `DoughLabTheme`, the shared components and the font. Use `TextStyle.tabular()` for numbers. Dialogs and bottom sheets need `Modifier.exposeTestTags()` on their content, since they don't inherit it from `App()`.
 - Generated resources are `<module namespace>.resources.Res`.
 - `App()` shows a temporary `ComponentCatalog` with hardcoded sample text; Task 4.1 deletes it.
-- Room is Room 3: package `androidx.room3`, not `androidx.room`.
+- Koin silently ignores annotations on `actual` classes, and the config check doesn't notice. Provide them through an annotated function in `androidMain` instead.
+- Room is Room 3: package `androidx.room3`, not `androidx.room`. Features use `PlanRepository`, never DAOs or entities. Changing an entity needs a version bump and a migration; commit the new file in `core/database/schemas/`.
 
 ## Commands
 

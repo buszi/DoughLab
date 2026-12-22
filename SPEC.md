@@ -208,13 +208,15 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `id: String`
    * `planId: String` (FK -> `SavedPlanEntity.id`, `ON DELETE CASCADE`)
    * `name: String`
+   * `customLabel: String?`
    * `amountGrams: Double`
+   * `bakersPercentage: Double?`
    * `role: String` (`IngredientRole.name`)
    * `isChecked: Boolean`
    * `sortOrder: Int`
 3. `BakeNoteEntity` (lightweight hook for bake history & AI queries)
    * `id: String`
-   * `planId: String`
+   * `planId: String` (FK -> `SavedPlanEntity.id`, `ON DELETE CASCADE`)
    * `rating: Int?`
    * `notes: String`
    * `createdAtEpochMillis: Long`

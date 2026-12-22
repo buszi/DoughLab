@@ -76,7 +76,7 @@
 
 ### Task 3.1: Room 3 KMP Schema & `expect/actual` OS SQLite Builder
 
-* \[ \] **Task 3.1 Complete**
+* \[x\] **Task 3.1 Complete**
 * **Scope:**
   * Define `SavedPlanEntity`, `PlanIngredientEntity` (with cascade delete FK), `BakeNoteEntity`, DAOs, and `AppDatabase` (`@ConstructedBy(AppDatabaseConstructor::class)`) in `commonMain`.
   * Implement `expect/actual` `DatabaseBuilderFactory` using `androidx.sqlite:sqlite-framework` (`AndroidSQLiteDriver`) in `androidMain`.
