@@ -1,7 +1,9 @@
 package io.buszi.doughlab.core.pizza.napoletana
 
-import io.buszi.doughlab.core.pizza.dough.PrefermentMode
-import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
+import io.buszi.doughlab.core.math.dough.Biga
+import io.buszi.doughlab.core.math.dough.PrefermentMode
+import io.buszi.doughlab.core.math.yeast.FermentationProfile
+import io.buszi.doughlab.core.math.yeast.YeastEstimator
 import kotlinx.serialization.Serializable
 
 /**
@@ -29,9 +31,20 @@ data class NapoletanaInput(
         require(hydrationPercent in HYDRATION_PERCENT) { "Hydration must be in $HYDRATION_PERCENT %, was $hydrationPercent" }
         require(saltPercent in SALT_PERCENT) { "Salt must be in $SALT_PERCENT %, was $saltPercent" }
         require(bigaFlourPercent in BIGA_FLOUR_PERCENT) { "Biga flour must be in $BIGA_FLOUR_PERCENT %, was $bigaFlourPercent" }
-        require(yeastPercentOverride == null || yeastPercentOverride in YEAST_PERCENT) {
-            "Yeast must be in $YEAST_PERCENT %, was $yeastPercentOverride"
+        require(yeastPercentOverride == null || yeastPercentOverride in YeastEstimator.FRESH_PERCENT) {
+            "Yeast must be in ${YeastEstimator.FRESH_PERCENT} %, was $yeastPercentOverride"
         }
+    }
+
+    /** A yeast dose means something else in a biga, and an untouched schedule should fit the new method. */
+    fun withPreferment(mode: PrefermentMode): NapoletanaInput {
+        if (mode == prefermentMode) return this
+        val isUntouched = fermentation == defaultFermentation(prefermentMode)
+        return copy(
+            prefermentMode = mode,
+            yeastPercentOverride = null,
+            fermentation = if (isUntouched) defaultFermentation(mode) else fermentation,
+        )
     }
 
     companion object {
@@ -40,7 +53,6 @@ data class NapoletanaInput(
         val HYDRATION_PERCENT = 55.0..75.0
         val SALT_PERCENT = 1.5..3.5
         val BIGA_FLOUR_PERCENT = 20.0..100.0
-        val YEAST_PERCENT = 0.01..3.0
 
         /** A ripe biga goes straight to a same-day rise; a direct dough gets a night in the fridge. */
         fun defaultFermentation(mode: PrefermentMode): FermentationProfile = when (mode) {

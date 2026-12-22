@@ -9,5 +9,8 @@ sealed interface Pan {
     companion object {
         /** Accepted length of any side or diameter. */
         val DIMENSION_CM = 10.0..100.0
+
+        /** How many pans one dough can fill. */
+        const val MAX_COUNT = 10
     }
 }

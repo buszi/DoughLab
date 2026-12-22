@@ -1,13 +1,10 @@
 package io.buszi.doughlab.core.pizza.teglia
 
-import io.buszi.doughlab.core.pizza.dough.DoughBreakdown
-import io.buszi.doughlab.core.pizza.dough.DoughFormula
-import io.buszi.doughlab.core.pizza.yeast.YeastEstimator
+import io.buszi.doughlab.core.math.dough.DoughBreakdown
+import io.buszi.doughlab.core.math.dough.DoughFormula
+import io.buszi.doughlab.core.math.yeast.YeastEstimator
 
 object TegliaCalculator {
-    /** The yeast formula's author doubles the dose for pan pizza. */
-    private const val YEAST_FACTOR = 2.0
-
     fun calculate(input: TegliaInput): DoughBreakdown = DoughFormula(
         hydrationPercent = input.hydrationPercent,
         saltPercent = input.saltPercent,
@@ -23,6 +20,6 @@ object TegliaCalculator {
             saltPercent = input.saltPercent,
             oilPercent = input.oilPercent,
         )
-        return (percent * YEAST_FACTOR).coerceAtMost(TegliaInput.YEAST_PERCENT.endInclusive)
+        return (percent * YeastEstimator.PAN_FACTOR).coerceAtMost(YeastEstimator.FRESH_PERCENT.endInclusive)
     }
 }

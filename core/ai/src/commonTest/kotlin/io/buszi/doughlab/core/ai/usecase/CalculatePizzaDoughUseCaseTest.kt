@@ -2,6 +2,7 @@ package io.buszi.doughlab.core.ai.usecase
 
 import io.buszi.doughlab.core.ai.model.PanRequest
 import io.buszi.doughlab.core.ai.model.PizzaDoughRequest
+import io.buszi.doughlab.core.math.dough.Biga
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -46,6 +47,17 @@ class CalculatePizzaDoughUseCaseTest {
         val dough = calculate(PizzaDoughRequest("pizza_teglia", pans = pans))
         assertEquals(listOf(720.0, 482.55), dough.doughPerPanGrams)
         assertEquals(1202.55, dough.totalDoughGrams)
+    }
+
+    @Test
+    fun calculatesFocaccia() {
+        val dough = calculate(PizzaDoughRequest("focaccia", hydrationPercent = 100.0))
+        assertEquals("focaccia", dough.plannerId)
+        assertEquals(960.0, dough.totalDoughGrams)
+        assertEquals(dough.total.flourGrams, dough.total.waterGrams)
+        assertInvalid("Hydration", PizzaDoughRequest("focaccia", hydrationPercent = 60.0))
+        assertInvalid("Dough balls", PizzaDoughRequest("focaccia", ballCount = 4))
+        assertInvalid("don't fit", PizzaDoughRequest("focaccia", fermentationHours = 5.0))
     }
 
     @Test

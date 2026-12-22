@@ -1,7 +1,7 @@
 package io.buszi.doughlab.core.ai.model
 
-import io.buszi.doughlab.core.pizza.config.PizzaConfig
-import io.buszi.doughlab.core.pizza.config.PizzaStyle
+import io.buszi.doughlab.core.math.dough.DoughBatch
+import io.buszi.doughlab.core.math.dough.DoughConfig
 import kotlinx.serialization.Serializable
 
 /**
@@ -21,7 +21,7 @@ data class DoughCalculation(
     val doughPerPanGrams: List<Double>,
 )
 
-internal fun PizzaConfig.toCalculation(): DoughCalculation {
+internal fun DoughConfig.toCalculation(): DoughCalculation {
     val dough = calculate()
     return DoughCalculation(
         plannerId = plannerId,
@@ -30,9 +30,6 @@ internal fun PizzaConfig.toCalculation(): DoughCalculation {
         total = dough.total.toAmounts(),
         biga = dough.biga?.toAmounts(),
         finalDough = dough.finalDough.toAmounts(),
-        doughPerPanGrams = when (style) {
-            PizzaStyle.NAPOLETANA -> emptyList()
-            PizzaStyle.TEGLIA -> teglia.pans.map { teglia.doughWeightFor(it).rounded() }
-        },
+        doughPerPanGrams = (batch as? DoughBatch.Pans)?.gramsPerPan.orEmpty().map { it.rounded() },
     )
 }

@@ -22,8 +22,8 @@ class ListPlannersUseCaseTest {
     @Test
     fun listsEverythingWithoutAQuery() = runTest {
         assertEquals(PlannerInfo("pizza_napoletana", "Pizza Napoletana", "About Pizza Napoletana", "pizza"), listPlanners().first())
-        assertEquals(listOf("pizza_napoletana", "pizza_teglia"), ids(null))
-        assertEquals(listOf("pizza_napoletana", "pizza_teglia"), ids(" "))
+        assertEquals(listOf("pizza_napoletana", "pizza_teglia", "focaccia"), ids(null))
+        assertEquals(listOf("pizza_napoletana", "pizza_teglia", "focaccia"), ids(" "))
     }
 
     @Test
@@ -31,6 +31,7 @@ class ListPlannersUseCaseTest {
         assertEquals(listOf("pizza_teglia"), ids("teglia"))
         assertEquals(listOf("pizza_napoletana"), ids("NEAPOLITANSKA pizza"))
         assertEquals(listOf("pizza_napoletana", "pizza_teglia"), ids("pizza"))
-        assertEquals(emptyList(), ids("focaccia"))
+        assertEquals(listOf("focaccia"), ids("focaccia"))
+        assertEquals(emptyList(), ids("bagel"))
     }
 }

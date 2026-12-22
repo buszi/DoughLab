@@ -1,9 +1,12 @@
 package io.buszi.doughlab.core.ai
 
 import androidx.navigation3.runtime.NavKey
+import io.buszi.doughlab.core.focaccia.FocacciaConfig
+import io.buszi.doughlab.core.math.dough.DoughIngredientKeys
+import io.buszi.doughlab.core.math.dough.DoughPlanner
 import io.buszi.doughlab.core.model.planner.PlannerCategory
-import io.buszi.doughlab.core.model.planner.PlannerDescriptor
 import io.buszi.doughlab.core.model.planner.PlannerRegistry
+import io.buszi.doughlab.core.pizza.config.PizzaConfig
 import io.buszi.doughlab.core.pizza.config.PizzaStyle
 import io.buszi.doughlab.core.pizza.ingredient.PizzaIngredientKeys
 import org.jetbrains.compose.resources.DrawableResource
@@ -12,8 +15,8 @@ import org.jetbrains.compose.resources.StringResource
 
 /** Texts are their own resource keys. */
 @OptIn(InternalResourceApi::class)
-class FakePlanner(override val id: String, title: String, tags: String) : PlannerDescriptor {
-    override val category = PlannerCategory.PIZZA
+class FakePlanner(override val id: String, title: String, tags: String) : DoughPlanner {
+    override val category = if (id == FocacciaConfig.PLANNER_ID) PlannerCategory.FOCACCIA else PlannerCategory.PIZZA
     override val titleRes = StringResource(title, title, emptySet())
     override val subtitleRes = StringResource("About $title", "About $title", emptySet())
     override val iconRes = DrawableResource("icon", emptySet())
@@ -23,12 +26,15 @@ class FakePlanner(override val id: String, title: String, tags: String) : Planne
     override fun planRoute(planId: String, showTimeline: Boolean) = route
     override suspend fun stepTitle(titleKey: String) = "Step $titleKey"
     override suspend fun stepShortTitle(titleKey: String) = error("Not used")
+    override fun readConfig(configJson: String) =
+        if (id == FocacciaConfig.PLANNER_ID) FocacciaConfig.fromJson(configJson) else PizzaConfig.fromJson(configJson)
+
     override suspend fun describePlan(configJson: String) = "About the plan"
 
     override suspend fun ingredientName(nameKey: String) = when (nameKey) {
-        PizzaIngredientKeys.FLOUR -> "Mąka"
+        DoughIngredientKeys.FLOUR -> "Mąka"
         PizzaIngredientKeys.FIOR_DI_LATTE -> "Fior di latte"
-        PizzaIngredientKeys.DOUGH_OIL, PizzaIngredientKeys.TOPPING_OIL -> "Olive oil"
+        DoughIngredientKeys.DOUGH_OIL, DoughIngredientKeys.TOPPING_OIL -> "Olive oil"
         else -> nameKey
     }
 }
@@ -37,5 +43,6 @@ val fakeRegistry = PlannerRegistry(
     listOf(
         FakePlanner(PizzaStyle.NAPOLETANA.plannerId, "Pizza Napoletana", "neapolitan, neapolitańska"),
         FakePlanner(PizzaStyle.TEGLIA.plannerId, "Teglia alla Romana", "roman, pan"),
+        FakePlanner(FocacciaConfig.PLANNER_ID, "Focaccia", "rosemary, pan"),
     ),
 )

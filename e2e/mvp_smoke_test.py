@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCREENSHOTS = ROOT / "e2e" / "build"
 NAPOLETANA = "planner_card_pizza_napoletana"
 TEGLIA = "planner_card_pizza_teglia"
+FOCACCIA = "planner_card_focaccia"
 
 options = argparse.Namespace()
 
@@ -125,6 +126,27 @@ class MvpSmokeTest(unittest.TestCase):
         app.expect_text("pan_1_dough_grams", "483 g")
         app.expect_text("result_total_dough_weight", "1,203 g")
         app.expect_text("result_batch", "2 pans")
+
+    def test_focaccia_plan_at_full_hydration_survives_restart(self):
+        app = self.app
+        app.start_fresh()
+        app.tap(FOCACCIA)
+        app.expect_text("result_total_dough_weight", "960 g")
+        app.expect_text("hydration_value", "80%")
+        app.tap("hydration_preset_100")
+        app.expect_text("hydration_value", "100%")
+        app.expect_text("result_total_dough_weight", "960 g")
+
+        self.save_plan("Friday focaccia")
+        app.expect_text("plan_batch", "1 pan")
+        app.tap("ingredient_rosemary")
+        app.wait_until(lambda: app.attribute("ingredient_rosemary", "checked") == "true", "the rosemary to be checked")
+
+        app.restart()
+        app.expect_text("saved_plan_summary", "1 pan · 100%")
+        app.expect_text("saved_plan_progress", "1/8 prepped")
+        app.tap("saved_plan_card")
+        app.expect_text("plan_title", "Friday focaccia")
 
     def test_live_timer_shows_on_home_and_as_live_update(self):
         app = self.app

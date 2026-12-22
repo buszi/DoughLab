@@ -3,6 +3,8 @@ package io.buszi.doughlab.di
 import io.buszi.doughlab.core.ai.AiKoinModule
 import io.buszi.doughlab.core.database.DatabaseKoinModule
 import io.buszi.doughlab.core.model.ModelKoinModule
+import io.buszi.doughlab.core.planner.PlannerKoinModule
+import io.buszi.doughlab.feature.focaccia.FocacciaKoinModule
 import io.buszi.doughlab.feature.home.HomeKoinModule
 import io.buszi.doughlab.feature.pizza.PizzaKoinModule
 import org.koin.core.annotation.Module
@@ -15,6 +17,8 @@ import org.koin.core.annotation.Module
         AiKoinModule::class,
         HomeKoinModule::class,
         PizzaKoinModule::class,
+        FocacciaKoinModule::class,
+        PlannerKoinModule::class,
     ],
 )
 class AppKoinModule

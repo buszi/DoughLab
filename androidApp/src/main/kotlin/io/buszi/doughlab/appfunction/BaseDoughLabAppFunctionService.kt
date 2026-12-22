@@ -63,7 +63,7 @@ abstract class BaseDoughLabAppFunctionService : AppFunctionService() {
     }
 
     /**
-     * Calculates how much flour, water, salt, fresh yeast and oil a pizza dough needs, without saving anything.
+     * Calculates how much flour, water, salt, fresh yeast and oil a pizza or focaccia dough needs, without saving anything.
      *
      * @param dough The dough to calculate, such as 4 napoletana balls at 68% hydration.
      * @return The amounts in grams.
@@ -75,7 +75,7 @@ abstract class BaseDoughLabAppFunctionService : AppFunctionService() {
     }
 
     /**
-     * Creates a pizza plan and saves it in the app, with the dough, Margherita toppings and a preparation timeline.
+     * Creates a pizza or focaccia plan and saves it in the app, with the dough, its usual toppings and a preparation timeline.
      *
      * @param title The name of the plan, such as "Friday pizza".
      * @param dough The dough to make.

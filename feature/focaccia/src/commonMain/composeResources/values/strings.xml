@@ -1,0 +1,8 @@
+<resources>
+    <string name="planner_focaccia_title">Focaccia</string>
+    <string name="planner_focaccia_subtitle">Any pan · 70–100% hydr.</string>
+    <string name="planner_focaccia_tags">italian, bread, flatbread, pan, tray, dough, airy, soft, rosemary, olive oil</string>
+    <string name="calculator_title">Focaccia calculator</string>
+    <string name="topping_rosemary">Fresh rosemary</string>
+    <string name="topping_coarse_salt">Coarse salt</string>
+</resources>

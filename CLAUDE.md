@@ -1,6 +1,6 @@
 # DoughLab
 
-Local-first culinary planner (pizza first). Kotlin Multiplatform + Compose Multiplatform, Android-only target for now (Android 17 / API 37).
+Local-first culinary planner (pizza and focaccia). Kotlin Multiplatform + Compose Multiplatform, Android-only target for now (Android 17 / API 37).
 
 ## Source documents
 
@@ -24,17 +24,18 @@ Read the relevant section before starting a task; don't work from memory of them
 - The KSP-generated `.module` extension is only visible from Android source sets, so tests that need it go in `androidHostTest`.
 - `:core:ui` holds `DoughLabTheme`, the shared components and the font. Use `TextStyle.tabular()` for numbers. Dialogs and bottom sheets need `Modifier.exposeTestTags()` on their content, since they don't inherit it from `App()`.
 - Generated resources are `<module namespace>.resources.Res`.
+- `:core:planner` holds what dough planners share: `CalculatorViewModel`, `CalculatorScaffold`, inputs, the saved plan screen, the assistant chat and the dough texts. A new dough implements `EditableDoughConfig` and extends `DoughPlannerDescriptor`; its feature adds only its inputs, toppings and routes. `:feature:focaccia` is the shortest example.
 - Feature modules apply `doughlab.feature` (Compose, Koin, serialization, `:core:model`, `:core:ui`). Navigation is Navigation 3: each feature exposes its `NavKey` routes, a `SerializersModule` listing all of them (a missing one crashes when the back stack is saved) and an `EntryProviderScope<NavKey>` extension, all wired in `AppNavigation.kt`; `:feature:home` opens planners and saved plans only through `PlannerDescriptor` (`route`, `planRoute`, `describePlan`).
 - Screen state that must survive process death goes through Respawn: one small `@Serializable` class in `savedStateHandle.respawnMutableStateFlow(...)`, with derived values recalculated. Test it on a device, since JVM tests have no `Bundle`.
 - Results passed back between screens go through Boomerang (`io.github.buszi.boomerang`), not yet added. For panes or sheets that stay visible, use its `ObservableBoomerangStore`.
 - The current time, time zone and calendar maths come from the injected `core.model.time.TimeCalculator`, never from `Clock.System` or `TimeZoneContext` in a ViewModel. Tests give it a fixed clock and zone.
-- Saved plans store localization keys (`PizzaIngredientKeys`, `PizzaStepKeys`) and `PizzaConfig` as JSON. Never rename the keys, and give new config fields a default, or old plans stop loading. A new key also needs an entry in `PizzaTexts.kt`.
+- Saved plans store localization keys (`DoughIngredientKeys`, `DoughStepKeys` and each category's own, such as `PizzaIngredientKeys`) and the category's `DoughConfig` as JSON. Never rename the keys, and give new config fields a default, or old plans stop loading. A new key also needs an entry in `DoughTexts.kt`, or in the feature's topping names.
 - The live timer is `FermentationSessionTracker` in `:core:model`, implemented in `androidApp/.../session` and bound in `sessionModule`. Koin's config check can't see it, so inject it with `@Provided`. The stage is always calculated from the clock (`FermentationSession.stageAt`), and an exact alarm wakes the app at each change.
-- AI integrations call the use cases in `:core:ai`, which return their own `@Serializable` models because `:androidApp` can't see `:core:pizza`. They throw `IllegalArgumentException` for bad input and `NoSuchElementException` for missing plans or ingredients.
+- AI integrations call the use cases in `:core:ai`, which return their own `@Serializable` models because `:androidApp` can't see the category modules. They read saved plans through `DoughPlanner.readConfig`, and `PizzaDoughRequest` also takes focaccia. They throw `IllegalArgumentException` for bad input and `NoSuchElementException` for missing plans or ingredients.
 - AppFunctions live in `androidApp/.../appfunction`. KDoc there is read by agents, so keep ranges and defaults in it in step with the code, and document DTO properties inline. An omitted optional value arrives as null or empty, never as its declared default. Function IDs contain `BaseDoughLabAppFunctionService`, so don't rename it.
 - AppFunctions are the tools of the in-app assistant and closed to other apps (`ACCESS_LEVEL_SELF`), so `adb` can list them but not run them. A new function needs that annotation, and one that changes data must also ask the user in `PlanTool`.
 - The assistant is `CulinaryAssistant` in `:core:ai`, implemented by `GeminiNanoAssistant` in `androidApp/.../assistant` and bound in `assistantModule` (`@Provided`, like the timer). It sends the whole open plan with every question (`DescribeSavedPlanUseCase`), so new plan data the model should know goes there, and only the functions in `PlanTool.NAMES` are given to it. Its calls are logged under `PlanTool`. The preview model sometimes writes a call into its answer instead of making it; `WrittenCallParser` finds those, and they go through `PlanTool` like the others. Emulators have no AICore, so the button is hidden there. To test the chat, run a copy of the project whose `ask` calls the tools directly, and use a release build, since R8 breaks ML Kit more easily than the rest.
-- `PizzaConfig` in `:core:pizza` is the saved plan format. Create plans with `PizzaConfig.toDraft`, so the app and AI save the same thing.
+- `PizzaConfig` and `FocacciaConfig` are the saved plan formats. Create plans with `DoughConfig.toDraft`, so the app and AI save the same thing.
 - A Live Update shows about 6 characters per metric: use `stepShortTitle` there. Check it with `adb shell dumpsys notification --noredact` (`PROMOTED_ONGOING`, `MetricStyle`).
 - The app updates itself from GitHub releases: `AppUpdater` in `:core:model`, implemented in `androidApp/.../update` and bound in `updateModule` (`@Provided`, like the timer). It is off in debug builds, whose signature differs. To test it, install a release build signed with a throwaway key on a separate emulator, and serve a newer one signed with the same key.
 - The app's version is `doughlab` in `gradle/libs.versions.toml`. The user starts `.github/workflows/release.yml` by hand to release it as `v<version>`. The `versionCode` is calculated from it in both `androidApp/build.gradle.kts` and `GitHubRelease`: keep them the same. Raise the version only when the user asks.
@@ -70,10 +71,10 @@ Appium skips installing an APK whose `versionCode` is already on the device, so 
 - One model per file, named after the type. Group related models into subpackages (e.g. `core.model.ingredient`, `core.model.planner`).
 - `commonMain` never imports `android.*` or `java.*`. Use `kotlin.uuid.Uuid`, `kotlinx.datetime`, `kotlinx.serialization`.
 - `:feature:*` depends only on `:core:*`, never on another feature. Only `:composeApp` aggregates features.
-- `:core:model`, `:core:math` and `:core:pizza` have no UI or database dependencies (`StringResource` references are the one exception).
-- Before editing `:core:*` or `:feature:home` for a feature, ask whether adding `:feature:focaccia` would need the same edit. If so, put it behind `PlannerDescriptor`.
+- `:core:model`, `:core:math`, `:core:pizza` and `:core:focaccia` have no UI or database dependencies (`StringResource` references are the one exception).
+- Before editing `:core:*` or `:feature:home` for a feature, ask whether adding `:feature:pasta` would need the same edit. If so, put it behind `PlannerDescriptor`.
 - Pizza-only models and math go in `:core:pizza`, used only by `:feature:pizza` and `:core:ai`. A new category gets its own `:core:<category>` module, registered in `ModuleRulesPlugin.kt`. `:core:math` is for code any dough can use.
-- `:core:math` and `:core:pizza` formulas get `commonTest` coverage before any UI uses them.
+- `:core:math` and `:core:<category>` formulas get `commonTest` coverage before any UI uses them.
 - Split screens into stateful `*Screen` (ViewModel) and stateless `*Content(uiState, onEvent)`.
 - Every component and screen has at least one preview in its own file: `@PreviewLightDark`, wrapped in `PreviewSurface`, showing its meaningful states. Sample text in previews may be hardcoded.
 - No hardcoded UI strings: every label, unit and search tag goes in both `values/` (EN) and `values-pl/` (PL).

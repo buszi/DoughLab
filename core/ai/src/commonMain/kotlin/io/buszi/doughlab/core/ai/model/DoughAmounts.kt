@@ -1,6 +1,6 @@
 package io.buszi.doughlab.core.ai.model
 
-import io.buszi.doughlab.core.pizza.dough.DoughPortion
+import io.buszi.doughlab.core.math.dough.DoughPortion
 import kotlinx.serialization.Serializable
 
 /** Ingredients to weigh out, rounded to 0.01 g. The yeast is fresh. */

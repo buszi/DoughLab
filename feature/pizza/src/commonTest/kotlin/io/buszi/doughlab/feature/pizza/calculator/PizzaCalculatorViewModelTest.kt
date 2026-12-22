@@ -1,24 +1,14 @@
 package io.buszi.doughlab.feature.pizza.calculator
 
 import androidx.lifecycle.SavedStateHandle
+import io.buszi.doughlab.core.math.dough.PrefermentMode
 import io.buszi.doughlab.core.math.pan.RoundPan
 import io.buszi.doughlab.core.model.time.TimeCalculator
 import io.buszi.doughlab.core.pizza.config.PizzaConfig
 import io.buszi.doughlab.core.pizza.config.PizzaStyle
-import io.buszi.doughlab.core.pizza.dough.PrefermentMode
 import io.buszi.doughlab.feature.pizza.FakePlanRepository
-import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorEvent.UpdateFermentation
-import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorEvent.UpdateNapoletana
-import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorEvent.UpdateTeglia
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.datetime.TimeZoneContext
+import io.buszi.doughlab.core.planner.calculator.CalculatorEvent
+import io.buszi.doughlab.core.planner.calculator.CalculatorEvent.UpdateFermentation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -28,6 +18,15 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZoneContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PizzaCalculatorViewModelTest {
@@ -58,7 +57,7 @@ class PizzaCalculatorViewModelTest {
         val viewModel = viewModel()
         assertEquals(Instant.parse("2026-12-23T18:00:00Z"), viewModel.state.bakeAt)
 
-        viewModel.onEvent(PizzaCalculatorEvent.MoveBakeDay(1))
+        viewModel.onEvent(CalculatorEvent.MoveBakeDay(1))
         assertEquals(Instant.parse("2026-12-24T18:00:00Z"), viewModel.state.bakeAt)
     }
 
@@ -87,20 +86,20 @@ class PizzaCalculatorViewModelTest {
         val viewModel = viewModel()
         assertEquals(1040.0, viewModel.totalGrams, 0.01)
 
-        viewModel.onEvent(UpdateNapoletana { it.copy(ballCount = it.ballCount + 1) })
+        viewModel.update { config -> config.copy(napoletana = config.napoletana.let { it.copy(ballCount = it.ballCount + 1) }) }
         assertEquals(1300.0, viewModel.totalGrams, 0.01)
     }
 
     @Test
     fun switchingStylesKeepsBothInputs() {
         val viewModel = viewModel()
-        viewModel.onEvent(UpdateNapoletana { it.copy(ballCount = 6) })
-        viewModel.onEvent(PizzaCalculatorEvent.SelectStyle(PizzaStyle.TEGLIA))
-        viewModel.onEvent(UpdateTeglia { it.copy(pans = it.pans + RoundPan(32.0)) })
+        viewModel.update { config -> config.copy(napoletana = config.napoletana.let { it.copy(ballCount = 6) }) }
+        viewModel.update { it.copy(style = PizzaStyle.TEGLIA) }
+        viewModel.update { config -> config.copy(teglia = config.teglia.let { it.copy(pans = it.pans + RoundPan(32.0)) }) }
         // 40 × 30 × 0.6 + π × 16² × 0.6
         assertEquals(1202.55, viewModel.totalGrams, 0.01)
 
-        viewModel.onEvent(PizzaCalculatorEvent.SelectStyle(PizzaStyle.NAPOLETANA))
+        viewModel.update { it.copy(style = PizzaStyle.NAPOLETANA) }
         assertEquals(1560.0, viewModel.totalGrams, 0.01)
     }
 
@@ -111,13 +110,13 @@ class PizzaCalculatorViewModelTest {
         viewModel.onEvent(UpdateFermentation { it.copy(totalHours = 48.0) })
         assertTrue(viewModel.state.yeastPercent < automatic)
 
-        viewModel.onEvent(PizzaCalculatorEvent.IncreaseYeast)
+        viewModel.onEvent(CalculatorEvent.IncreaseYeast)
         val manual = viewModel.state.yeastPercent
         viewModel.onEvent(UpdateFermentation { it.copy(totalHours = 6.0) })
         assertEquals(manual, viewModel.state.yeastPercent)
         assertEquals(manual, viewModel.state.breakdown.yeastPercent, 1e-9)
 
-        viewModel.onEvent(PizzaCalculatorEvent.ResetYeast)
+        viewModel.onEvent(CalculatorEvent.ResetYeast)
         assertNull(viewModel.state.config.yeastPercentOverride)
         assertTrue(viewModel.state.yeastPercent > automatic)
     }
@@ -125,17 +124,17 @@ class PizzaCalculatorViewModelTest {
     @Test
     fun yeastStaysInRangeHoweverOftenItIsStepped() {
         val viewModel = viewModel()
-        repeat(100) { viewModel.onEvent(PizzaCalculatorEvent.DecreaseYeast) }
+        repeat(100) { viewModel.onEvent(CalculatorEvent.DecreaseYeast) }
         assertEquals(0.01, viewModel.state.yeastPercent)
-        repeat(200) { viewModel.onEvent(PizzaCalculatorEvent.IncreaseYeast) }
+        repeat(200) { viewModel.onEvent(CalculatorEvent.IncreaseYeast) }
         assertEquals(3.0, viewModel.state.yeastPercent)
     }
 
     @Test
     fun choosingBigaAdaptsAnUntouchedScheduleAndDropsTheYeastOverride() {
         val viewModel = viewModel()
-        viewModel.onEvent(PizzaCalculatorEvent.IncreaseYeast)
-        viewModel.onEvent(PizzaCalculatorEvent.SelectPreferment(PrefermentMode.BIGA))
+        viewModel.onEvent(CalculatorEvent.IncreaseYeast)
+        viewModel.update { it.copy(napoletana = it.napoletana.withPreferment(PrefermentMode.BIGA)) }
 
         assertEquals(0.0, viewModel.state.config.fermentation.coldHours)
         assertEquals(1.0, viewModel.state.yeastPercent)
@@ -146,7 +145,7 @@ class PizzaCalculatorViewModelTest {
     fun choosingBigaKeepsAScheduleSetByTheUser() {
         val viewModel = viewModel()
         viewModel.onEvent(UpdateFermentation { it.copy(totalHours = 12.0) })
-        viewModel.onEvent(PizzaCalculatorEvent.SelectPreferment(PrefermentMode.BIGA))
+        viewModel.update { it.copy(napoletana = it.napoletana.withPreferment(PrefermentMode.BIGA)) }
 
         assertEquals(12.0, viewModel.state.config.fermentation.totalHours)
     }
@@ -160,7 +159,7 @@ class PizzaCalculatorViewModelTest {
             assertTrue(viewModel.state.startAt - now < 1.days, "$hours h")
         }
 
-        repeat(5) { viewModel.onEvent(PizzaCalculatorEvent.MoveBakeDay(-1)) }
+        repeat(5) { viewModel.onEvent(CalculatorEvent.MoveBakeDay(-1)) }
         assertTrue(viewModel.state.isStartInPast)
     }
 }

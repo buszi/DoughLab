@@ -1,0 +1,7 @@
+package io.buszi.doughlab.core.focaccia
+
+/** Localization keys of the calculated toppings. Stored with saved plans, so never rename them. */
+object FocacciaIngredientKeys {
+    const val ROSEMARY = "ingredient_rosemary"
+    const val COARSE_SALT = "ingredient_coarse_salt"
+}

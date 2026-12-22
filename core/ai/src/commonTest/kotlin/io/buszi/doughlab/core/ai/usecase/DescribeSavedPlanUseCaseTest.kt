@@ -2,19 +2,21 @@ package io.buszi.doughlab.core.ai.usecase
 
 import io.buszi.doughlab.core.ai.FakePlanRepository
 import io.buszi.doughlab.core.ai.fakeRegistry
+import io.buszi.doughlab.core.focaccia.FocacciaConfig
+import io.buszi.doughlab.core.math.dough.Biga
+import io.buszi.doughlab.core.math.dough.PrefermentMode
 import io.buszi.doughlab.core.model.time.TimeCalculator
 import io.buszi.doughlab.core.pizza.config.PizzaConfig
 import io.buszi.doughlab.core.pizza.config.PizzaStyle
-import io.buszi.doughlab.core.pizza.dough.PrefermentMode
 import io.buszi.doughlab.core.pizza.napoletana.NapoletanaInput
-import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class DescribeSavedPlanUseCaseTest {
     private val repository = FakePlanRepository()
@@ -50,5 +52,12 @@ class DescribeSavedPlanUseCaseTest {
         val text = describe(repository.createPlan(config.toDraft("Biga", bakeAt)))
         assertContains(text, "Biga, mixed first: flour ")
         assertContains(text, "Added to the ripe biga: ")
+    }
+
+    @Test
+    fun describesFocaccia() = runTest {
+        val text = describe(repository.createPlan(FocacciaConfig().toDraft("Focaccia", bakeAt)))
+        assertContains(text, "Whole dough: 960 g, hydration 80%")
+        assertContains(text, "Dough for each pan: 960 g")
     }
 }

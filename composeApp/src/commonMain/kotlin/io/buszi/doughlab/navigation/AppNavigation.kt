@@ -11,6 +11,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.buszi.doughlab.core.model.planner.PlannerRegistry
+import io.buszi.doughlab.feature.focaccia.focacciaEntries
+import io.buszi.doughlab.feature.focaccia.focacciaRoutes
 import io.buszi.doughlab.feature.home.HomeRoute
 import io.buszi.doughlab.feature.home.homeEntries
 import io.buszi.doughlab.feature.home.homeRoutes
@@ -20,7 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.modules.plus
 import org.koin.compose.koinInject
 
-internal val appRoutes = homeRoutes + pizzaRoutes
+internal val appRoutes = homeRoutes + pizzaRoutes + focacciaRoutes
 
 private val savedStateConfiguration = SavedStateConfiguration { serializersModule = appRoutes }
 
@@ -64,6 +66,7 @@ internal fun AppNavigation(
         entryProvider = entryProvider {
             homeEntries(onOpen = ::open)
             pizzaEntries(onBack = ::goBack, onPlanSaved = ::replaceCurrent)
+            focacciaEntries(onBack = ::goBack, onPlanSaved = ::replaceCurrent)
         },
     )
 }

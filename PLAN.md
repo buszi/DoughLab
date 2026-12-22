@@ -207,3 +207,19 @@
   * `commonTest` covers the new use case and the confirmation in the chat.
   * On an emulator, a release build calls every function used by the assistant, changes nothing when refused, and hides the button without AICore.
   * On a Pixel 10 Pro XL with the AICore Developer Preview, about 10 questions, half of them in Polish, use the right functions and repeat their numbers exactly.
+
+---
+
+## Phase 8: Focaccia
+
+### Task 8.1: Focaccia Calculator
+
+* \[x\] **Task 8.1 Complete**
+* **Scope:**
+  * Move the dough math to `:core:math`, and the calculator frame, saved plan and assistant chat to `:core:planner`, so that pizza and focaccia share them.
+  * `:core:focaccia` and `:feature:focaccia`: pans, hydration up to 100%, 48 h in total with a 5 h final rise in the pan, and toppings of oil, rosemary and coarse salt.
+  * The use cases in `:core:ai` calculate and read focaccia too.
+* **Acceptance Criteria:**
+  * `commonTest` covers the formula against a published recipe, the timeline, the toppings and reading saved plans.
+  * The end-to-end suite passes on a shrunk build, including a focaccia plan at 100% hydration that survives a restart.
+  * A pizza plan saved by the previous version opens unchanged after an update.

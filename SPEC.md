@@ -32,31 +32,33 @@ Although the initial target is **Android only (`minSdk = 37`, Android 17)**, the
 
 ## 3. Multi-Module Architecture
 
-The app uses a **plugin-style modular architecture**. Adding a future culinary category (e.g., `:feature:focaccia`, `:feature:pasta`, `:feature:sourdough`) MUST NOT modify existing feature modules, database core logic, search logic, or AppFunctions routing.
+The app uses a **plugin-style modular architecture**. Adding a future culinary category (e.g., `:feature:pasta`, `:feature:sourdough`) MUST NOT modify existing feature modules, database core logic, search logic, or AppFunctions routing.
 
 ```text
 :androidApp                  // Android Application, MainActivity, Manifest, AppFunctions Service, Live Updates controller
 :composeApp                  // KMP umbrella module: App() root composable, Navigation host, Koin @Module aggregator
 
 :core:model                  // Pure Kotlin domain models, PlannerDescriptor plugin contract, Search models
-:core:math                   // Pure math any dough can use: pan area, prep timeline
-:core:pizza                  // Pizza-only models & math: Napoletana & Teglia formulas, biga, pizza yeast model
+:core:math                   // Pure math any dough can use: pan area, baker's %, biga, yeast estimate, prep timeline, DoughConfig & DoughPlanner contracts
+:core:pizza                  // Pizza-only models & math: Napoletana & Teglia inputs, toppings
+:core:focaccia               // Focaccia-only models & math
 :core:database               // Room KMP database, entities, DAOs, expect/actual DatabaseBuilderFactory, repositories
 :core:ui                     // Shared CMP theme, Material 3 components (IngredientList, StepTimeline, SearchBar)
 :core:ai                     // Shared AI tool facades/use-cases invoked by Android AppFunctions & future Ktor MCP
+:core:planner                // Shared dough planner UI: calculator frame & inputs, saved plan, assistant chat, dough texts
 
 :feature:home                // Global searchable planner catalog + active saved plans list
 :feature:pizza               // MVP plugin: Napoletana & Teglia alla Romana calculators + topping/ingredient planner
+:feature:focaccia            // Focaccia calculator
 // Future drop-in plugins:
-// :feature:focaccia
 // :feature:pasta
 ```
 
 ### Strict Dependency Rules
 
 1. `:feature:*` modules MAY depend ONLY on `:core:*` modules. **Feature-to-feature dependencies are FORBIDDEN.**
-2. `:core:model`, `:core:math` and `:core:pizza` MUST have zero UI and zero database dependencies (pure Kotlin + `kotlinx.*` + `StringResource` refs where needed in model/UI metadata).
-3. Models and math specific to one culinary category live in their own `:core:<category>` module (e.g. `:core:pizza`), used only by the matching `:feature:<category>` and `:core:ai`. Shared code goes to `:core:math` only once a second category needs it.
+2. `:core:model`, `:core:math`, `:core:pizza` and `:core:focaccia` MUST have zero UI and zero database dependencies (pure Kotlin + `kotlinx.*` + `StringResource` refs where needed in model/UI metadata).
+3. Models and math specific to one culinary category live in their own `:core:<category>` module (e.g. `:core:pizza`), used only by the matching `:feature:<category>` and `:core:ai`. Shared code goes to `:core:math` only once a second category needs it, and shared dough screens to `:core:planner`.
 4. `:composeApp` is the only module that aggregates all `:feature:*` Koin `@Module` classes and navigation graphs.
 5. `:androidApp` depends on `:composeApp` and `:core:ai` and hosts Android-only platform integrations (`AppFunctionService`, Live Updates notification controller).
 
@@ -140,7 +142,7 @@ interface PlannerDescriptor {
   * Home screen catalog & category filters.
   * Global search across titles, subtitles, categories, and localized tags (EN & PL).
   * AI tool discovery (`listAvailablePlanners`).
-* `:composeApp` aggregates all modules in one root `@Module(includes = [ModelKoinModule::class, DatabaseKoinModule::class, AiKoinModule::class, HomeKoinModule::class, PizzaKoinModule::class])`. Adding `:feature:focaccia` later only requires adding `FocacciaKoinModule::class` to `includes` and registering its destination in the NavHost.
+* `:composeApp` aggregates all modules in one root `@Module(includes = [ModelKoinModule::class, DatabaseKoinModule::class, AiKoinModule::class, PlannerKoinModule::class, HomeKoinModule::class, PizzaKoinModule::class, FocacciaKoinModule::class])`. Adding another feature only requires adding its Koin module to `includes` and registering its routes and entries in `AppNavigation.kt`.
 * Enable Koin compile-time safety (`arg("KOIN_CONFIG_CHECK", "true")` in KSP) to catch missing bindings at build time. The check runs per Gradle module, so a feature's `@Module` must list in `includes` the Koin modules of the `:core:*` modules it injects from.
 
 ---
@@ -189,7 +191,19 @@ Registers two planners sharing `:core:pizza`:
 * `PizzaIngredients` in `:core:pizza` scales Margherita presets plus user-added custom toppings: per ball for Napoletana (75 g San Marzano tomatoes, 80 g Fior di Latte, 2 g basil, 7 g olive oil, within the AVPN 2024 ranges), per cm² of pan for Teglia (0.125 g tomatoes, 0.135 g Fior di Latte).
 * Produces a **unified checkable shopping & mise-en-place list** combining Dough Ingredients + Toppings, grouped by `IngredientRole` or shopping category.
 
-#### D. Active Fermentation Timer (Live Updates)
+### 5.3 Focaccia Module (`:feature:focaccia`)
+
+One planner (`focaccia`) for a soft, very wet focaccia, using `:core:focaccia`:
+
+* **Inputs:**
+  * Pans as in Teglia
+  * Surface dough factor (default `0.80` g/cm², range `0.60..1.30`). Recipes for a 40 × 30 cm pan use about 0.78
+  * Hydration (default `80.0` %, range `70.0..100.0`)
+  * Olive oil (default `4.0` %, range `0.0..10.0`) and salt (default `2.0` %, range `1.5..3.0`)
+  * Fermentation profile with 48 h in total by default, of which `2 h` for the first rise and `5 h` for the final rise in the pan. The yeast estimate is doubled as in Teglia
+* **Toppings:** per cm² of pan: 0.025 g olive oil, 0.0025 g rosemary, 0.004 g coarse salt. The last two are estimates, since recipes don't weigh them.
+
+### 5.4 Active Fermentation Timer (Live Updates)
 
 * Any saved plan with a timeline can start an active fermentation session.
 * One session runs at a time; starting another replaces it. It ends with a "Time to bake" notification, and swiping the Live Update away keeps the timer running without it.
@@ -341,10 +355,10 @@ The tools of the in-app assistant (8.3), built with `androidx.appfunctions`. The
 ### Non-Negotiable Rules for Coding Agents
 
 1. **Verify `commonMain` Purity:** Never import `android.*`, `java.time.*`, or `java.util.UUID` in `commonMain`. Use `kotlin.uuid.Uuid` (or KMP UUID helper) and `kotlinx.datetime`.
-2. **Unit Test Math First:** All `:core:math` and `:core:pizza` formulas (baker's %, biga flour-water subtraction, Teglia pan area, yeast estimation) MUST have deterministic unit tests in `commonTest` before wiring UI.
+2. **Unit Test Math First:** All `:core:math` and `:core:<category>` formulas (baker's %, biga flour-water subtraction, Teglia pan area, yeast estimation) MUST have deterministic unit tests in `commonTest` before wiring UI.
 3. **Stateful vs. Stateless Compose:** Separate `*Screen` (injects Koin ViewModel, collects `StateFlow`) from `*Content` (pure stateless composable taking `UiState` + event lambdas) for easy previews and testing.
 4. **No Hardcoded Strings:** Every visible label, error, unit suffix, and search tag goes into both `values/strings.xml` (EN) and `values-pl/strings.xml` (PL).
-5. **Preserve Plugin Decoupling:** Before adding code to `:feature:home` or `:core:*`, ask: *"Will this need editing when `:feature:focaccia` is added?"* If yes, abstract it behind `PlannerDescriptor` or `:core:model`.
+5. **Preserve Plugin Decoupling:** Before adding code to `:feature:home` or `:core:*`, ask: *"Will this need editing when `:feature:pasta` is added?"* If yes, abstract it behind `PlannerDescriptor` or `:core:model`.
 
 ### Recommended Execution Phases
 

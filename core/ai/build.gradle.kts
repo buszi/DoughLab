@@ -10,6 +10,7 @@ kotlin {
             api(project(":core:model"))
             implementation(project(":core:math"))
             implementation(project(":core:pizza"))
+            implementation(project(":core:focaccia"))
             implementation(project(":core:database"))
             implementation(libs.kotlinx.serialization.core)
         }

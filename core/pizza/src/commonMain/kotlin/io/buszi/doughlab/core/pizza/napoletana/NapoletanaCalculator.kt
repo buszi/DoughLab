@@ -1,10 +1,10 @@
 package io.buszi.doughlab.core.pizza.napoletana
 
-import io.buszi.doughlab.core.pizza.dough.Biga
-import io.buszi.doughlab.core.pizza.dough.DoughBreakdown
-import io.buszi.doughlab.core.pizza.dough.DoughFormula
-import io.buszi.doughlab.core.pizza.dough.PrefermentMode
-import io.buszi.doughlab.core.pizza.yeast.YeastEstimator
+import io.buszi.doughlab.core.math.dough.Biga
+import io.buszi.doughlab.core.math.dough.DoughBreakdown
+import io.buszi.doughlab.core.math.dough.DoughFormula
+import io.buszi.doughlab.core.math.dough.PrefermentMode
+import io.buszi.doughlab.core.math.yeast.YeastEstimator
 
 object NapoletanaCalculator {
     fun calculate(input: NapoletanaInput): DoughBreakdown {

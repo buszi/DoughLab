@@ -2,20 +2,20 @@ package io.buszi.doughlab.feature.pizza.calculator
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.savedstate.serialization.encodeToSavedState
+import io.buszi.doughlab.core.database.repository.PlanRepository
 import io.buszi.doughlab.core.math.pan.RectangularPan
 import io.buszi.doughlab.core.math.pan.RoundPan
-import io.buszi.doughlab.core.model.time.TimeCalculator
-import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorEvent.UpdateTeglia
-import io.buszi.doughlab.core.database.repository.PlanRepository
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import io.buszi.doughlab.core.model.plan.PlanDraft
 import io.buszi.doughlab.core.model.plan.SavedPlan
+import io.buszi.doughlab.core.model.time.TimeCalculator
+import io.buszi.doughlab.core.planner.calculator.CalculatorEvent
 import io.buszi.respawn.RespawnDefaults
-import kotlinx.datetime.TimeZoneContext
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZoneContext
+import org.junit.Test
 
 /** Runs on a device because saved state is an Android `Bundle`, which JVM tests don't have. */
 class PizzaCalculatorRestoreTest {
@@ -33,9 +33,9 @@ class PizzaCalculatorRestoreTest {
     @Test
     fun restoresTheInputsAfterProcessDeath() {
         val before = viewModel(SavedStateHandle())
-        before.onEvent(UpdateTeglia { it.copy(pans = listOf(RectangularPan(35.0, 25.0), RoundPan(28.0)), hydrationPercent = 85.0) })
-        before.onEvent(PizzaCalculatorEvent.MoveBakeTime(30))
-        before.onEvent(PizzaCalculatorEvent.IncreaseYeast)
+        before.update { config -> config.copy(teglia = config.teglia.copy(pans = listOf(RectangularPan(35.0, 25.0), RoundPan(28.0)), hydrationPercent = 85.0)) }
+        before.onEvent(CalculatorEvent.MoveBakeTime(30))
+        before.onEvent(CalculatorEvent.IncreaseYeast)
 
         val saved = encodeToSavedState(before.uiState.value.config)
         val after = viewModel(SavedStateHandle(mapOf(RespawnDefaults.DEFAULT_KEY to saved)))

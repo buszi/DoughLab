@@ -1,0 +1,8 @@
+<resources>
+    <string name="planner_focaccia_title">Focaccia</string>
+    <string name="planner_focaccia_subtitle">Blacha · 70–100% hydr.</string>
+    <string name="planner_focaccia_tags">włoska, chleb, blacha, forma, ciasto, puszysta, miękka, rozmaryn, oliwa</string>
+    <string name="calculator_title">Kalkulator focacci</string>
+    <string name="topping_rosemary">Świeży rozmaryn</string>
+    <string name="topping_coarse_salt">Sól gruboziarnista</string>
+</resources>

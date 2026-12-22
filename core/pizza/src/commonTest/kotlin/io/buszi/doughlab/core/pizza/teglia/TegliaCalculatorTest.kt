@@ -2,7 +2,7 @@ package io.buszi.doughlab.core.pizza.teglia
 
 import io.buszi.doughlab.core.math.pan.RectangularPan
 import io.buszi.doughlab.core.math.pan.RoundPan
-import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
+import io.buszi.doughlab.core.math.yeast.FermentationProfile
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals

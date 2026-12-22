@@ -131,7 +131,9 @@
    * High-contrast `surfaceContainerLowest` card with `Total Dough: 1,040 g` header and clean tabular rows for Flour, Water, Salt, Yeast (with both grams and `%`). With a biga it expands to a Biga / Final dough table.
    * When the window is wider than tall, the card sits beside the inputs instead of below them.
 
-### Screen 3: Plan Detail — Checklist & Timeline (`:feature:pizza`)
+**Focaccia Calculator (`:feature:focaccia`):** The same frame without a mode switcher. Inputs as in Teglia mode, with a hydration slider of `70..100` (chips `75%`, `80%`, `90%`, `100%`) and a surface factor of `0.60–1.30 g/cm²`.
+
+### Screen 3: Plan Detail — Checklist & Timeline (`:core:planner`)
 
 **Layout:** `Scaffold` with TopAppBar, tabbed content, and a floating `"Ask Assistant"` extended FAB / pill.
 

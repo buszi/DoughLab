@@ -1,8 +1,8 @@
 package io.buszi.doughlab.core.pizza.napoletana
 
-import io.buszi.doughlab.core.pizza.dough.DoughPortion
-import io.buszi.doughlab.core.pizza.dough.PrefermentMode
-import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
+import io.buszi.doughlab.core.math.dough.DoughPortion
+import io.buszi.doughlab.core.math.dough.PrefermentMode
+import io.buszi.doughlab.core.math.yeast.FermentationProfile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

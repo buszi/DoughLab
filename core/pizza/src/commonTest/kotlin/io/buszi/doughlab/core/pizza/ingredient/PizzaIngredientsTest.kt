@@ -1,5 +1,6 @@
 package io.buszi.doughlab.core.pizza.ingredient
 
+import io.buszi.doughlab.core.math.dough.DoughIngredientKeys
 import io.buszi.doughlab.core.math.pan.RectangularPan
 import io.buszi.doughlab.core.model.ingredient.IngredientItem
 import io.buszi.doughlab.core.pizza.napoletana.NapoletanaInput
@@ -40,7 +41,7 @@ class PizzaIngredientsTest {
     fun leavesOutDoughOilWhenThereIsNone() {
         val keys = PizzaIngredients.teglia(TegliaInput(oilPercent = 0.0)).map { it.nameKey }
 
-        assertEquals(false, PizzaIngredientKeys.DOUGH_OIL in keys)
+        assertEquals(false, DoughIngredientKeys.DOUGH_OIL in keys)
         assertEquals(keys.size, keys.toSet().size)
     }
 }

@@ -2,9 +2,9 @@ package io.buszi.doughlab.feature.pizza
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import io.buszi.doughlab.core.planner.plan.PlanDetailScreen
+import io.buszi.doughlab.core.planner.plan.model.PlanTab
 import io.buszi.doughlab.feature.pizza.calculator.PizzaCalculatorScreen
-import io.buszi.doughlab.feature.pizza.plan.PlanDetailScreen
-import io.buszi.doughlab.feature.pizza.plan.model.PlanTab
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic

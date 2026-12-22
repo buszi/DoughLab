@@ -15,6 +15,8 @@ kotlin {
             implementation(project(":core:ai"))
             implementation(project(":feature:home"))
             implementation(project(":feature:pizza"))
+            implementation(project(":feature:focaccia"))
+            implementation(project(":core:planner"))
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.serialization.json)

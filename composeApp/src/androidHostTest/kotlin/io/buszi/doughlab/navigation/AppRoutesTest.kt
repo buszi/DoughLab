@@ -3,6 +3,7 @@ package io.buszi.doughlab.navigation
 import androidx.navigation3.runtime.NavKey
 import io.buszi.doughlab.core.model.ModelKoinModule
 import io.buszi.doughlab.core.model.planner.PlannerRegistry
+import io.buszi.doughlab.feature.focaccia.FocacciaKoinModule
 import io.buszi.doughlab.feature.home.HomeRoute
 import io.buszi.doughlab.feature.pizza.PizzaKoinModule
 import kotlinx.serialization.PolymorphicSerializer
@@ -20,7 +21,7 @@ class AppRoutesTest {
     fun everyPlannerRouteCanBeSavedAndRestored() {
         val json = Json { serializersModule = appRoutes }
         val serializer = PolymorphicSerializer(NavKey::class)
-        val planners = koinApplication { modules(ModelKoinModule().module, PizzaKoinModule().module) }
+        val planners = koinApplication { modules(ModelKoinModule().module, PizzaKoinModule().module, FocacciaKoinModule().module) }
             .koin.get<PlannerRegistry>().planners
         assertTrue(planners.isNotEmpty())
 

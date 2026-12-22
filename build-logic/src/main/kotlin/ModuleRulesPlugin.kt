@@ -18,7 +18,10 @@ class ModuleRulesPlugin : Plugin<Project> {
     }
 
     /** Models and math of one culinary category, and the only modules that may use them. */
-    private val categoryUsers = mapOf(":core:pizza" to setOf(":feature:pizza", ":core:ai"))
+    private val categoryUsers = mapOf(
+        ":core:pizza" to setOf(":feature:pizza", ":core:ai"),
+        ":core:focaccia" to setOf(":feature:focaccia", ":core:ai"),
+    )
 
     private fun isAllowed(from: String, to: String): Boolean = when {
         to in categoryUsers -> from in categoryUsers.getValue(to)

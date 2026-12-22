@@ -1,6 +1,6 @@
 # DoughLab
 
-A local-first culinary and fermentation planner, starting with pizza: Napoletana and Teglia alla Romana dough calculators, topping planning, and prep timelines.
+A local-first culinary and fermentation planner, with dough calculators for pizza (Napoletana and Teglia alla Romana) and focaccia, topping planning, and prep timelines.
 
 Built with Kotlin Multiplatform and Compose Multiplatform. Android 17 (API 37) is the first target.
 

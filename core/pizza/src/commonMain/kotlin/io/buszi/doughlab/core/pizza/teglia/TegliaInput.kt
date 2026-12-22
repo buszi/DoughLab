@@ -2,7 +2,8 @@ package io.buszi.doughlab.core.pizza.teglia
 
 import io.buszi.doughlab.core.math.pan.Pan
 import io.buszi.doughlab.core.math.pan.RectangularPan
-import io.buszi.doughlab.core.pizza.yeast.FermentationProfile
+import io.buszi.doughlab.core.math.yeast.FermentationProfile
+import io.buszi.doughlab.core.math.yeast.YeastEstimator
 import kotlinx.serialization.Serializable
 
 /**
@@ -27,8 +28,8 @@ data class TegliaInput(
         require(hydrationPercent in HYDRATION_PERCENT) { "Hydration must be in $HYDRATION_PERCENT %, was $hydrationPercent" }
         require(oilPercent in OIL_PERCENT) { "Olive oil must be in $OIL_PERCENT %, was $oilPercent" }
         require(saltPercent in SALT_PERCENT) { "Salt must be in $SALT_PERCENT %, was $saltPercent" }
-        require(yeastPercentOverride == null || yeastPercentOverride in YEAST_PERCENT) {
-            "Yeast must be in $YEAST_PERCENT %, was $yeastPercentOverride"
+        require(yeastPercentOverride == null || yeastPercentOverride in YeastEstimator.FRESH_PERCENT) {
+            "Yeast must be in ${YeastEstimator.FRESH_PERCENT} %, was $yeastPercentOverride"
         }
     }
 
@@ -38,11 +39,10 @@ data class TegliaInput(
     fun doughWeightFor(pan: Pan): Double = pan.areaCm2 * surfaceFactor
 
     companion object {
-        val PAN_COUNT = 1..10
+        val PAN_COUNT = 1..Pan.MAX_COUNT
         val SURFACE_FACTOR = 0.45..0.75
         val HYDRATION_PERCENT = 70.0..90.0
         val OIL_PERCENT = 0.0..5.0
         val SALT_PERCENT = 1.5..3.5
-        val YEAST_PERCENT = 0.01..3.0
     }
 }

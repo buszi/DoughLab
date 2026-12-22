@@ -10,12 +10,8 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
-            implementation(project(":core:math"))
             implementation(project(":core:pizza"))
-            implementation(project(":core:database"))
-            implementation(project(":core:ai"))
-            implementation(libs.kotlinx.datetime)
-            implementation(libs.kotlinx.serialization.json)
+            implementation(project(":core:planner"))
             implementation(libs.respawn)
         }
         getByName("androidDeviceTest").dependencies {

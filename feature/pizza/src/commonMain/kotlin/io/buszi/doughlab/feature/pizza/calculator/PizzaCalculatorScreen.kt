@@ -1,10 +1,7 @@
 package io.buszi.doughlab.feature.pizza.calculator
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.buszi.doughlab.core.planner.calculator.CalculatorScreen
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -15,11 +12,7 @@ internal fun PizzaCalculatorScreen(
     onPlanSaved: (planId: String) -> Unit,
     viewModel: PizzaCalculatorViewModel = koinViewModel { parametersOf(plannerId) },
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val currentOnPlanSaved by rememberUpdatedState(onPlanSaved)
-
-    LaunchedEffect(viewModel) {
-        viewModel.savedPlanIds.collect { currentOnPlanSaved(it) }
+    CalculatorScreen(viewModel, onPlanSaved) { uiState ->
+        PizzaCalculatorContent(uiState, viewModel::onEvent, viewModel::update, viewModel::savePlan, onBack)
     }
-    PizzaCalculatorContent(uiState, viewModel::onEvent, viewModel::savePlan, onBack)
 }
