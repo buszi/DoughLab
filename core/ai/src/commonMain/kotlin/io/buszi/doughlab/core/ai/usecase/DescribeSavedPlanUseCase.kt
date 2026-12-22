@@ -1,0 +1,67 @@
+package io.buszi.doughlab.core.ai.usecase
+
+import io.buszi.doughlab.core.ai.model.DoughAmounts
+import io.buszi.doughlab.core.ai.model.PlanStep
+import io.buszi.doughlab.core.model.time.TimeCalculator
+import org.koin.core.annotation.Factory
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+/**
+ * Writes down everything about a saved plan for a language model, so that it doesn't have to look the plan up.
+ * The text is in English, with the names of ingredients and steps as the user sees them.
+ */
+@Factory
+class DescribeSavedPlanUseCase(
+    private val getPlan: GetSavedPlanUseCase,
+    private val getChecklist: GetSavedPlanChecklistUseCase,
+    private val timeCalculator: TimeCalculator,
+) {
+    /** @throws NoSuchElementException if the plan doesn't exist or can't be read. */
+    suspend operator fun invoke(planId: String): String {
+        val plan = getPlan(planId)
+        val dough = plan.dough
+        return buildString {
+            appendLine("Title: ${plan.title}")
+            if (plan.summary.isNotEmpty()) appendLine("Summary: ${plan.summary}")
+            plan.startAt?.let { appendLine("Start: ${format(it)}") }
+            plan.bakeAt?.let { appendLine("Bake: ${format(it)}") }
+            appendLine("Whole dough: ${format(dough.totalDoughGrams)} g, hydration ${format(dough.hydrationPercent)}%")
+            if (dough.doughPerPanGrams.isNotEmpty()) {
+                appendLine("Dough for each pan: ${dough.doughPerPanGrams.joinToString { "${format(it)} g" }}")
+            }
+            dough.biga?.let {
+                appendLine("Biga, mixed first: ${format(it)}")
+                appendLine("Added to the ripe biga: ${format(dough.finalDough)}")
+            }
+            appendLine("Ingredients:")
+            getChecklist(planId).items.forEach { item ->
+                val amount = if (item.amountGrams > 0) " ${format(item.amountGrams)} g" else ""
+                appendLine("- ${item.name}$amount, ${if (item.isChecked) "ticked" else "not ticked"}")
+            }
+            if (plan.steps.isNotEmpty()) {
+                appendLine("Steps:")
+                plan.steps.forEach { appendLine("- ${format(it)}") }
+            }
+        }.trim()
+    }
+
+    private fun format(step: PlanStep): String {
+        val end = step.durationMinutes?.let { " to ${format(step.startAt + it.minutes)}" }.orEmpty()
+        val temperature = step.temperatureCelsius?.let { ", ${format(it)} °C" }.orEmpty()
+        return "${step.title}: ${format(step.startAt)}$end$temperature"
+    }
+
+    private fun format(amounts: DoughAmounts) = listOf(
+        "flour" to amounts.flourGrams,
+        "water" to amounts.waterGrams,
+        "salt" to amounts.saltGrams,
+        "fresh yeast" to amounts.freshYeastGrams,
+        "olive oil" to amounts.oliveOilGrams,
+    ).filter { (_, grams) -> grams > 0 }.joinToString { (name, grams) -> "$name ${format(grams)} g" }
+
+    /** Not localized, because only the model reads it. */
+    private fun format(number: Double) = number.toString().removeSuffix(".0")
+
+    private fun format(instant: Instant) = timeCalculator.toLocal(instant).toModelText()
+}

@@ -22,6 +22,8 @@ import io.buszi.doughlab.core.ai.assistant.AssistantAction
 import io.buszi.doughlab.core.ai.assistant.AssistantProblem
 import io.buszi.doughlab.core.ai.assistant.AssistantReply
 import io.buszi.doughlab.core.ai.assistant.CulinaryAssistant
+import io.buszi.doughlab.core.ai.usecase.DescribeSavedPlanUseCase
+import io.buszi.doughlab.core.ai.usecase.toModelText
 import io.buszi.doughlab.core.model.time.TimeCalculator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +40,7 @@ import java.util.concurrent.ConcurrentHashMap
 /** Runs on the phone with Gemini Nano 4, which gets every number from the app's own functions. */
 class GeminiNanoAssistant(
     private val context: Context,
+    private val describePlan: DescribeSavedPlanUseCase,
     private val timeCalculator: TimeCalculator,
 ) : CulinaryAssistant {
 
@@ -81,7 +84,7 @@ class GeminiNanoAssistant(
             val conversation = conversations[planId] ?: startConversation(model, planId).also { conversations[planId] = it }
             conversation.confirm = confirm
             val answer = conversation.runner.getOrCreateSession(planId)
-                .runAsync(Content.builder().text(prompt).build())
+                .runAsync(Content.builder().text(question(prompt, planId)).build())
                 .textTokens()
                 .fold("") { text, token -> text + token }
                 .trim()
@@ -119,12 +122,14 @@ class GeminiNanoAssistant(
 
     private suspend fun startConversation(model: GenerativeModel, planId: String): Conversation {
         val conversation = Conversation()
-        val tools = AppFunctionAgentTools.discover(context).map { tool -> PlanTool(tool, planId) { conversation.confirm(it) } }
+        val tools = AppFunctionAgentTools.discover(context)
+            .filter { it.name in PlanTool.NAMES }
+            .map { tool -> PlanTool(tool, planId) { conversation.confirm(it) } }
         // Android needs a moment to find the functions after an installation.
         check(tools.isNotEmpty()) { "Android hasn't found the app's functions yet" }
         val agent = Agent.builder()
             .setName("DoughLab")
-            .setInstructions(instructions())
+            .setInstructions(INSTRUCTIONS)
             .addTools(tools)
             // Plans take a lot of the model's small memory, so older questions are forgotten.
             .setCompactionConfig(
@@ -135,16 +140,15 @@ class GeminiNanoAssistant(
         return conversation
     }
 
-    private fun instructions() = """
-        You help with homemade pizza in the DoughLab app. The user is looking at one saved plan.
-        To read that plan, call getSavedPlan with planTitleOrId "${PlanTool.OPEN_PLAN}". For its shopping list, call getSavedPlanChecklist with planTitleOrId "${PlanTool.OPEN_PLAN}".
-        To tick an ingredient, call updateIngredientChecked with planId "${PlanTool.OPEN_PLAN}".
-        For any other dough, call calculatePizzaDough. Save a new plan only when the user asks for it.
-        Never calculate or guess amounts and times yourself. Repeat the numbers from the functions exactly.
-        Yeast is always fresh yeast. A saved plan's dough can't be changed.
-        It is now ${timeCalculator.toLocal(timeCalculator.now())}.
-        Answer briefly, in the language of the user's question, without Markdown.
-    """.trimIndent()
+    /** Every question comes with the plan as it is now. Left to look it up, the model often didn't. */
+    private suspend fun question(prompt: String, planId: String) = """
+        |The plan open on the screen:
+        |${describePlan(planId)}
+        |
+        |Now: ${timeCalculator.toLocal(timeCalculator.now()).toModelText()}
+        |
+        |Question: $prompt
+    """.trimMargin()
 
     private fun GenAiException.toProblem(): AssistantProblem = when (errorCode) {
         GenAiException.ErrorCode.BUSY,
@@ -170,5 +174,15 @@ class GeminiNanoAssistant(
 
     private companion object {
         const val TAG = "GeminiNanoAssistant"
+
+        val INSTRUCTIONS = """
+            You help with homemade pizza in the DoughLab app. Every message has the plan open on the user's screen, then a question. "This plan", "the dough" or "it" means that plan.
+            Answer questions about it from that text, and copy its numbers and times exactly. Use the newest text, because the plan can change.
+            To tick or untick an ingredient, call updateIngredientChecked with planId "${PlanTool.OPEN_PLAN}".
+            For the amounts of a different dough, call calculatePizzaDough. Never calculate them yourself.
+            Call createAndSavePizzaPlan only when the user asks to save a new plan. The dough of a saved plan can't be changed.
+            Yeast is always fresh yeast.
+            Answer briefly, in the language of the question, without Markdown.
+        """.trimIndent()
     }
 }

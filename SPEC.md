@@ -319,7 +319,7 @@ The tools of the in-app assistant (8.3), built with `androidx.appfunctions`. The
 ### 8.3 In-App Assistant
 
 * `interface CulinaryAssistant` in `:core:ai` (`commonMain`) answers questions about the open plan. Problems are replies (`AssistantProblem`), never exceptions, and every change goes through a `confirm` callback, which the chat shows as a card.
-* `GeminiNanoAssistant` in `:androidApp` implements it on the phone with Gemini Nano 4 and the ML Kit GenAI Agent API (`com.google.mlkit:genai-agent`, an alpha). Its tools are the app's own AppFunctions, so every number comes from `:core:ai`.
+* `GeminiNanoAssistant` in `:androidApp` implements it on the phone with Gemini Nano 4 and the ML Kit GenAI Agent API (`com.google.mlkit:genai-agent`, an alpha). Every question is sent with the open plan written out by `DescribeSavedPlanUseCase` (amounts, ticks, steps and the time now), because the model can't be relied on to look it up. Its tools are three of the app's own AppFunctions: calculating another dough, saving a plan and ticking an ingredient.
 * `PlanTool` wraps each function: it fills in the open plan's ID, asks the user before saving a plan or ticking an ingredient, and gives errors back to the model.
 * There is one conversation per plan. It is forgotten when the user leaves the plan, and only the latest questions are kept.
 * On phones without AICore the assistant button is hidden. Pixel 10 phones need Developer options > AICore Settings > Enable AICore Developer Preview.
