@@ -169,8 +169,8 @@
 
 1. **Recipe List:** `KitchenLabSearchBar`, compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), each with a menu to duplicate or delete the recipe, and a floating `"+ Add recipe"` button. Deleting asks first. An `EmptyState` when there are no recipes or no matches.
 2. **Recipe Screen:**
-   * Title, and an edit action in the top bar. Until this screen exists, tapping a card opens the editor.
-   * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.
+   * Title, and an edit action in the top bar.
+   * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it, always in grams or milliliters and never in kilograms or liters. The number the user chose is shown as it is, and only what is calculated from it is rounded. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.
    * Ingredients as `IngredientRow`s with the scaled amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label.
    * Steps, numbered, with a bold title and large, easily readable text. Scaled amounts in it are bold and use tabular numerals.
 3. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.

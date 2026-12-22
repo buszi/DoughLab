@@ -1,12 +1,15 @@
 package io.buszi.kitchenlab.core.ui.component
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -17,7 +20,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -38,6 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * @param value formatted value including its unit, e.g. "260 g".
  * @param testTag prefix for the `_minus`, `_value` and `_plus` tags.
+ * @param onValueClick lets the user type the value, or null if it can only be stepped.
  */
 @Composable
 fun TactileStepperCard(
@@ -49,6 +55,7 @@ fun TactileStepperCard(
     modifier: Modifier = Modifier,
     decreaseEnabled: Boolean = true,
     increaseEnabled: Boolean = true,
+    onValueClick: (() -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier.testTag(testTag),
@@ -79,7 +86,21 @@ fun TactileStepperCard(
                 )
                 Text(
                     text = value,
-                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag("${testTag}_value"),
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            if (onValueClick == null) {
+                                Modifier
+                            } else {
+                                Modifier
+                                    .clip(MaterialTheme.shapes.small)
+                                    .clickable(role = Role.Button, onClick = onValueClick)
+                                    .heightIn(min = Spacing.minTouchTarget)
+                                    .wrapContentHeight()
+                            },
+                        )
+                        .padding(horizontal = 4.dp)
+                        .testTag("${testTag}_value"),
                     style = MaterialTheme.typography.headlineMedium.tabular(),
                     textAlign = TextAlign.Center,
                     maxLines = 1,

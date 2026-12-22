@@ -116,14 +116,18 @@ class MvpSmokeTest(unittest.TestCase):
         app.adb("shell", "input", "keyevent", "KEYCODE_BACK")
         app.wait_for("home_search_bar")
 
-    def test_recipe_is_written_in_english(self):
-        self.check_recipe_editor("en-US", decimal="1.5", stock="Bring 1.3 l of stock to a boil in a 3 l pot.", copy="Barley with squash (copy)")
+    def test_recipe_is_written_and_scaled_in_english(self):
+        self.check_recipe_editor("en-US", decimal="1.5", stock="Bring 1.3 l of stock to a boil in a 3 l pot.", copy="Barley with squash (copy)",
+                                 scaled={"servings": "about 13", "factor": "× 1.6", "squash": "2.4 kg", "garlic": "about 6–8 cloves",
+                                         "stock": "Bring 2.1 l of stock to a boil in a 3 l pot."})
 
-    def test_recipe_is_written_in_polish(self):
-        self.check_recipe_editor("pl-PL", decimal="1,5", stock="Zagotuj 1,3 l bulionu w garnku 3 l.", copy="Barley with squash (kopia)")
+    def test_recipe_is_written_and_scaled_in_polish(self):
+        self.check_recipe_editor("pl-PL", decimal="1,5", stock="Zagotuj 1,3 l bulionu w garnku 3 l.", copy="Barley with squash (kopia)",
+                                 scaled={"servings": "ok. 13", "factor": "× 1,6", "squash": "2,4 kg", "garlic": "ok. 6–8 ząbków",
+                                         "stock": "Zagotuj 2,1 l bulionu w garnku 3 l."})
 
-    def check_recipe_editor(self, locale: str, decimal: str, stock: str, copy: str):
-        """Writes an invented recipe with every kind of quantity, a note and six steps."""
+    def check_recipe_editor(self, locale: str, decimal: str, stock: str, copy: str, scaled: dict[str, str]):
+        """Writes an invented recipe with every kind of quantity, a note and six steps, and makes it from 800 g."""
         app = self.app
         app.start_fresh(locale)
         app.tap("section_recipes")
@@ -169,12 +173,20 @@ class MvpSmokeTest(unittest.TestCase):
         self.assertIn("500", summary)
         self.assertIn("8", summary)
 
+        app.tap("recipe_card")
+        self.check_scaling(stock, scaled)
+        app.tap("btn_back")
+        self.assertEqual(summary, app.text("recipe_summary"))
+
         app.tap("recipe_menu")
         app.tap("menu_duplicate")
         app.expect_text("recipe_title", copy)
         app.tap("recipe_card")
+        app.expect_text("recipe_heading", copy)
+        app.tap("btn_edit_recipe")
         app.expect_text("input_recipe_title", copy)
         app.tap("btn_close_editor")
+        app.tap("btn_back")
         app.tap("recipe_menu")
         app.tap("menu_delete")
         app.tap("btn_confirm_delete")
@@ -182,14 +194,53 @@ class MvpSmokeTest(unittest.TestCase):
 
         # Unsaved changes aren't lost without asking.
         app.tap("recipe_card")
+        app.tap("btn_edit_recipe")
         app.replace_text("input_servings", "6")
         app.back_until("btn_keep_editing")
         app.tap("btn_keep_editing")
         app.expect_text("input_servings", "6")
         app.tap("btn_close_editor")
         app.tap("btn_discard")
+        app.expect_text("size_servings_value", "8")
+        app.tap("btn_back")
         app.wait_for("recipe_card")
         self.assertEqual(summary, app.text("recipe_summary"))
+
+    def check_scaling(self, stock: str, scaled: dict[str, str]):
+        app = self.app
+        app.wait_for("recipe_factor")
+        # The squash, the garlic and the step with the stock.
+        tags = ("recipe_ingredient_1_amount", "recipe_ingredient_4_amount", "recipe_step_1_text")
+
+        def texts() -> list[str]:
+            found = []
+            for tag in tags:
+                app.scroll_in("recipe_content", tag)
+                found.append(app.text(tag))
+            app.scroll_in("recipe_content", "size_main_value")
+            return found
+
+        original = texts()
+        self.assertEqual(stock, original[-1])
+        app.tap("size_main_value")
+        app.replace_text("input_size", "800")
+        app.tap("btn_set_size")
+        app.expect_text("size_main_value", "800 g")
+        for _ in range(2):
+            app.expect_text("size_servings_value", scaled["servings"])
+            app.expect_text("recipe_factor", scaled["factor"])
+            self.assertEqual([scaled["squash"], scaled["garlic"], scaled["stock"]], texts())
+            app.return_after_process_death()
+            app.expect_text("size_main_value", "800 g")
+
+        app.tap("btn_original_size")
+        app.wait_until_gone("btn_original_size")
+        app.expect_text("size_servings_value", "8")
+        self.assertEqual(original, texts())
+        app.tap("size_servings_plus")
+        app.expect_text("size_servings_value", "9")
+        app.tap("size_servings_minus")
+        app.wait_until_gone("btn_original_size")
 
     def fill(self, tag: str, text: str):
         self.find(tag)

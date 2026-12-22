@@ -77,4 +77,15 @@
     <string name="unit_name_teaspoons">łyżeczki</string>
     <string name="unit_name_tablespoons">łyżki</string>
     <string name="unit_name_none">bez jednostki</string>
+    <string name="amount_about">ok. %1$s</string>
+    <string name="recipe_back">Wstecz</string>
+    <string name="recipe_edit">Edytuj</string>
+    <string name="recipe_servings">Porcje</string>
+    <string name="recipe_factor">× %1$s</string>
+    <string name="recipe_original">Wróć do oryginału</string>
+    <string name="recipe_original_size">Oryginalna wielkość</string>
+    <string name="recipe_ingredients">Składniki</string>
+    <string name="recipe_steps">Kroki</string>
+    <string name="recipe_set">Ustaw</string>
+    <string name="recipe_size_wrong">Podaj liczbę większą od 0</string>
 </resources>

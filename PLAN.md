@@ -348,7 +348,7 @@ See `SPEC.md` section 5.5 and `DESIGN.md` screens 4–6. The repository is publi
 
 ### Task 12.6: Recipe Screen (`:feature:recipes`)
 
-* \[ \] **Task 12.6 Complete**
+* \[x\] **Task 12.6 Complete**
 * **Scope:**
   * Set the amount of the main ingredient or the servings, and read the scaled ingredients and steps.
 * **Acceptance Criteria:**

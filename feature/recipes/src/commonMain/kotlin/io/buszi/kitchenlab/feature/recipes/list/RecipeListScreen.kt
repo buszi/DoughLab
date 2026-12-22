@@ -17,9 +17,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.koin.compose.viewmodel.koinViewModel
 
-/** @param onEdit receives null for a new recipe. */
 @Composable
-internal fun RecipeListScreen(onEdit: (recipeId: String?) -> Unit, viewModel: RecipeListViewModel = koinViewModel()) {
+internal fun RecipeListScreen(onOpen: (recipeId: String) -> Unit, onAdd: () -> Unit, viewModel: RecipeListViewModel = koinViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val searchState = rememberTextFieldState()
     var deletedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -32,7 +31,8 @@ internal fun RecipeListScreen(onEdit: (recipeId: String?) -> Unit, viewModel: Re
     RecipeListContent(
         uiState = uiState,
         searchState = searchState,
-        onEdit = onEdit,
+        onOpen = onOpen,
+        onAdd = onAdd,
         onDuplicate = { recipe -> scope.launch { viewModel.duplicate(recipe.id, getString(Res.string.recipe_copy_title, recipe.title)) } },
         onDelete = { deletedId = it.id },
     )

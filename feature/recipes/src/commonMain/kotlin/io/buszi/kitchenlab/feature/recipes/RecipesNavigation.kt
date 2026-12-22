@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import io.buszi.kitchenlab.feature.recipes.editor.RecipeEditorScreen
 import io.buszi.kitchenlab.feature.recipes.list.RecipeListScreen
+import io.buszi.kitchenlab.feature.recipes.recipe.RecipeScreen
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -11,6 +12,9 @@ import kotlinx.serialization.modules.subclass
 
 @Serializable
 data object RecipeListRoute : NavKey
+
+@Serializable
+data class RecipeRoute(val recipeId: String) : NavKey
 
 /** @property recipeId null to write a new recipe. */
 @Serializable
@@ -20,11 +24,13 @@ data class RecipeEditorRoute(val recipeId: String? = null) : NavKey
 val recipesRoutes = SerializersModule {
     polymorphic(NavKey::class) {
         subclass(RecipeListRoute::class)
+        subclass(RecipeRoute::class)
         subclass(RecipeEditorRoute::class)
     }
 }
 
 fun EntryProviderScope<NavKey>.recipesEntries(onOpen: (NavKey) -> Unit, onBack: () -> Unit) {
-    entry<RecipeListRoute> { RecipeListScreen(onEdit = { onOpen(RecipeEditorRoute(it)) }) }
+    entry<RecipeListRoute> { RecipeListScreen(onOpen = { onOpen(RecipeRoute(it)) }, onAdd = { onOpen(RecipeEditorRoute()) }) }
+    entry<RecipeRoute> { route -> RecipeScreen(route, onEdit = { onOpen(RecipeEditorRoute(route.recipeId)) }, onBack = onBack) }
     entry<RecipeEditorRoute> { RecipeEditorScreen(it, onClose = onBack) }
 }

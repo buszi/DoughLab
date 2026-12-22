@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,8 @@ import org.jetbrains.compose.resources.painterResource
  * @param amount formatted weight, e.g. "630 g".
  * @param onCheckedChange null for a plain row that can't be ticked.
  * @param supportingText small second line, e.g. "for 4 pizzas".
+ * @param amountModifier for the amount alone, such as its test tag.
+ * @param label shown under the other texts.
  * @param bakersPercentage formatted baker's percentage, or null to hide the pill.
  */
 @Composable
@@ -46,6 +50,8 @@ fun IngredientRow(
     modifier: Modifier = Modifier,
     supportingText: String? = null,
     bakersPercentage: String? = null,
+    amountModifier: Modifier = Modifier,
+    label: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -77,6 +83,7 @@ fun IngredientRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            label?.invoke()
         }
         if (bakersPercentage != null) {
             Text(
@@ -90,8 +97,11 @@ fun IngredientRow(
         }
         Text(
             text = amount,
+            // Words instead of a number can be long, and the name needs space too.
+            modifier = amountModifier.widthIn(max = 160.dp),
             style = MaterialTheme.typography.labelLarge.tabular(),
             fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.End,
         )
     }
 }

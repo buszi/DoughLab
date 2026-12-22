@@ -1,4 +1,4 @@
-package io.buszi.kitchenlab.feature.recipes.editor.component
+package io.buszi.kitchenlab.feature.recipes.component
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme

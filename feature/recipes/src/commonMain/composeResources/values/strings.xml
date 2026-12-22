@@ -77,4 +77,15 @@
     <string name="unit_name_teaspoons">tsp</string>
     <string name="unit_name_tablespoons">tbsp</string>
     <string name="unit_name_none">no unit</string>
+    <string name="amount_about">about %1$s</string>
+    <string name="recipe_back">Back</string>
+    <string name="recipe_edit">Edit</string>
+    <string name="recipe_servings">Servings</string>
+    <string name="recipe_factor">× %1$s</string>
+    <string name="recipe_original">Back to original</string>
+    <string name="recipe_original_size">Original size</string>
+    <string name="recipe_ingredients">Ingredients</string>
+    <string name="recipe_steps">Steps</string>
+    <string name="recipe_set">Set</string>
+    <string name="recipe_size_wrong">Enter a number above 0</string>
 </resources>

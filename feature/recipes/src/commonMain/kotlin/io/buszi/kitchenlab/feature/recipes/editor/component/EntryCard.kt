@@ -28,6 +28,7 @@ import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_delete
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
+import io.buszi.kitchenlab.feature.recipes.component.WontScaleLabel
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
 import io.buszi.kitchenlab.feature.recipes.format.amountText
 import io.buszi.kitchenlab.feature.recipes.resources.Res

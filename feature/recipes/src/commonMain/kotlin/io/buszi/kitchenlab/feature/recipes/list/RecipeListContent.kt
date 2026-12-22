@@ -60,17 +60,18 @@ import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 internal fun RecipeListContent(
     uiState: RecipeListUiState,
     searchState: TextFieldState,
-    onEdit: (recipeId: String?) -> Unit,
+    onOpen: (recipeId: String) -> Unit,
+    onAdd: () -> Unit,
     onDuplicate: (RecipeCardUi) -> Unit,
     onDelete: (RecipeCardUi) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize()) {
-        ListWithSearch(uiState, searchState, onEdit, onDuplicate, onDelete)
+        ListWithSearch(uiState, searchState, onOpen, onDuplicate, onDelete)
         ExtendedFloatingActionButton(
             text = { Text(stringResource(Res.string.recipe_add)) },
             icon = { Icon(painterResource(CoreRes.drawable.ic_add), contentDescription = null) },
-            onClick = { onEdit(null) },
+            onClick = onAdd,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
@@ -86,7 +87,7 @@ internal fun RecipeListContent(
 private fun ListWithSearch(
     uiState: RecipeListUiState,
     searchState: TextFieldState,
-    onEdit: (recipeId: String) -> Unit,
+    onOpen: (recipeId: String) -> Unit,
     onDuplicate: (RecipeCardUi) -> Unit,
     onDelete: (RecipeCardUi) -> Unit,
 ) {
@@ -102,7 +103,7 @@ private fun ListWithSearch(
         when {
             uiState.isLoading -> Unit
             uiState.recipes.isEmpty() -> EmptyList(uiState.hasRecipes)
-            else -> RecipeGrid(uiState.recipes, onEdit, onDuplicate, onDelete)
+            else -> RecipeGrid(uiState.recipes, onOpen, onDuplicate, onDelete)
         }
     }
 }
@@ -131,7 +132,7 @@ private fun EmptyList(hasRecipes: Boolean) {
 @Composable
 private fun RecipeGrid(
     recipes: List<RecipeCardUi>,
-    onEdit: (recipeId: String) -> Unit,
+    onOpen: (recipeId: String) -> Unit,
     onDuplicate: (RecipeCardUi) -> Unit,
     onDelete: (RecipeCardUi) -> Unit,
 ) {
@@ -156,7 +157,7 @@ private fun RecipeGrid(
         items(recipes, key = { it.id }) { recipe ->
             RecipeCard(
                 recipe = recipe,
-                onClick = { onEdit(recipe.id) },
+                onClick = { onOpen(recipe.id) },
                 onDuplicate = { onDuplicate(recipe) },
                 onDelete = { onDelete(recipe) },
                 modifier = Modifier.testTag("recipe_card"),
@@ -172,17 +173,17 @@ private fun RecipeListPreview() {
         RecipeCardUi("1", "Barley with squash", "pearl barley", DisplayAmount(500.0, null, DisplayUnit.GRAM), 8),
         RecipeCardUi("2", "Tomato soup", null, null, 4),
     )
-    PreviewSurface { RecipeListContent(RecipeListUiState(false, recipes, hasRecipes = true), rememberTextFieldState(), {}, {}, {}) }
+    PreviewSurface { RecipeListContent(RecipeListUiState(false, recipes, hasRecipes = true), rememberTextFieldState(), {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NoRecipesPreview() {
-    PreviewSurface { RecipeListContent(RecipeListUiState(isLoading = false), rememberTextFieldState(), {}, {}, {}) }
+    PreviewSurface { RecipeListContent(RecipeListUiState(isLoading = false), rememberTextFieldState(), {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NoMatchesPreview() {
-    PreviewSurface { RecipeListContent(RecipeListUiState(isLoading = false, hasRecipes = true), rememberTextFieldState("sushi"), {}, {}, {}) }
+    PreviewSurface { RecipeListContent(RecipeListUiState(isLoading = false, hasRecipes = true), rememberTextFieldState("sushi"), {}, {}, {}, {}) }
 }
