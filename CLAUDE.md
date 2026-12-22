@@ -47,9 +47,10 @@ Appium skips installing an APK whose `versionCode` is already on the device, so 
 - One model per file, named after the type. Group related models into subpackages (e.g. `core.model.ingredient`, `core.model.planner`).
 - `commonMain` never imports `android.*` or `java.*`. Use `kotlin.uuid.Uuid`, `kotlinx.datetime`, `kotlinx.serialization`.
 - `:feature:*` depends only on `:core:*`, never on another feature. Only `:composeApp` aggregates features.
-- `:core:model` and `:core:math` have no UI or database dependencies (`StringResource` references are the one exception).
+- `:core:model`, `:core:math` and `:core:pizza` have no UI or database dependencies (`StringResource` references are the one exception).
 - Before editing `:core:*` or `:feature:home` for a feature, ask whether adding `:feature:focaccia` would need the same edit. If so, put it behind `PlannerDescriptor`.
-- `:core:math` formulas get `commonTest` coverage before any UI uses them.
+- Pizza-only models and math go in `:core:pizza`, used only by `:feature:pizza` and `:core:ai`. A new category gets its own `:core:<category>` module, registered in `ModuleRulesPlugin.kt`. `:core:math` is for code any dough can use.
+- `:core:math` and `:core:pizza` formulas get `commonTest` coverage before any UI uses them.
 - Split screens into stateful `*Screen` (ViewModel) and stateless `*Content(uiState, onEvent)`.
 - Every component and screen has at least one preview in its own file: `@PreviewLightDark`, wrapped in `PreviewSurface`, showing its meaningful states. Sample text in previews may be hardcoded.
 - No hardcoded UI strings: every label, unit and search tag goes in both `values/` (EN) and `values-pl/` (PL).

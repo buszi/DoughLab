@@ -120,8 +120,7 @@
    * Row of 2 `TactileStepperCard`s: **Ball Count** (`4`) and **Ball Weight** (`260 g`).
    * **Hydration Card:** Bold tabular readout (`65%`) + Material 3 `Slider` (`55..75`) + quick-tap preset chips (`62%`, `65%`, `68%`, `70%`).
    * **Dough Profile Card:**
-     * Preferment segmented chips (`Direct` | `Biga` | `Poolish`) + conditional preferment % slider when Biga/Poolish is selected.
-     * Yeast type chips (`Fresh` | `IDY` | `Sourdough`).
+     * Preferment segmented chips (`Direct` | `Biga`) + conditional biga flour % slider when Biga is selected.
      * Salt compact stepper (`2.8%`).
    * **Fermentation Summary Row:** Tappable card (`24h Cold (4°C) + 4h RT (21°C) · Target: Sat 19:00`) opening a bottom sheet to tweak hours, temperatures, and target bake time.
 4. **Input Controls (Teglia mode):**

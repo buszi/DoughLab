@@ -7,6 +7,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:model"))
             implementation(project(":core:math"))
+            implementation(project(":core:pizza"))
             implementation(project(":core:database"))
         }
     }

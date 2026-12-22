@@ -39,7 +39,8 @@ The app uses a **plugin-style modular architecture**. Adding a future culinary c
 :composeApp                  // KMP umbrella module: App() root composable, Navigation host, Koin @Module aggregator
 
 :core:model                  // Pure Kotlin domain models, PlannerDescriptor plugin contract, Search models
-:core:math                   // Pure deterministic baker's % math, hydration, biga/poolish, yeast & pan-area engine
+:core:math                   // Pure math any dough can use: pan area, prep timeline
+:core:pizza                  // Pizza-only models & math: Napoletana & Teglia formulas, biga, pizza yeast model
 :core:database               // Room KMP database, entities, DAOs, expect/actual DatabaseBuilderFactory, repositories
 :core:ui                     // Shared CMP theme, Material 3 components (IngredientList, StepTimeline, SearchBar)
 :core:ai                     // Shared AI tool facades/use-cases invoked by Android AppFunctions & future Ktor MCP
@@ -54,9 +55,10 @@ The app uses a **plugin-style modular architecture**. Adding a future culinary c
 ### Strict Dependency Rules
 
 1. `:feature:*` modules MAY depend ONLY on `:core:*` modules. **Feature-to-feature dependencies are FORBIDDEN.**
-2. `:core:model` and `:core:math` MUST have zero UI and zero database dependencies (pure Kotlin + `kotlinx.*` + `StringResource` refs where needed in model/UI metadata).
-3. `:composeApp` is the only module that aggregates all `:feature:*` Koin `@Module` classes and navigation graphs.
-4. `:androidApp` depends on `:composeApp` and `:core:ai` and hosts Android-only platform integrations (`AppFunctionService`, Live Updates notification controller).
+2. `:core:model`, `:core:math` and `:core:pizza` MUST have zero UI and zero database dependencies (pure Kotlin + `kotlinx.*` + `StringResource` refs where needed in model/UI metadata).
+3. Models and math specific to one culinary category live in their own `:core:<category>` module (e.g. `:core:pizza`), used only by the matching `:feature:<category>` and `:core:ai`. Shared code goes to `:core:math` only once a second category needs it.
+4. `:composeApp` is the only module that aggregates all `:feature:*` Koin `@Module` classes and navigation graphs.
+5. `:androidApp` depends on `:composeApp` and `:core:ai` and hosts Android-only platform integrations (`AppFunctionService`, Live Updates notification controller).
 
 ---
 
@@ -147,7 +149,7 @@ interface PlannerDescriptor {
 
 ### 5.2 Pizza Module (`:feature:pizza`)
 
-Registers two planners sharing `:core:math`:
+Registers two planners sharing `:core:pizza`:
 
 #### A. Napoletana Calculator (`pizza_napoletana`)
 
@@ -156,11 +158,11 @@ Registers two planners sharing `:core:math`:
   * Ball weight (`Int` grams, default `260`, range `180..350`)
   * Hydration (`Double` %, default `65.0`, range `55.0..75.0`)
   * Salt (`Double` %, default `2.8`, range `1.5..3.5`)
-  * Yeast type: `FRESH`, `INSTANT_DRY (IDY)`, `SOURDOUGH_STARTER`
-  * Preferment mode: `DIRECT`, `BIGA`, `POOLISH` (with configurable preferment flour % `20..100%`)
-  * Fermentation profile: Room Temp hours & °C, Cold Retardation hours & °C (auto-estimates yeast % with manual override option)
+  * Yeast: fresh only in the MVP. Dry yeast, sourdough starter and poolish are out of scope until needed.
+  * Preferment mode: `DIRECT`, `BIGA` (with configurable biga flour % `20..100%`, default `100`; the rest is fresh flour added to the final dough). Biga follows Giorilli: 44% water and 1% fresh yeast, both relative to the biga flour
+  * Fermentation profile: Room Temp hours & °C, Cold Retardation hours & °C (auto-estimates yeast % of a direct dough with TXCraig1's yeast prediction model, with manual override option)
 * **Outputs:**
-  * Exact gram breakdown (flour(s), water, salt, yeast/starter; split into Preferment + Final Dough if Biga/Poolish is enabled).
+  * Exact gram breakdown (flour(s), water, salt, fresh yeast; split into Biga + Final Dough if Biga is enabled).
   * Back-calculated prep timeline anchored to a target bake time (e.g., *"Eat at Saturday 19:00"*).
 
 #### B. Teglia alla Romana Calculator (`pizza_teglia`)
@@ -172,7 +174,7 @@ Registers two planners sharing `:core:math`:
   * Hydration (`Double` %, default `80.0`, range `70.0..90.0`)
   * Olive oil (`Double` %, default `2.5`, range `0.0..5.0`)
   * Salt (`Double` %, default `2.5`)
-  * Yeast type & Cold Fermentation duration (default 24–48h at 4°C)
+  * Cold Fermentation duration (default 24–48h at 4°C)
 * **Outputs:**
   * Exact gram breakdown + pan-area summary + timeline.
 
@@ -259,7 +261,7 @@ actual class DatabaseBuilderFactory(private val context: Context) {
 * Enable `publicResClass = true` with distinct `packageOfResClass` per module (e.g., `io.buszi.doughlab.core.ui.resources`, `io.buszi.doughlab.feature.pizza.resources`) so feature plugins own their own translations and remain self-contained.
 * **Required resource directories in every UI/feature module:**
   * `src/commonMain/composeResources/values/strings.xml` (English — default fallback)
-  * `src/commonMain/composeResources/values-pl/strings.xml` (Polish — natural culinary Polish terminology, e.g., *hydracja*, *zaczyn / zakwas*, *biga*, *kulki ciasta*, *blacha / teglia*, *fermentacja w chłodzie*)
+  * `src/commonMain/composeResources/values-pl/strings.xml` (Polish — natural culinary Polish terminology, e.g., *hydracja*, *biga*, *drożdże świeże*, *kulki ciasta*, *blacha / teglia*, *fermentacja w chłodzie*)
 * Use proper Polish plurals (`values-pl/plurals.xml` supporting `one`, `few`, `many`, `other`) for counts like *"1 kulka / 2 kulki / 5 kulek"*.
 * Domain math returns structured keys or `StringResource` references; formatted units (`g`, `kg`, `%`, `°C`, `cm`) are formatted via locale-aware helpers.
 
@@ -292,8 +294,8 @@ Expose app capabilities directly to **Gemini on Android** using `androidx.appfun
 
 1. `listPlanners(query: String?): List<AppFunctionPlannerSummary>`
    * Lists or searches available culinary planners (Napoletana, Teglia, etc.).
-2. `calculatePizzaDough(style: String, ballCount: Int?, ballWeightGrams: Int?, panLengthCm: Int?, panWidthCm: Int?, hydrationPercent: Double?, yeastType: String?): AppFunctionDoughCalculation`
-   * Runs `:core:math` without opening the UI; answers hands-free kitchen queries like *"Calculate 4 Neapolitan balls at 68% hydration"*.
+2. `calculatePizzaDough(style: String, ballCount: Int?, ballWeightGrams: Int?, panLengthCm: Int?, panWidthCm: Int?, hydrationPercent: Double?, prefermentMode: String?): AppFunctionDoughCalculation`
+   * Runs `:core:pizza` without opening the UI; answers hands-free kitchen queries like *"Calculate 4 Neapolitan balls at 68% hydration"*.
 3. `createAndSavePizzaPlan(title: String, style: String, ...): AppFunctionSavedPlan`
    * Calculates dough + default toppings and persists a new `SavedPlanEntity` + `PlanIngredientEntity` list in Room.
 4. `getSavedPlanChecklist(planTitleOrId: String): AppFunctionChecklist`
@@ -321,7 +323,7 @@ Expose app capabilities directly to **Gemini on Android** using `androidx.appfun
 ### Non-Negotiable Rules for Coding Agents
 
 1. **Verify `commonMain` Purity:** Never import `android.*`, `java.time.*`, or `java.util.UUID` in `commonMain`. Use `kotlin.uuid.Uuid` (or KMP UUID helper) and `kotlinx.datetime`.
-2. **Unit Test Math First:** All `:core:math` formulas (baker's %, biga/poolish flour-water subtraction, Teglia pan area, yeast conversion ratios) MUST have deterministic unit tests in `commonTest` before wiring UI.
+2. **Unit Test Math First:** All `:core:math` and `:core:pizza` formulas (baker's %, biga flour-water subtraction, Teglia pan area, yeast estimation) MUST have deterministic unit tests in `commonTest` before wiring UI.
 3. **Stateful vs. Stateless Compose:** Separate `*Screen` (injects Koin ViewModel, collects `StateFlow`) from `*Content` (pure stateless composable taking `UiState` + event lambdas) for easy previews and testing.
 4. **No Hardcoded Strings:** Every visible label, error, unit suffix, and search tag goes into both `values/strings.xml` (EN) and `values-pl/strings.xml` (PL).
 5. **Preserve Plugin Decoupling:** Before adding code to `:feature:home` or `:core:*`, ask: *"Will this need editing when `:feature:focaccia` is added?"* If yes, abstract it behind `PlannerDescriptor` or `:core:model`.
@@ -329,7 +331,7 @@ Expose app capabilities directly to **Gemini on Android** using `androidx.appfun
 ### Recommended Execution Phases
 
 * **Phase 1 — Project Scaffold & Core Contracts:** Gradle multi-module setup (`minSdk = 37`, `compileSdk = 37`, `targetSdk = 37`), `libs.versions.toml`, KMP/CMP Android target config, KSP + Koin Annotations (`KOIN_CONFIG_CHECK = true`) bootstrap, `:core:model`, `:core:ui` theme.
-* **Phase 2 — Pure Math Engine & Tests (`:core:math`):** Napoletana, Teglia alla Romana, preferments (Biga/Poolish), yeast estimation, prep timeline generator + full `commonTest` suite.
+* **Phase 2 — Pure Math Engine & Tests (`:core:math`, `:core:pizza`):** Napoletana, Teglia alla Romana, biga, yeast estimation, prep timeline generator + full `commonTest` suite.
 * **Phase 3 — Persistence (`:core:database`):** Room KMP entities, DAOs, `expect/actual` `DatabaseBuilderFactory` using `AndroidSQLiteDriver` (`androidx.sqlite:sqlite-framework`), repositories + DB tests.
 * **Phase 4 — Features & Localization (`:feature:home`, `:feature:pizza`):** Catalog + global search, Napoletana & Teglia calculators, topping/ingredient checklist, complete EN + PL Compose Resources.
 * **Phase 5 — Android 17 Platform & AI Integrations (`:core:ai` + `:androidApp`):** Shared AI use-case facade, Live Updates (`MetricStyle`) fermentation timer controller, Jetpack AppFunctions service with KDoc schemas + `adb` verification steps, and optional in-app Gemini assistant hook.

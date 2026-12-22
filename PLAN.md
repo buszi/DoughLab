@@ -49,21 +49,22 @@
 
 ---
 
-## Phase 2: Pure Math Engine (`:core:math`)
+## Phase 2: Pure Math Engine (`:core:math`, `:core:pizza`)
 
 ### Task 2.1: Napoletana Dough & Preferment Engine
 
-* \[ \] **Task 2.1 Complete**
+* \[x\] **Task 2.1 Complete**
 * **Scope:**
-  * Implement pure KMP math for Napoletana dough: ball count × weight, hydration %, salt %, yeast types (`FRESH`, `IDY`, `SOURDOUGH_STARTER`), and preferment modes (`DIRECT`, `BIGA`, `POOLISH`) with accurate flour/water subtraction from final dough.
+  * Implement pure KMP math for Napoletana dough: ball count × weight, hydration %, salt %, fresh yeast, and preferment modes (`DIRECT`, `BIGA`) with accurate flour/water subtraction from final dough.
   * Implement fermentation-aware yeast estimation (room temp + cold retardation hours/°C) with manual override support.
 * **Acceptance Criteria:**
-  * Comprehensive `commonTest` suite passes (`./gradlew :core:math:testAndroidHostTest`) verifying exact gram totals, effective hydration %, and Biga/Poolish splits within `±0.1g` tolerance.
+  * Comprehensive `commonTest` suite passes (`./gradlew :core:pizza:testAndroidHostTest`) verifying exact gram totals, effective hydration %, and Biga splits within `±0.1g` tolerance.
 
 ### Task 2.2: Teglia alla Romana Engine & Prep Timeline Generator
 
 * \[ \] **Task 2.2 Complete**
 * **Scope:**
+  * Put the Teglia formula in `:core:pizza`; pan area and the timeline generator are generic, so they go in `:core:math`.
   * Implement Teglia pan-area calculator (`RECTANGULAR` `L × W` and `ROUND` `πr²`) × surface factor (`g/cm²`) × pan count, including olive oil % and high-hydration (70–90%) breakdown.
   * Implement back-calculated `PrepStep` timeline generator anchored to a target bake `Instant` (using `kotlinx.datetime`).
 * **Acceptance Criteria:**
