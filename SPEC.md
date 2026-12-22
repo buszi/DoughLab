@@ -63,6 +63,7 @@ The app uses a **plugin-style modular architecture**. Adding a future culinary c
 1. `:feature:*` modules MAY depend ONLY on `:core:*` modules. **Feature-to-feature dependencies are FORBIDDEN.**
 2. `:core:model`, `:core:math`, `:core:pizza`, `:core:focaccia` and `:core:recipe` MUST have zero UI and zero database dependencies (pure Kotlin + `kotlinx.*` + `StringResource` refs where needed in model/UI metadata).
 3. Models and math specific to one culinary category live in their own `:core:<category>` module (e.g. `:core:pizza`), used only by the matching `:feature:<category>` and `:core:ai`. Shared code goes to `:core:math` only once a second category needs it, and shared dough screens to `:core:planner`.
+   `:core:recipe` depends on no other module, and only `:feature:recipes`, `:core:database` and `:core:ai` may use it.
 4. `:composeApp` is the only module that aggregates all `:feature:*` Koin `@Module` classes and navigation graphs.
 5. `:androidApp` depends on `:composeApp` and `:core:ai` and hosts Android-only platform integrations (`AppFunctionService`, Live Updates notification controller).
 
@@ -226,9 +227,9 @@ A section of its own for dishes written from start to end, such as an orzotto or
   * **Amount:** a number or a range (`4–5`) with a unit: g, ml, piece, clove, teaspoon, tablespoon or none. Both ends of a range scale. Large amounts are shown in kg or l.
   * **Text only:** words such as *"a few sprigs"*, which never scale. The editor and the recipe say so.
 * **Step:** a short title and text.
-* **Amounts in texts:** in steps and notes, the editor recognises numbers and ranges followed by a weight or volume unit, in English and Polish spelling (`1,3 l`, `~170 g`). It highlights them, and the user can turn scaling off for each. Times, temperatures and percentages are never recognised. The text is stored as parts, plain or amount, so that later changes to the recognition don't alter saved recipes.
+* **Amounts in texts:** in steps and notes, the editor recognises numbers and ranges followed by a weight or volume unit, spoons included, in English and Polish spelling (`1,3 l`, `~170 g`, `20 dag`, `2 łyżki`). It highlights them, and the user can turn scaling off for each. It is off from the start for the weight of one piece (`2 x 125 g`, `po 125 g`, `125 g each`). Times, temperatures and percentages are never recognised. The text is stored as parts, plain or amount, so that later changes to the recognition don't alter saved recipes.
 * **Scaling:** one factor for the whole recipe, set through the main ingredient (500 g → 800 g is × 1.6) or the servings. The main ingredient must have a single number as its amount. Without one, only servings can be changed. Scaling never changes the saved recipe.
-* **Rounding:** only for display, never in the calculation. Rounded servings and pieces are marked as approximate (*"about 13"*).
+* **Rounding:** only for display of a scaled recipe, never in the calculation. Weights and volumes are rounded to steps that grow with the amount (272 g → 270 g, 2080 ml → 2.1 l) and spoons to halves, or quarters below one. Servings and pieces are rounded to whole numbers from 3 up and to tenths below, and marked as approximate if that changes them (*"about 13"*).
 * **Shopping:** ingredients can be ticked off, and all ticks cleared at once. Ticks belong to the recipe but aren't part of its content.
 * **Backup:** all recipes can be exported to a file and imported from it. Importing a recipe that is already there doesn't duplicate it.
 

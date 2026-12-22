@@ -23,9 +23,13 @@ class ModuleRulesPlugin : Plugin<Project> {
         ":core:focaccia" to setOf(":feature:focaccia", ":core:ai"),
     )
 
+    /** Recipes know nothing about doughs, and doughs nothing about recipes. */
+    private val recipeUsers = setOf(":feature:recipes", ":core:database", ":core:ai")
+
     private fun isAllowed(from: String, to: String): Boolean = when {
         to in categoryUsers -> from in categoryUsers.getValue(to)
-        from == ":core:model" -> false
+        to == ":core:recipe" -> from in recipeUsers
+        from == ":core:model" || from == ":core:recipe" -> false
         from == ":core:math" -> to == ":core:model"
         from in categoryUsers -> to == ":core:model" || to == ":core:math"
         from.startsWith(":core:") || from.startsWith(":feature:") -> to.startsWith(":core:")

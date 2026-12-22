@@ -282,7 +282,7 @@ See `SPEC.md` section 5.5 and `DESIGN.md` screens 4–6. The repository is publi
 
 ### Task 12.1: Recipe Model and Scaling (`:core:recipe`)
 
-* \[ \] **Task 12.1 Complete**
+* \[x\] **Task 12.1 Complete**
 * **Scope:**
   * New `:core:recipe` module, with its rule in `ModuleRulesPlugin`.
   * Recipe, quantities, units, sections, recognising amounts in steps and notes, scaling and rounding.
