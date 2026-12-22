@@ -7,6 +7,7 @@
 * **Touch Targets:** Minimum `48.dp` height/width for all interactive controls (steppers, chips, checkboxes, segmented buttons).
 * **Tabular Numerals:** ALL gram weights, hydration percentages, baker's percentages, temperatures, and timers MUST use `fontFeatureSettings = "tnum"` (tabular numerals) so numbers never jitter when sliders or steppers update.
 * **Adaptive Layouts:** Layouts must gracefully handle standard phones, narrow floating **Android 17 App Bubbles**, and wider screens (using `WindowSizeClass` / responsive padding).
+* **App Icon:** A lab flask that is also a slice of pizza, with crust at the bottom and mozzarella for bubbles, in cream on Terracotta Oven. It is an adaptive icon in `:androidApp`: `ic_launcher_foreground`, plus `ic_launcher_monochrome` for themed icons. Keep their shapes the same.
 
 ---
 
