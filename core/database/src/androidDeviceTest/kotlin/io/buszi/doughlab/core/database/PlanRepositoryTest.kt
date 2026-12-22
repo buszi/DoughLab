@@ -1,7 +1,5 @@
 package io.buszi.doughlab.core.database
 
-import android.database.sqlite.SQLiteDatabase
-import androidx.test.core.app.ApplicationProvider
 import io.buszi.doughlab.core.database.entity.BakeNoteEntity
 import io.buszi.doughlab.core.database.repository.PlanRepository
 import io.buszi.doughlab.core.database.repository.ToppingSetRepository
@@ -21,25 +19,10 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.junit.After
-import org.junit.Before
 import org.junit.Test
-import org.koin.android.ext.koin.androidContext
-import org.koin.core.KoinApplication
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
-import org.koin.ksp.generated.module
 
-/** Runs against the real Koin graph, database file and system SQLite. */
-class PlanRepositoryTest {
+class PlanRepositoryTest : DatabaseTest() {
 
-    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private val clock = object : Clock {
-        var now = Instant.parse("2026-12-25T10:00:00Z")
-        override fun now() = now
-    }
-    private lateinit var app: KoinApplication
-    private val database get() = app.koin.get<AppDatabase>()
     private val repository get() = app.koin.get<PlanRepository>()
 
     private val draft = PlanDraft(
@@ -53,31 +36,6 @@ class PlanRepositoryTest {
             IngredientItem("custom", "Nduja", "Spicy", 80.0, null, IngredientRole.TOPPING),
         ),
     )
-
-    @Before
-    fun open() {
-        context.deleteDatabase("doughlab.db")
-        start()
-    }
-
-    @After
-    fun close() {
-        stop()
-        context.deleteDatabase("doughlab.db")
-    }
-
-    private fun start() {
-        app = koinApplication {
-            androidContext(context)
-            allowOverride(true)
-            modules(DatabaseKoinModule().module, module { single<Clock> { clock } })
-        }
-    }
-
-    private fun stop() {
-        database.close()
-        app.close()
-    }
 
     private suspend fun plan(id: String): SavedPlan = assertNotNull(repository.observePlan(id).first())
 
@@ -115,17 +73,6 @@ class PlanRepositoryTest {
     @Test
     fun aMissingPlanCannotBeBaked() = runBlocking {
         assertNull(repository.startBake("missing", clock.now))
-    }
-
-    /** Versions 1 to 3 have the same tables, so a new database without what version 4 added stands in for them. */
-    private fun reopenAsVersion(version: Int) {
-        stop()
-        SQLiteDatabase.openDatabase(context.getDatabasePath("doughlab.db").path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.execSQL("DROP TABLE topping_set")
-            it.execSQL("ALTER TABLE saved_plan DROP COLUMN toppingsJson")
-            it.version = version
-        }
-        start()
     }
 
     private suspend fun createWithBakeTime(bakeAt: Instant): String {
@@ -313,10 +260,4 @@ class PlanRepositoryTest {
         assertFailsWith<Exception> { runBlocking { repository.addIngredient("missing", draft.ingredients.first()) } }
         assertEquals(0L, rowCount("plan_ingredient"))
     }
-
-    /** Reads the file directly, so rows hidden by the DAO queries are counted too. */
-    private fun rowCount(table: String): Long =
-        SQLiteDatabase.openDatabase(context.getDatabasePath("doughlab.db").path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            db.rawQuery("SELECT COUNT(*) FROM $table", null).use { it.moveToFirst(); it.getLong(0) }
-        }
 }

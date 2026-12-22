@@ -293,9 +293,9 @@ See `SPEC.md` section 5.5 and `DESIGN.md` screens 4–6. The repository is publi
 
 ### Task 12.2: Recipe Storage (`:core:database`)
 
-* \[ \] **Task 12.2 Complete**
+* \[x\] **Task 12.2 Complete**
 * **Scope:**
-  * `RecipeEntity`, its DAO, `RecipeRepository` and the migration from version 4 to 5.
+  * `RecipeEntity`, a table for ticked ingredients, their DAO, `RecipeRepository` and the migration from version 4 to 5.
 * **Acceptance Criteria:**
   * Device tests store, change and delete a recipe.
   * A device test updates a version 4 database and leaves its plans, bakes and topping sets unchanged.

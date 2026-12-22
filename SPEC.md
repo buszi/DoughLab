@@ -271,13 +271,15 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `category: String` (`PlannerCategory.name`)
    * `name: String`
    * `toppingsJson: String`
-5. `RecipeEntity` (planned, database version 5)
+5. `RecipeEntity` (a recipe written by the user)
    * `id: String` (UUID, kept in exported files so that an import can recognise the recipe)
-   * `title: String`
-   * `contentJson: String` (servings, ingredients, steps and sections from `:core:recipe`)
-   * `checkedIngredientIdsJson: String` (ticks, kept apart from the content and never exported)
+   * `title: String` (the same as in `contentJson`, and still shown if that can't be read)
+   * `contentJson: String` (the whole `Recipe` from `:core:recipe`, never scaled)
    * `createdAtEpochMillis: Long`
    * `updatedAtEpochMillis: Long`
+6. `RecipeCheckEntity` (one row for each ingredient ticked off; never exported)
+   * `recipeId: String` (FK -> `RecipeEntity.id`, `ON DELETE CASCADE`)
+   * `ingredientId: String`
 
 ### Room KMP Implementation Rules (`expect/actual` Builder)
 

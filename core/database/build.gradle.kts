@@ -16,6 +16,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:model"))
+            api(project(":core:recipe"))
             api(libs.kotlinx.coroutines.core)
             implementation(libs.androidx.room3.runtime)
             implementation(libs.kotlinx.serialization.json)
