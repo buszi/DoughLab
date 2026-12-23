@@ -455,7 +455,7 @@ The user talks a recipe through with Gemini, a skill writes it in a fixed format
 
 ### Task 14.1: Share Ingredients to Google Keep (`:core:ui`, `:core:planner`, `:feature:recipes`)
 
-* \[ \] **Task 14.1 Complete**
+* \[x\] **Task 14.1 Complete**
 * **Scope:**
   * A share button at the shopping list of plans and bakes, and at the ingredients of recipes and planned recipes. It opens Android's share menu with one ingredient per line, which Google Keep can turn into checkboxes.
   * What is ticked is left out.
@@ -463,6 +463,110 @@ The user talks a recipe through with Gemini, a skill writes it in a fixed format
   * `commonTest` covers the text.
   * The end-to-end suite reads the shared list of a plan, a bake, a recipe and a planned recipe on a shrunk build.
   * On the user's phone, the list opens in Google Keep with its title, and *Show checkboxes* makes one item of each ingredient.
+
+## Phase 15: Recipe Tags
+
+Gemini writes the tags when it writes a recipe, from the app's built-in list, through the skill and copy-paste of Phase 13. The user can add tags of their own, and adding one checks which existing recipes fit it. The skill can't do that, so it is done on the phone with ML Kit's Decisions API, an alpha whose support for Polish is unconfirmed. By hand always works too.
+
+**Built-in tags**, saved with a fixed key that is never renamed and shown in EN or PL:
+
+* **Meal:** breakfast, lunch, dinner, dessert, snack, drink.
+* **Dish:** soup, stew, salad, side, casserole, pizza and savoury bakes, bread, cake and cookies, dumplings and pancakes, sandwich, sauce and dip, preserves.
+* **Based on:** pasta, rice and groats, potatoes, beef, pork, chicken, other poultry, sausage, fish and seafood, vegetables, mushrooms, legumes, eggs, cheese and dairy, fruit.
+* **Cuisine:** Polish, Italian, French, Mediterranean, Middle Eastern, Indian, East Asian, Mexican, American.
+* **Good to know:** vegetarian, vegan, spicy, quick (up to 30 min), slow-cooked, one pot, grill, good for freezing, for guests, festive.
+
+Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
+
+### Task 15.0: Test App (`:androidApp`)
+
+* \[ \] **Task 15.0 Complete**
+* **Scope:**
+  * A second app, `KitchenLab Test`, with its own id (`io.buszi.kitchenlab.trial`), name and icon color. It installs next to the real one, for trying a version on the user's phone before its release.
+  * It is a `trial` build type, shrunk by R8 like the release, signed with the Mac's debug key, and never updates itself from GitHub.
+  * It is the default: Android Studio selects it, and the release build type exists only with `-Pkitchenlab.release=true`, so that no release is built by accident. `release.yml` passes the property when it builds the signed APK.
+  * No BuildKonfig, which only generates constants for shared code. If shared code needs to know that it is the test app, `:androidApp` passes that in through Koin.
+  * The agent builds the APK, checks it on an emulator and gives its full path. The user installs it, and the agent never connects to the user's phone.
+* **Acceptance Criteria:**
+  * `assembleRelease` fails without the property. With it, the release APK has the same id, name and version code as before.
+  * The end-to-end suite passes on the test app, on an emulator that also has the real one.
+  * On the user's phone, both apps run side by side with separate data, timers, assistant and share menu entries.
+
+### Task 15.1: On-Device Trial (`:androidApp`)
+
+* \[ \] **Task 15.1 Complete**
+* **Scope:**
+  * A temporary screen in the test app asks the Decisions API about the recipes the user pasted there and about 10 tags. It is removed afterwards.
+  * The result decides whether 15.6 uses AI or only its fallback.
+* **Acceptance Criteria:**
+  * The user has judged the answers on their phone, and the decision is written down here.
+
+### Task 15.2: Storing Tags (`:core:database`)
+
+* \[ \] **Task 15.2 Complete**
+* **Scope:**
+  * Table `tag`: `id`, `builtInKey` (null for the user's own), `name` (null for built-in ones), `group` and the creation time.
+  * Table `recipe_tag`: `recipeId` and `tagId`, together the primary key, with an index on `tagId`. Deleting a recipe or a tag removes only the links.
+  * Tags aren't in the recipe's JSON. Planned copies have none.
+  * The database goes from version 2 to 3 with a migration that adds both tables and the built-in tags. A new installation gets them too.
+  * `TagRepository` adds, renames, deletes and assigns tags. A name that already exists, also as a built-in tag, isn't added twice. A recipe and its tags are saved together, and duplicating a recipe copies them.
+* **Acceptance Criteria:**
+  * Device tests cover all of this, and a version 2 database with data opens in version 3 and keeps everything.
+
+### Task 15.3: Tags in Import and Editor (`:core:recipe`, `:feature:recipes`)
+
+* \[ \] **Task 15.3 Complete**
+* **Scope:**
+  * `RecipeTextReader` takes an optional `tags:` line after `servings:`. A missing one is fine.
+  * The editor has tag chips by group. Tags are also shown in the paste preview and on the recipe screen.
+  * An unknown tag isn't dropped: the preview offers to add it as the user's own or to leave it out.
+* **Acceptance Criteria:**
+  * `commonTest` covers the reader, unknown tags and the draft.
+  * End-to-end tests paste a recipe with tags, change them and save it, in EN and PL.
+  * Chosen tags survive process death in the editor.
+
+### Task 15.4: Finding Recipes by Tag (`:feature:recipes`)
+
+* \[ \] **Task 15.4 Complete**
+* **Scope:**
+  * A scrolling row of chips on the `Recipes` tab, only for tags in use. Choosing several narrows the list.
+  * Search also matches tag names on that tab.
+* **Acceptance Criteria:**
+  * `commonTest` covers filtering together with search.
+  * Chosen chips survive process death, and end-to-end tests filter by tag in EN and PL.
+
+### Task 15.5: Managing Tags (`:feature:recipes`)
+
+* \[ \] **Task 15.5 Complete**
+* **Scope:**
+  * A `Tags` screen, opened from the `Recipes` screen, lists all tags with their number of recipes.
+  * The user can add, rename and delete their own, and open any tag to choose its recipes. Built-in tags can't be renamed or deleted.
+* **Acceptance Criteria:**
+  * `commonTest` covers names that already exist.
+  * End-to-end tests add, rename, assign and delete a tag, and restart the app.
+
+### Task 15.6: Checking Recipes for a Tag (`:core:ai`, `:androidApp`, `:feature:recipes`)
+
+* \[ \] **Task 15.6 Complete**
+* **Scope:**
+  * Adding a tag checks all recipes and lists them with the fitting ones ticked. Nothing is assigned before the user confirms. `Check recipes again` does the same for any tag.
+  * The check runs only while the app is open and can be cancelled.
+  * Without the phone's AI, recipes are ticked whose title or an ingredient contains the tag's name.
+  * A pasted recipe is checked against the user's own tags, which Gemini doesn't know, and the matches are suggested in the editor.
+* **Acceptance Criteria:**
+  * `commonTest` covers the check with a fake AI, its fallback and cancelling.
+  * End-to-end tests cover the fallback on a shrunk build, since emulators have no AI.
+  * The user has tried the AI check in the test app, if 15.1 chose it.
+
+### Task 15.7: Tags in the Gemini Skill (`gemini/kitchenlab-recipe`)
+
+* \[ \] **Task 15.7 Complete**
+* **Scope:**
+  * Add the `tags:` line, the built-in keys and when to use each, and update both examples.
+  * The user uploads it only after updating the app, since versions up to 2.2.0 read `tags:` as an unclear step.
+* **Acceptance Criteria:**
+  * The skill's examples are read without problems, and a test compares its keys with the app's.
+  * A recipe written by Gemini with the new skill is imported with its tags on the user's phone.
 
 ### Later, Not Planned Yet
 
