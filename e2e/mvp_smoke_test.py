@@ -5,13 +5,14 @@ Every test starts without any app data, so they can run alone and in any order.
 """
 
 import argparse
+import json
 import re
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
-from app_driver import ALLOW_BUTTON, PACKAGE, AppDriver, adb
+from app_driver import ALLOW_BUTTON, RELEASE_PACKAGE, AppDriver, adb
 
 ROOT = Path(__file__).resolve().parent.parent
 SCREENSHOTS = ROOT / "e2e" / "build"
@@ -27,14 +28,14 @@ class MvpSmokeTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        adb(options.udid, "uninstall", PACKAGE, check=False)
+        adb(options.udid, "uninstall", options.package, check=False)
         adb(options.udid, "install", str(options.apk))
-        cls.app = AppDriver(options.udid, options.appium_url)
+        cls.app = AppDriver(options.udid, options.appium_url, options.package)
 
     @classmethod
     def tearDownClass(cls):
         cls.app.quit()
-        adb(options.udid, "uninstall", PACKAGE)
+        adb(options.udid, "uninstall", options.package)
 
     def run(self, result=None):
         """Saves a screenshot when a test goes wrong."""
@@ -322,7 +323,7 @@ servings: 4
             return f"# {title}\nservings: 4\n## Ingredients\n- Beans | 500 g | main\n## Steps\n1. Boil | Boil 'em in {{1.5 l}} of water."
 
         app.start_fresh()
-        app.adb("shell", "am", "force-stop", PACKAGE)
+        app.adb("shell", "am", "force-stop", app.package)
         app.share(recipe("First").replace("| main", ""))
         app.wait_for("problem_count", seconds=20)
         self.assertEqual("First", app.text("preview_title"))
@@ -803,6 +804,12 @@ servings: 4
         app.wait_for("btn_start_live_timer")
 
 
+def package_of(apk: Path) -> str:
+    """The test app has another id than the others. Gradle writes it next to the APK."""
+    metadata = apk.parent / "output-metadata.json"
+    return json.loads(metadata.read_text())["applicationId"] if metadata.exists() else RELEASE_PACKAGE
+
+
 def is_read_only(udid: str) -> bool:
     """Whether the emulator is a temporary copy, so that wiping the app can't delete anybody's plans."""
     port = udid.removeprefix("emulator-")
@@ -814,18 +821,19 @@ def main():
     parser = argparse.ArgumentParser(description="End-to-end checks of the MVP on a clean install.")
     parser.add_argument("--udid", required=True, help="device to test on, such as emulator-5586")
     parser.add_argument("--appium-url", default="http://127.0.0.1:4723")
-    parser.add_argument("--apk", type=Path, default=ROOT / "androidApp/build/outputs/apk/debug/androidApp-debug.apk")
+    parser.add_argument("--apk", type=Path, default=ROOT / "androidApp/build/outputs/apk/trial/androidApp-trial.apk")
     parser.add_argument("--wipe", action="store_true", help="delete the app and its data if it is already installed on an emulator started with -read-only and -port")
     parser.add_argument("tests", nargs="*", help="names of single tests to run")
     parser.parse_args(namespace=options)
 
     if not options.apk.exists():
-        parser.error(f"{options.apk} is missing. Run ./gradlew :androidApp:assembleDebug first.")
-    installed = adb(options.udid, "shell", "pm", "list", "packages", PACKAGE).split()
-    if f"package:{PACKAGE}" in installed and not options.wipe:
-        parser.error(f"{PACKAGE} is already installed on {options.udid}, and the tests delete its saved plans. "
+        parser.error(f"{options.apk} is missing. Run ./gradlew :androidApp:assembleTrial first.")
+    options.package = package_of(options.apk)
+    installed = adb(options.udid, "shell", "pm", "list", "packages", options.package).split()
+    if f"package:{options.package}" in installed and not options.wipe:
+        parser.error(f"{options.package} is already installed on {options.udid}, and the tests delete its saved plans. "
                      "Use another emulator, or pass --wipe.")
-    if f"package:{PACKAGE}" in installed and not is_read_only(options.udid):
+    if f"package:{options.package}" in installed and not is_read_only(options.udid):
         parser.error(f"--wipe works only on an emulator started with -read-only and -port, and {options.udid} wasn't. "
                      "Uninstall the app there yourself if its saved plans can go.")
 

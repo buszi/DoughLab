@@ -1,6 +1,6 @@
 package io.buszi.kitchenlab.update
 
-import android.content.pm.ApplicationInfo
+import io.buszi.kitchenlab.BuildConfig
 import io.buszi.kitchenlab.core.model.update.AppUpdater
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.bind
@@ -14,7 +14,8 @@ val updateModule = module {
             downloader = ApkDownloader(context),
             timeCalculator = get(),
             currentVersionCode = context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode,
-            isEnabled = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0,
+            // Only releases can be installed over the app, since the others have another signature or id.
+            isEnabled = BuildConfig.BUILD_TYPE == "release",
         )
     } bind AppUpdater::class
 }

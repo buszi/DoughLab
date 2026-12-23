@@ -34,12 +34,18 @@ The APK is signed with the key in the repository's `SIGNING_KEYSTORE_BASE64` and
 
 Debug builds don't look for updates, and a release can't be installed over one because their signatures differ.
 
+## Test app
+
+`./gradlew :androidApp:assembleTrial` builds `KitchenLab Test`, for trying a version on a phone before releasing it. It is shrunk like a release, but has its own id, so it installs next to the real app, has its own data and never updates itself. The APK is `androidApp/build/outputs/apk/trial/androidApp-trial.apk`.
+
+It is the default build in Android Studio. The `release` build type exists only with `-Pkitchenlab.release=true`, which the release workflow passes, so that no release is built by accident.
+
 ## End-to-end tests
 
-They need Python 3.10 or newer and a running [Appium](https://appium.io) server with the `uiautomator2` driver. Use an API 37 emulator without KitchenLab on it: the tests install the app and remove it afterwards. If it is already installed they stop, unless you pass `--wipe`, which deletes the app and its plans. That works only on a temporary copy of an emulator, started with `-read-only -port <port>`.
+They need Python 3.10 or newer and a running [Appium](https://appium.io) server with the `uiautomator2` driver. Use an API 37 emulator without the test app on it: the tests install it and remove it afterwards. If it is already installed they stop, unless you pass `--wipe`, which deletes the test app and its data. That works only on a temporary copy of an emulator, started with `-read-only -port <port>`. The real app is left alone.
 
 ```sh
-./gradlew :androidApp:assembleDebug
+./gradlew :androidApp:assembleTrial
 python3 e2e/mvp_smoke_test.py --udid emulator-5586
 ```
 

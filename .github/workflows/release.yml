@@ -62,7 +62,7 @@ jobs:
           trap 'rm -f "$SIGNING_KEYSTORE_PATH"' EXIT
           echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$SIGNING_KEYSTORE_PATH"
           # The configuration cache would write the password to disk.
-          ./gradlew :androidApp:assembleRelease --no-configuration-cache
+          ./gradlew :androidApp:assembleRelease -Pkitchenlab.release=true --no-configuration-cache
           mv androidApp/build/outputs/apk/release/androidApp-release.apk "KitchenLab-$VERSION.apk"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

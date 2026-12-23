@@ -9,7 +9,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-PACKAGE = "io.buszi.kitchenlab"
+RELEASE_PACKAGE = "io.buszi.kitchenlab"
+MAIN_ACTIVITY = "io.buszi.kitchenlab.MainActivity"
 SHARE_SHEET_TEXT = "com.android.intentresolver:id/content_preview_text"
 ALLOW_BUTTON = "com.android.permissioncontroller:id/permission_allow_button"
 
@@ -17,8 +18,9 @@ ALLOW_BUTTON = "com.android.permissioncontroller:id/permission_allow_button"
 class AppDriver:
     """Finds elements by test tag only, so the checks work in every language."""
 
-    def __init__(self, udid: str, appium_url: str):
+    def __init__(self, udid: str, appium_url: str, package: str):
         self.udid = udid
+        self.package = package
         self.appium_url = appium_url.rstrip("/")
         session = self._call("POST", "/session", {"capabilities": {"alwaysMatch": {
             "platformName": "Android",
@@ -39,16 +41,16 @@ class AppDriver:
 
     def start_fresh(self, locale: str = "en-US"):
         """Opens the app as if it had just been installed."""
-        self.adb("shell", "pm", "clear", PACKAGE)
-        self.adb("shell", "cmd", "locale", "set-app-locales", PACKAGE, "--locales", locale)
+        self.adb("shell", "pm", "clear", self.package)
+        self.adb("shell", "cmd", "locale", "set-app-locales", self.package, "--locales", locale)
         self.launch()
 
     def launch(self):
-        self.adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity")
+        self.adb("shell", "am", "start", "-W", "-n", f"{self.package}/{MAIN_ACTIVITY}")
         self.wait_for("home_search_bar", seconds=20)
 
     def restart(self):
-        self.adb("shell", "am", "force-stop", PACKAGE)
+        self.adb("shell", "am", "force-stop", self.package)
         self.launch()
 
     def return_after_process_death(self):
@@ -63,11 +65,11 @@ class AppDriver:
 
     def come_back(self):
         self.adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER",
-                 "-n", f"{PACKAGE}/.MainActivity")
+                 "-n", f"{self.package}/{MAIN_ACTIVITY}")
 
     def _is_ended_in_background(self) -> bool:
-        self.adb("shell", "am", "kill", PACKAGE)
-        return not self.adb("shell", "pidof", PACKAGE, check=False)
+        self.adb("shell", "am", "kill", self.package)
+        return not self.adb("shell", "pidof", self.package, check=False)
 
     def copy(self, text: str):
         """Puts text in the clipboard, as if it was copied in another app."""
@@ -76,7 +78,7 @@ class AppDriver:
 
     def share(self, text: str):
         """Shares text to the app, as if it was picked in the share menu of another app."""
-        self.adb("shell", "am", "start", "-W", "-a", "android.intent.action.SEND", "-t", "text/plain", "-p", PACKAGE,
+        self.adb("shell", "am", "start", "-W", "-a", "android.intent.action.SEND", "-t", "text/plain", "-p", self.package,
                  "--es", "android.intent.extra.TEXT", shlex.quote(text))
 
     def shared_lines(self) -> list[str]:
@@ -94,7 +96,7 @@ class AppDriver:
         """The app's part of the notification dump."""
         dump = self.adb("shell", "dumpsys", "notification", "--noredact")
         records = dump.split("NotificationRecord(")[1:]
-        return "\n".join(record for record in records if f"pkg={PACKAGE} " in record[:200])
+        return "\n".join(record for record in records if f"pkg={self.package} " in record[:200])
 
     # Elements
 

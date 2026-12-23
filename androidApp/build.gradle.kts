@@ -14,6 +14,9 @@ val appVersion = libs.versions.kitchenlab.get()
 val signingKeystore = providers.environmentVariable("SIGNING_KEYSTORE_PATH")
 val signingPassword = providers.environmentVariable("SIGNING_PASSWORD")
 
+// Set by the release workflow, so that nobody builds a release by accident instead of the test app.
+val isReleaseAllowed = providers.gradleProperty("kitchenlab.release").map { it.toBoolean() }.getOrElse(false)
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
@@ -77,6 +80,14 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // The test app: as close to a release as possible, but installed next to the real app with data of its own.
+        create("trial") {
+            initWith(getByName("release"))
+            isDefault = true
+            applicationIdSuffix = ".trial"
+            versionNameSuffix = "-trial"
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -84,5 +95,10 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
+}
+
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { it.enable = isReleaseAllowed }
 }
