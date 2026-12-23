@@ -30,6 +30,7 @@ kotlinx-serialization = "1.13.0"
 ksp = "2.3.16"
 material3 = "1.13.0"
 mlkit-genaiAgent = "1.0.0-alpha2"
+mlkit-genaiDecision = "1.0.0-alpha1"
 # The one that comes with AGP 9.3 can't read Kotlin 2.5 metadata. Remove once AGP brings this version or newer.
 r8 = "9.5.39"
 respawn = "1.2.0"
@@ -68,6 +69,7 @@ kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-c
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 mlkit-genaiAgent = { module = "com.google.mlkit:genai-agent", version.ref = "mlkit-genaiAgent" }
+mlkit-genaiDecision = { module = "com.google.mlkit:genai-decision", version.ref = "mlkit-genaiDecision" }
 respawn = { module = "io.github.buszi.respawn:respawn", version.ref = "respawn" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }

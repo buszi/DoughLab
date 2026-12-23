@@ -16,6 +16,8 @@ import kotlinx.serialization.Serializable
  * @property unclearIds pasted entries that weren't fully understood, until the user has opened and closed them.
  * @property newTags names of pasted tags that will be added to the user's own when the recipe is saved.
  * @property leftOutTags those of [newTags], or of the tags in [pastedText], that the user doesn't want.
+ * @property isCheckingTags whether it is being found out which of the user's own tags fit this pasted recipe. Starts again if the app's process ends.
+ * @property suggestedTagIds what was found out. The user still has to choose them.
  */
 @Serializable
 internal data class RecipeDraft(
@@ -36,6 +38,8 @@ internal data class RecipeDraft(
     val tagIds: Set<String> = emptySet(),
     val newTags: List<String> = emptyList(),
     val leftOutTags: Set<String> = emptySet(),
+    val isCheckingTags: Boolean = false,
+    val suggestedTagIds: Set<String> = emptySet(),
 ) {
     val servingsNumber: Int? get() = servings.trim().toIntOrNull()?.takeIf { it > 0 }
 

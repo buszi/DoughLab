@@ -16,13 +16,18 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-internal fun TagListScreen(onOpen: (tagId: String) -> Unit, onBack: () -> Unit, viewModel: TagListViewModel = koinViewModel()) {
+internal fun TagListScreen(
+    onOpen: (tagId: String) -> Unit,
+    onOpenNew: (tagId: String) -> Unit,
+    onBack: () -> Unit,
+    viewModel: TagListViewModel = koinViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val currentOnOpen by rememberUpdatedState(onOpen)
+    val currentOnOpenNew by rememberUpdatedState(onOpenNew)
     val tagNames = builtInTagNames()
     var isAdding by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(viewModel) { viewModel.addedIds.collect { currentOnOpen(it) } }
+    LaunchedEffect(viewModel) { viewModel.addedIds.collect { currentOnOpenNew(it) } }
     TagListContent(uiState, onOpen, onAdd = { isAdding = true }, onBack)
     if (isAdding) {
         TagNameDialog(

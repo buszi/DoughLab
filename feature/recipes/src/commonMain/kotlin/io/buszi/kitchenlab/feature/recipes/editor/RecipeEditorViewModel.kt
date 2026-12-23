@@ -3,6 +3,7 @@ package io.buszi.kitchenlab.feature.recipes.editor
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.buszi.kitchenlab.core.ai.usecase.SuggestTagsUseCase
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.database.repository.TagRepository
@@ -44,6 +45,7 @@ internal class RecipeEditorViewModel(
     private val recipeRepository: RecipeRepository,
     private val tagRepository: TagRepository,
     private val sharedRecipes: SharedRecipeInbox,
+    private val suggestTags: SuggestTagsUseCase,
 ) : ViewModel() {
 
     private val mutableDraft = savedStateHandle.respawnMutableStateFlow(init = { RecipeDraft() })
@@ -58,6 +60,7 @@ internal class RecipeEditorViewModel(
 
     private var loading: Job? = null
     private var saving: Job? = null
+    private var checkingTags: Job? = null
     private var removed: RemovedEntry? = null
     private var beforePaste: RecipeDraft? = null
 
@@ -72,6 +75,7 @@ internal class RecipeEditorViewModel(
      */
     fun load(format: NumberFormat, tagNames: Map<BuiltInTag, String>) {
         builtInNames.value = tagNames
+        if (mutableDraft.value.isCheckingTags) checkTags()
         if (mutableDraft.value.isLoaded || loading != null) return
         loading = viewModelScope.launch {
             if (route.recipeId == null) {
@@ -125,6 +129,7 @@ internal class RecipeEditorViewModel(
             RecipeEditorEvent.ClosePreview -> mutableDraft.update { it.withoutPreview() }
             is RecipeEditorEvent.ContinueInEditor -> continueInEditor(event.format)
             RecipeEditorEvent.UndoPaste -> {
+                checkingTags?.cancel()
                 beforePaste?.let { mutableDraft.value = it }
                 beforePaste = null
             }
@@ -183,9 +188,24 @@ internal class RecipeEditorViewModel(
         val recipe = mutableDraft.value.pastedText?.let(RecipeTextReader::read) ?: return
         val tags = recipe.matchTags(ownTags.value, builtInNames.value)
         mutableDraft.value = recipe.toDraft(format, tags.copy(unknown = tags.unknown - mutableDraft.value.leftOutTags))
+        checkTags()
         if (!before.hasChanges) return
         beforePaste = before
         effectChannel.trySend(RecipeEditorEffect.OfferUndoPaste)
+    }
+
+    /** Gemini doesn't know the user's own tags, so they are checked here. */
+    private fun checkTags() {
+        checkingTags?.cancel()
+        mutableDraft.update { it.copy(isCheckingTags = true) }
+        checkingTags = viewModelScope.launch {
+            val draft = mutableDraft.value
+            val tags = tagRepository.observeTags().first().filterIsInstance<RecipeTag.Own>().filter { it.id !in draft.tagIds }
+            val fitting = suggestTags(draft.toUnfinishedRecipe(), tags.map { it.name })
+            mutableDraft.update { current ->
+                current.copy(isCheckingTags = false, suggestedTagIds = tags.filter { it.name in fitting }.map { it.id }.toSet())
+            }
+        }
     }
 
     private fun RecipeDraft.withoutPreview() = copy(pastedText = null, hasPasteFailed = false, leftOutTags = emptySet())

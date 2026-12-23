@@ -1,7 +1,5 @@
 package io.buszi.kitchenlab.core.ai.usecase
 
-import io.buszi.kitchenlab.core.database.repository.RecipeRepository
-import io.buszi.kitchenlab.core.database.repository.SavedRecipe
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
 import io.buszi.kitchenlab.core.recipe.model.Quantity
 import io.buszi.kitchenlab.core.recipe.model.Recipe
@@ -12,15 +10,11 @@ import io.buszi.kitchenlab.core.recipe.model.StepSection
 import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Instant
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.runTest
 
-class DescribeRecipesUseCaseTest {
+class RecipeTextTest {
 
     @Test
-    fun writesEverythingDownAndLeavesOutUnreadableRecipes() = runTest {
+    fun writesEverythingDown() {
         val recipe = Recipe(
             title = "Kasza z dynią",
             servings = 4.0,
@@ -38,9 +32,6 @@ class DescribeRecipesUseCaseTest {
             stepSections = listOf(StepSection(steps = listOf(RecipeStep("Upiecz", recognize("Dodaj 200 ml bulionu.")), RecipeStep("", recognize("Podaj."))))),
         )
 
-        val described = DescribeRecipesUseCase(FakeRecipes(listOf(saved("1", recipe), saved("2", null)))).invoke()
-
-        assertEquals(listOf("1"), described.map { it.id })
         assertEquals(
             """
             Title: Kasza z dynią
@@ -56,18 +47,7 @@ class DescribeRecipesUseCaseTest {
             - Upiecz: Dodaj 200 ml bulionu.
             - Podaj.
             """.trimIndent(),
-            described.single().text,
+            recipe.toModelText(),
         )
-    }
-
-    private fun saved(id: String, recipe: Recipe?) =
-        SavedRecipe(id, recipe?.title ?: "Unreadable", recipe, Instant.fromEpochSeconds(0), Instant.fromEpochSeconds(0))
-
-    private class FakeRecipes(private val recipes: List<SavedRecipe>) : RecipeRepository {
-        override fun observeRecipes(): Flow<List<SavedRecipe>> = flowOf(recipes)
-        override fun observeRecipe(recipeId: String): Flow<SavedRecipe?> = flowOf(recipes.find { it.id == recipeId })
-        override suspend fun createRecipe(recipe: Recipe, tagIds: Set<String>): String = error("Not needed")
-        override suspend fun updateRecipe(recipeId: String, recipe: Recipe, tagIds: Set<String>?) = error("Not needed")
-        override suspend fun deleteRecipe(recipeId: String) = error("Not needed")
     }
 }

@@ -223,4 +223,15 @@
     <string name="tag_delete_message">“%1$s” will be removed from all recipes. The recipes themselves stay.</string>
     <string name="tag_choose_recipes">Choose the recipes that have this tag.</string>
     <string name="tag_no_recipes">There are no recipes to choose yet.</string>
+    <string name="tag_check">Check recipes again</string>
+    <string name="tag_check_preparing">Preparing the phone’s AI…</string>
+    <string name="tag_check_progress">Checking recipes: %1$d of %2$d</string>
+    <string name="tag_check_names">The phone’s AI isn’t available, so recipes are ticked if their title or an ingredient contains the tag.</string>
+    <string name="tag_check_partly">The phone’s AI couldn’t check every recipe. The others were only searched for the tag’s name.</string>
+    <string name="tag_fit_fits">Fit</string>
+    <string name="tag_fit_maybe">Maybe</string>
+    <string name="tag_fit_has_tag">Already tagged</string>
+    <string name="tag_fit_other">Other recipes</string>
+    <string name="editor_tags_checking">Checking your tags…</string>
+    <string name="editor_tags_suggested">Suggested</string>
 </resources>

@@ -76,6 +76,14 @@ internal fun RecipeDraft.toRecipe() = Recipe(
     description = description.trim(),
 )
 
+/** Also for a draft with [problems][RecipeDraft.problems], so only for finding out what kind of dish it is. */
+internal fun RecipeDraft.toUnfinishedRecipe() = copy(
+    servings = (servingsNumber ?: 1).toString(),
+    ingredients = ingredients.map {
+        if (it is DraftEntry.Ingredient && !it.isTextOnly && it.amount == null) it.copy(isTextOnly = true, words = it.from) else it
+    },
+).toRecipe()
+
 private fun String.toHeading() = DraftEntry.Heading(newEntryId(), this)
 
 private fun RecipeIngredient.toEntry(format: NumberFormat): DraftEntry.Ingredient {

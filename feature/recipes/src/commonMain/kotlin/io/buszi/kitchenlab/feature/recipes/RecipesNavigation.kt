@@ -39,8 +39,9 @@ data class RecipeEditorRoute(val recipeId: String? = null, val isFromClipboard: 
 @Serializable
 data object TagListRoute : NavKey
 
+/** @property isNew whether the user has just added the tag, so its recipes are checked at once. */
 @Serializable
-data class TagRoute(val tagId: String) : NavKey
+data class TagRoute(val tagId: String, val isNew: Boolean = false) : NavKey
 
 /** Lets the back stack be saved and restored. Every route of this feature must be listed. */
 val recipesRoutes = SerializersModule {
@@ -71,7 +72,7 @@ fun EntryProviderScope<NavKey>.recipesEntries(onOpen: (NavKey) -> Unit, onBack: 
             onBack = onBack,
         )
     }
-    entry<TagListRoute> { TagListScreen(onOpen = { onOpen(TagRoute(it)) }, onBack = onBack) }
+    entry<TagListRoute> { TagListScreen(onOpen = { onOpen(TagRoute(it)) }, onOpenNew = { onOpen(TagRoute(it, isNew = true)) }, onBack = onBack) }
     entry<TagRoute> { TagScreen(it, onBack = onBack) }
     entry<PlannedRecipeRoute> { PlannedRecipeScreen(it, onBack = onBack) }
     entry<RecipeEditorRoute> { RecipeEditorScreen(it, onOpenShared = { onOpen(RecipeEditorRoute.forShared()) }, onClose = onBack) }

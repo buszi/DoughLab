@@ -223,4 +223,15 @@
     <string name="tag_delete_message">„%1$s” zniknie ze wszystkich przepisów. Same przepisy zostaną.</string>
     <string name="tag_choose_recipes">Zaznacz przepisy z tym tagiem.</string>
     <string name="tag_no_recipes">Nie ma jeszcze przepisów do wyboru.</string>
+    <string name="tag_check">Sprawdź przepisy ponownie</string>
+    <string name="tag_check_preparing">Przygotowuję AI w telefonie…</string>
+    <string name="tag_check_progress">Sprawdzam przepisy: %1$d z %2$d</string>
+    <string name="tag_check_names">AI w telefonie jest niedostępne, więc zaznaczone są przepisy, których tytuł lub składnik zawiera tag.</string>
+    <string name="tag_check_partly">AI w telefonie nie sprawdziło wszystkich przepisów. W pozostałych szukana była tylko nazwa tagu.</string>
+    <string name="tag_fit_fits">Pasują</string>
+    <string name="tag_fit_maybe">Być może</string>
+    <string name="tag_fit_has_tag">Już z tym tagiem</string>
+    <string name="tag_fit_other">Pozostałe przepisy</string>
+    <string name="editor_tags_checking">Sprawdzam Twoje tagi…</string>
+    <string name="editor_tags_suggested">Proponowane</string>
 </resources>

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -36,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.kitchenlab.core.ai.tagging.TagCheckMethod
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
@@ -43,6 +43,7 @@ import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
 import io.buszi.kitchenlab.core.ui.resources.ic_delete
 import io.buszi.kitchenlab.core.ui.resources.ic_edit
 import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.feature.recipes.component.PartTitle
 import io.buszi.kitchenlab.feature.recipes.format.builtInTagNames
 import io.buszi.kitchenlab.feature.recipes.format.tagName
 import io.buszi.kitchenlab.feature.recipes.resources.Res
@@ -50,10 +51,16 @@ import io.buszi.kitchenlab.feature.recipes.resources.editor_save
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_back
 import io.buszi.kitchenlab.feature.recipes.resources.tag_choose_recipes
 import io.buszi.kitchenlab.feature.recipes.resources.tag_delete
+import io.buszi.kitchenlab.feature.recipes.resources.tag_fit_fits
+import io.buszi.kitchenlab.feature.recipes.resources.tag_fit_has_tag
+import io.buszi.kitchenlab.feature.recipes.resources.tag_fit_maybe
+import io.buszi.kitchenlab.feature.recipes.resources.tag_fit_other
 import io.buszi.kitchenlab.feature.recipes.resources.tag_no_recipes
 import io.buszi.kitchenlab.feature.recipes.resources.tag_rename
 import io.buszi.kitchenlab.feature.recipes.tags.component.DeleteTagDialog
+import io.buszi.kitchenlab.feature.recipes.tags.component.TagCheckCard
 import io.buszi.kitchenlab.feature.recipes.tags.component.TagNameDialog
+import io.buszi.kitchenlab.feature.recipes.tags.model.TagFit
 import io.buszi.kitchenlab.feature.recipes.tags.model.TagRecipeUi
 import io.buszi.kitchenlab.feature.recipes.tags.model.TagUiState
 import org.jetbrains.compose.resources.painterResource
@@ -112,8 +119,18 @@ internal fun TagContent(uiState: TagUiState, onEvent: (TagEvent) -> Unit, onBack
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                itemsIndexed(ready.recipes, key = { _, recipe -> recipe.id }) { index, recipe ->
-                    RecipeRow(recipe, { onEvent(TagEvent.ChooseRecipe(recipe.id, it)) }, Modifier.testTag("tag_recipe_$index"))
+                if (ready.recipes.isNotEmpty()) {
+                    item(key = "check") {
+                        TagCheckCard(ready.check, ready.method, { onEvent(TagEvent.Check) }, { onEvent(TagEvent.CancelCheck) })
+                    }
+                }
+                ready.recipes.forEachIndexed { index, recipe ->
+                    if (recipe.fit != null && recipe.fit != ready.recipes.getOrNull(index - 1)?.fit) {
+                        item(key = recipe.fit.name) { PartTitle(fitName(recipe.fit)) }
+                    }
+                    item(key = recipe.id) {
+                        RecipeRow(recipe, { onEvent(TagEvent.ChooseRecipe(recipe.id, it)) }, Modifier.testTag("tag_recipe_$index"))
+                    }
                 }
             }
         }
@@ -145,6 +162,16 @@ internal fun TagContent(uiState: TagUiState, onEvent: (TagEvent) -> Unit, onBack
 }
 
 @Composable
+private fun fitName(fit: TagFit): String = stringResource(
+    when (fit) {
+        TagFit.FITS -> Res.string.tag_fit_fits
+        TagFit.MAYBE -> Res.string.tag_fit_maybe
+        TagFit.HAS_TAG -> Res.string.tag_fit_has_tag
+        TagFit.OTHER -> Res.string.tag_fit_other
+    },
+)
+
+@Composable
 private fun RecipeRow(recipe: TagRecipeUi, onChange: (isChosen: Boolean) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
@@ -166,6 +193,13 @@ private fun RecipeRow(recipe: TagRecipeUi, onChange: (isChosen: Boolean) -> Unit
 private fun OwnTagPreview() {
     val recipes = listOf(TagRecipeUi("1", "Barley with squash", isChosen = true), TagRecipeUi("2", "Tomato soup", isChosen = false))
     PreviewSurface { TagContent(TagUiState.Ready(RecipeTag.Own("1", "For work"), recipes, emptyList(), hasChanges = true), {}, {}) }
+}
+
+@PreviewLightDark
+@Composable
+private fun CheckedTagPreview() {
+    val recipes = TagFit.entries.map { TagRecipeUi(it.name, "Barley with squash", isChosen = it == TagFit.FITS || it == TagFit.HAS_TAG, fit = it) }
+    PreviewSurface { TagContent(TagUiState.Ready(RecipeTag.Own("1", "For work"), recipes, emptyList(), method = TagCheckMethod.AI), {}, {}) }
 }
 
 @PreviewLightDark

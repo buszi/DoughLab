@@ -31,6 +31,7 @@ dependencies {
     ksp(libs.androidx.appfunctions.compiler)
     implementation(libs.koin.android)
     implementation(libs.mlkit.genaiAgent)
+    implementation(libs.mlkit.genaiDecision)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.kotlin.testJunit)
 }

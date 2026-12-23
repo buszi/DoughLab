@@ -29,14 +29,16 @@ import io.buszi.kitchenlab.feature.recipes.editor.model.RecipeDraft
 import io.buszi.kitchenlab.feature.recipes.format.tagGroupName
 import io.buszi.kitchenlab.feature.recipes.format.tagName
 import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.editor_tags_checking
 import io.buszi.kitchenlab.feature.recipes.resources.editor_tags_none
+import io.buszi.kitchenlab.feature.recipes.resources.editor_tags_suggested
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_tags
 import io.buszi.kitchenlab.feature.recipes.resources.tag_group_own
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Names the chosen tags, and shows all of them by group when it is open. Built-in tags are tagged `tag_<key>`, the user's
- * own `tag_own_<number>` and those that will be added with the recipe `tag_new_<number>`.
+ * own `tag_own_<number>`, those that will be added with the recipe `tag_new_<number>` and suggestions `tag_suggested_<number>`.
  */
 @Composable
 internal fun TagsCard(draft: RecipeDraft, ownTags: List<RecipeTag.Own>, onEvent: (RecipeEditorEvent) -> Unit, modifier: Modifier = Modifier) {
@@ -66,10 +68,35 @@ internal fun TagsCard(draft: RecipeDraft, ownTags: List<RecipeTag.Own>, onEvent:
                     color = colors.onSurfaceVariant,
                 )
             }
+            if (!isOpen) TagSuggestions(draft, ownTags, onEvent)
             if (isOpen) {
                 Column(Modifier.padding(start = Spacing.cardPadding, end = Spacing.cardPadding, bottom = Spacing.cardPadding)) {
                     TagGroups(draft, ownTags, onEvent)
                 }
+            }
+        }
+    }
+}
+
+/** Not when the card is open, since it shows the same tags then. */
+@Composable
+private fun TagSuggestions(draft: RecipeDraft, ownTags: List<RecipeTag.Own>, onEvent: (RecipeEditorEvent) -> Unit) {
+    val suggested = ownTags.filter { it.id in draft.suggestedTagIds }
+    val isChecking = draft.isCheckingTags && ownTags.isNotEmpty()
+    if (suggested.isEmpty() && !isChecking) return
+    Column(Modifier.padding(start = Spacing.cardPadding, end = Spacing.cardPadding, bottom = 8.dp)) {
+        Text(
+            text = stringResource(if (isChecking) Res.string.editor_tags_checking else Res.string.editor_tags_suggested),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            suggested.forEachIndexed { index, tag ->
+                TagChip(
+                    name = tag.name,
+                    isChosen = tag.id in draft.tagIds,
+                    onChange = { onEvent(RecipeEditorEvent.ChangeTag(tag.id, it)) },
+                    modifier = Modifier.testTag("tag_suggested_$index"),
+                )
             }
         }
     }
@@ -116,6 +143,8 @@ private fun TagsCardPreview() {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             TagsCard(RecipeDraft(), emptyList(), {})
             TagsCard(draft, own, {})
+            TagsCard(RecipeDraft(suggestedTagIds = setOf("own")), own, {})
+            TagsCard(RecipeDraft(isCheckingTags = true), own, {})
             TagsCard(draft.copy(openEntryId = RecipeDraft.TAGS_ID), own, {})
         }
     }

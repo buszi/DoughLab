@@ -13,6 +13,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.buszi.kitchenlab.feature.recipes.TagRoute
 import io.buszi.kitchenlab.feature.recipes.component.DiscardDialog
+import io.buszi.kitchenlab.feature.recipes.format.builtInTagNames
 import io.buszi.kitchenlab.feature.recipes.tags.model.TagUiState
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -23,7 +24,9 @@ internal fun TagScreen(route: TagRoute, onBack: () -> Unit, viewModel: TagViewMo
     val currentOnBack by rememberUpdatedState(onBack)
     var isDiscarding by rememberSaveable { mutableStateOf(false) }
     val hasChanges = (uiState as? TagUiState.Ready)?.hasChanges == true
+    val tagNames = builtInTagNames()
 
+    LaunchedEffect(viewModel) { viewModel.load(tagNames) }
     LaunchedEffect(uiState) { if (uiState == TagUiState.Missing) currentOnBack() }
     LaunchedEffect(viewModel) { viewModel.saves.collect { currentOnBack() } }
     NavigationBackHandler(

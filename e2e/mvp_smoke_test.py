@@ -409,13 +409,16 @@ tags: dinner, soup, Do pracy, Jesień
             expect_recipes(1)
 
     def test_tags_are_managed_in_english(self):
-        self.check_tag_management("en-US", taken=" SOUP", own="For work", renamed="Lunch box", counts=["1 recipe", "2 recipes"])
+        self.check_tag_management("en-US", taken=" SOUP", own="For work", renamed="butter", counts=["1 recipe", "2 recipes"])
 
     def test_tags_are_managed_in_polish(self):
-        self.check_tag_management("pl-PL", taken="zupa", own="Do pracy", renamed="Na wynos", counts=["1 przepis", "2 przepisy"])
+        self.check_tag_management("pl-PL", taken="zupa", own="Do pracy", renamed="butter", counts=["1 przepis", "2 przepisy"])
 
     def check_tag_management(self, locale: str, taken: str, own: str, renamed: str, counts: list[str]):
-        """Adds a tag, gives it to recipes, renames and deletes it, with the app ended in between."""
+        """Adds a tag, checks which recipes it fits, renames and deletes it, with the app ended in between.
+
+        Emulators have no AI, so the check compares names. Both recipes contain butter.
+        """
         app = self.app
 
         def open_tags():
@@ -439,6 +442,8 @@ tags: dinner, soup, Do pracy, Jesień
         app.wait_until_gone("error_tag_name")
         app.tap("btn_save_tag_name")
         app.expect_text("tag_heading", own)
+        app.wait_for("tag_check_note")
+        self.assertEqual(["false", "false"], [app.attribute(f"tag_recipe_{index}", "checked") for index in range(2)])
         app.tap("tag_recipe_1")
         app.return_after_process_death()
         app.expect_text("tag_heading", own)
@@ -458,7 +463,9 @@ tags: dinner, soup, Do pracy, Jesień
         app.replace_text("input_tag_name", renamed)
         app.tap("btn_save_tag_name")
         app.expect_text("tag_heading", renamed)
-        app.tap("tag_recipe_0")
+        self.assertEqual("false", app.attribute("tag_recipe_0", "checked"))
+        app.tap("btn_check_recipes")
+        app.wait_until(lambda: app.attribute("tag_recipe_0", "checked") == "true", "the recipe with butter to be ticked")
         app.tap("btn_back")
         app.tap("btn_discard")
         app.expect_text("tag_row_own_0_name", renamed)
@@ -475,7 +482,19 @@ tags: dinner, soup, Do pracy, Jesień
         app.scroll_in("tag_list", "tag_row_soup_count")
         app.expect_text("tag_row_soup_count", counts[1])
 
+        # The user's own tags are suggested for a pasted recipe.
+        app.share("# Toast\nservings: 1\n## Ingredients\n- Butter | 10 g\n## Steps\n1. Toast | Toast it.")
+        app.wait_for("preview_content")
+        app.tap("btn_continue_in_editor")
+        self.find("tag_suggested_0")
+        self.assertEqual("false", app.attribute("tag_suggested_0", "checked"))
+        app.tap("tag_suggested_0")
+        app.expect_text("chosen_tags", renamed)
+        app.tap("btn_save_recipe")
+        app.wait_for("tag_list")
+
         app.scroll_in("tag_list", "tag_row_own_0")
+        app.expect_text("tag_row_own_0_count", counts[1])
         app.tap("tag_row_own_0")
         app.tap("btn_delete_tag")
         app.tap("btn_confirm_delete")
@@ -483,7 +502,7 @@ tags: dinner, soup, Do pracy, Jesień
         app.wait_until_gone("tag_row_own_0")
         app.restart()
         app.tap("section_recipes")
-        app.expect_text("recipe_tab_recipes_count", "2")
+        app.expect_text("recipe_tab_recipes_count", "3")
         app.wait_for("filter_tag_soup")
         self.assertFalse(app.is_shown("filter_tag_own_0"))
 

@@ -186,7 +186,7 @@
 4. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.
    * Title, servings and an optional description, then tags, ingredients and steps. Both lists can be reordered, also with buttons and not only by dragging, and can have section headings.
    * Only one card is open at a time. The others show one or two lines, so a long recipe stays easy to follow. A card removed by mistake can be brought back with `Undo`.
-   * Tags are a card like the others. Closed, it names the chosen ones. Open, it has a filter chip for each tag in groups, the user's own first.
+   * Tags are a card like the others. Closed, it names the chosen ones. Open, it has a filter chip for each tag in groups, the user's own first. After pasting, the closed card also suggests the user's own tags that fit, as unselected chips.
    * Each ingredient has a segmented choice between `Amount` (one number or two for a range, and unit) and `Text only`. The second shows `Won't scale` under the field while typing, and a label on the closed card.
    * Recognised amounts in steps and notes are highlighted in `primaryContainer` while they scale. Each is also a chip under the field, and tapping that turns its scaling off or on. A tap in the text itself only moves the cursor.
    * One ingredient with a single amount can be marked as the main one.
@@ -194,6 +194,7 @@
 5. **Tags:** opened with the button next to the search on the recipe list.
    * The user's own tags come first, with `Add tag` under them, then the built-in ones by group. Each row has the number of its recipes. A name that is taken is pointed out while typing.
    * A tag's screen lists all recipes by title with checkboxes, and `Save` in the top bar. Leaving with unsaved changes asks first. The user's own tags can also be renamed and deleted there, and deleting asks. A new tag opens at once, so that its recipes can be chosen.
+   * `Check recipes again` asks the phone's AI which recipes fit, and a new tag starts with it. A progress bar counts the recipes, with `Cancel` next to it. Then the list has the parts `Fit` (ticked), `Maybe`, `Already tagged` and `Other recipes`, the likeliest first in each. A line above says if names were compared because there is no AI.
 6. **Recipe From the Clipboard:**
    * The `+` button of the list expands into `Create in editor` and `Create from clipboard`. The second opens the editor with a card at the top that says to copy the recipe Gemini wrote, and has a `Paste from clipboard` button. It waits while the user copies the recipe in another app. If there is no recipe in the clipboard, the card says so and stays.
    * After pasting, a preview shows what the app understood: title, servings, main ingredient, description and tags if there are any, ingredients with `Won't scale` labels, and steps with the scaling amounts in bold. `Continue in editor` is always at the bottom, also with problems left. Going back leads to the waiting editor, with anything typed there before.

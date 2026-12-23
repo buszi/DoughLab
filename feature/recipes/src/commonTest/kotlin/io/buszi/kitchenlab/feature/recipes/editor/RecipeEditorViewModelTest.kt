@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.feature.recipes.editor
 
 import androidx.lifecycle.SavedStateHandle
+import io.buszi.kitchenlab.core.ai.usecase.SuggestTagsUseCase
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.recipe.imported.ImportProblemKind
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
@@ -16,6 +17,7 @@ import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import io.buszi.kitchenlab.core.recipe.text.withScaling
 import io.buszi.kitchenlab.core.ui.format.NumberFormat
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
+import io.buszi.kitchenlab.feature.recipes.FakeTagJudge
 import io.buszi.kitchenlab.feature.recipes.FakeTagRepository
 import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
 import io.buszi.kitchenlab.feature.recipes.SharedRecipeInbox
@@ -32,6 +34,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -72,6 +75,7 @@ class RecipeEditorViewModelTest {
     private val tags = FakeTagRepository("Family")
     private val tagNames = mapOf(BuiltInTag.SOUP to "Zupa", BuiltInTag.QUICK to "Szybkie (do 30 min)")
     private val inbox = SharedRecipeInbox()
+    private val judge = FakeTagJudge()
     private val effects = mutableListOf<RecipeEditorEffect>()
 
     @BeforeTest
@@ -85,7 +89,7 @@ class RecipeEditorViewModelTest {
         isFromClipboard: Boolean = false,
         block: suspend TestScope.(RecipeEditorViewModel) -> Unit,
     ) = runTest {
-        val viewModel = RecipeEditorViewModel(RecipeEditorRoute(recipeId, isFromClipboard), SavedStateHandle(), repository, tags, inbox)
+        val viewModel = RecipeEditorViewModel(RecipeEditorRoute(recipeId, isFromClipboard), SavedStateHandle(), repository, tags, inbox, SuggestTagsUseCase(judge))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.collect { effects += it } }
         viewModel.load(polish, tagNames)
@@ -323,6 +327,29 @@ class RecipeEditorViewModelTest {
         viewModel.onEvent(RecipeEditorEvent.Save)
         assertEquals(listOf("Family", "For work"), tags.own.value.map { it.name })
         assertEquals(setOf("dinner", "soup", "Family", "For work"), savedTagIds("new 1"))
+    }
+
+    @Test
+    fun suggestsTheUsersOwnTagsForAPastedRecipe() = pasting { viewModel ->
+        tags.addTag("For guests", tagNames)
+        judge.answer = { _, name -> if (name == "Family") 0.85f else 0.7f }
+        viewModel.pasteAndContinue(pasted)
+        assertEquals(setOf("Family"), viewModel.draft.suggestedTagIds)
+        assertFalse(viewModel.draft.isCheckingTags)
+        assertTrue(viewModel.draft.tagIds.isEmpty())
+    }
+
+    @Test
+    fun undoingAPasteStopsTheCheckOfItsTags() = pasting { viewModel ->
+        viewModel.onEvent(RecipeEditorEvent.ChangeTitle("Mine"))
+        val answer = CompletableDeferred<Float>()
+        judge.answer = { _, _ -> answer.await() }
+        viewModel.pasteAndContinue(pasted)
+        assertTrue(viewModel.draft.isCheckingTags)
+        viewModel.onEvent(RecipeEditorEvent.UndoPaste)
+        answer.complete(1f)
+        assertEquals("Mine" to emptySet<String>(), viewModel.draft.title to viewModel.draft.suggestedTagIds)
+        assertFalse(viewModel.draft.isCheckingTags)
     }
 
     @Test
