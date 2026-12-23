@@ -140,4 +140,9 @@
     <string name="planned_delete">Usuń plan</string>
     <string name="planned_delete_title">Usunąć ten plan?</string>
     <string name="planned_delete_message">Plan i jego lista składników znikną na zawsze. Sam przepis się nie zmieni.</string>
+    <string name="recipe_tab_planned">Zaplanowane</string>
+    <string name="recipe_tab_recipes">Przepisy</string>
+    <string name="planned_empty">Nic nie jest zaplanowane</string>
+    <string name="planned_empty_hint">Otwórz jeden z przepisów, aby go zaplanować.</string>
+    <string name="recipes_results_in_other_tab">Są wyniki w drugiej karcie.</string>
 </resources>

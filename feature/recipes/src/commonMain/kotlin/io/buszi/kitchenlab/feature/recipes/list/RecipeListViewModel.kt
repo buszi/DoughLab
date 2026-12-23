@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.recipes.list
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
@@ -11,7 +12,10 @@ import io.buszi.kitchenlab.core.recipe.model.Recipe
 import io.buszi.kitchenlab.core.recipe.scaling.exact
 import io.buszi.kitchenlab.feature.recipes.list.model.PlannedRecipeCardUi
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeCardUi
+import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListSelection
+import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListTab
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListUiState
+import io.buszi.respawn.respawnMutableStateFlow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,30 +23,47 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 
 @KoinViewModel
 internal class RecipeListViewModel(
+    savedStateHandle: SavedStateHandle,
     private val recipeRepository: RecipeRepository,
-    plannedRecipeRepository: PlannedRecipeRepository,
+    private val plannedRecipeRepository: PlannedRecipeRepository,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
+    private val mutableSelection = savedStateHandle.respawnMutableStateFlow(init = { RecipeListSelection() })
 
     val uiState: StateFlow<RecipeListUiState> = combine(
         query,
         recipeRepository.observeRecipes(),
         plannedRecipeRepository.observePlannedRecipes(),
-    ) { query, recipes, planned ->
+        mutableSelection,
+    ) { query, recipes, planned, selection ->
+        val tab = selection.tab ?: return@combine RecipeListUiState()
         val search = SearchQuery(query)
         RecipeListUiState(
             isLoading = false,
+            selectedTab = tab,
             planned = planned.filter { search.matches(it.title, it.recipe) }.map { it.toCard() },
             recipes = recipes.filter { search.matches(it.title, it.recipe) }.map { it.toCard() },
-            hasRecipes = recipes.isNotEmpty() || planned.isNotEmpty(),
+            hasPlanned = planned.isNotEmpty(),
+            hasRecipes = recipes.isNotEmpty(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeListUiState())
+
+    init {
+        viewModelScope.launch {
+            combine(plannedRecipeRepository.observePlannedRecipes(), recipeRepository.observeRecipes()) { planned, recipes ->
+                planned.map { it.id }.toSet() to recipes.map { it.id }.toSet()
+            }.collect { (plannedIds, recipeIds) -> mutableSelection.update { it.follow(plannedIds, recipeIds) } }
+        }
+    }
+
+    fun onTabSelect(tab: RecipeListTab) = mutableSelection.update { it.copy(tab = tab) }
 
     fun onQueryChange(text: String) {
         query.value = text

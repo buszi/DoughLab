@@ -140,4 +140,9 @@
     <string name="planned_delete">Delete plan</string>
     <string name="planned_delete_title">Delete this plan?</string>
     <string name="planned_delete_message">The plan and its checklist will be gone for good. The recipe itself stays as it is.</string>
+    <string name="recipe_tab_planned">Planned</string>
+    <string name="recipe_tab_recipes">Recipes</string>
+    <string name="planned_empty">Nothing planned</string>
+    <string name="planned_empty_hint">Open one of your recipes to plan it.</string>
+    <string name="recipes_results_in_other_tab">There are matches in the other tab.</string>
 </resources>

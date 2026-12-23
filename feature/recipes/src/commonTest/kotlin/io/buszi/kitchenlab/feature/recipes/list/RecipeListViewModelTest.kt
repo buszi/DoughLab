@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.recipes.list
 
+import androidx.lifecycle.SavedStateHandle
 import io.buszi.kitchenlab.core.database.repository.SavedRecipe
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
@@ -13,6 +14,8 @@ import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.list.model.PlannedRecipeCardUi
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeCardUi
+import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListSelection
+import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListTab
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -38,7 +41,7 @@ class RecipeListViewModelTest {
         listOf(saved("1", squash.title, squash), saved("2", "Żurek", Recipe("Żurek", 4.0)), saved("3", "Damaged", null)),
     )
     private val plannedRepository = FakePlannedRecipeRepository(repository)
-    private val viewModel by lazy { RecipeListViewModel(repository, plannedRepository) }
+    private val viewModel by lazy { RecipeListViewModel(SavedStateHandle(), repository, plannedRepository) }
 
     private fun saved(id: String, title: String, recipe: Recipe?) =
         SavedRecipe(id, title, recipe, Instant.DISTANT_PAST, Instant.DISTANT_PAST)
@@ -119,5 +122,59 @@ class RecipeListViewModelTest {
         assertTrue(viewModel.uiState.value.hasRecipes)
         repository.recipes.value = emptyList()
         assertFalse(viewModel.uiState.value.hasRecipes)
+    }
+
+    private val saturday = Instant.parse("2026-12-26T18:00:00Z")
+    private val state get() = viewModel.uiState.value
+
+    @Test
+    fun startsOnRecipesWhenNothingIsPlanned() = test { assertEquals(RecipeListTab.RECIPES, state.selectedTab) }
+
+    @Test
+    fun startsOnPlannedWhenSomethingIs() = runTest {
+        plannedRepository.planRecipe("1", ChosenSize(), saturday)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        assertEquals(RecipeListTab.PLANNED, state.selectedTab)
+    }
+
+    @Test
+    fun showsTheTabOfWhatChangedOnAnotherScreen() = test {
+        val first = plannedRepository.planRecipe("1", ChosenSize(), saturday)!!
+        assertEquals(RecipeListTab.PLANNED, state.selectedTab)
+        val second = plannedRepository.planRecipe("2", ChosenSize(), saturday)!!
+        plannedRepository.finish(first)
+        assertEquals(RecipeListTab.PLANNED, state.selectedTab)
+        plannedRepository.finish(second)
+        assertEquals(RecipeListTab.RECIPES, state.selectedTab)
+
+        plannedRepository.planRecipe("1", ChosenSize(), saturday)
+        repository.createRecipe(squash.copy(title = "Shared"))
+        assertEquals(RecipeListTab.RECIPES, state.selectedTab)
+    }
+
+    @Test
+    fun staysOnTheChosenTabOtherwise() = test {
+        val planned = plannedRepository.planRecipe("1", ChosenSize(), saturday)!!
+        viewModel.onTabSelect(RecipeListTab.RECIPES)
+        plannedRepository.setIngredientChecked(planned, "barley", checked = true)
+        viewModel.delete("2")
+        assertEquals(RecipeListTab.RECIPES, state.selectedTab)
+
+        viewModel.onTabSelect(RecipeListTab.PLANNED)
+        viewModel.onQueryChange("sushi")
+        assertEquals(RecipeListTab.PLANNED, state.selectedTab)
+        assertFalse(state.hasMatchesInOtherTab)
+        viewModel.onQueryChange("damaged")
+        assertTrue(state.hasMatchesInOtherTab)
+        assertTrue(state.hasPlanned)
+    }
+
+    @Test
+    fun noticesWhatChangedWhileTheAppWasEnded() {
+        val before = RecipeListSelection(RecipeListTab.RECIPES, plannedIds = emptySet(), recipeIds = setOf("1"))
+        assertEquals(RecipeListTab.PLANNED, before.follow(setOf("planned"), setOf("1")).tab)
+        val planned = RecipeListSelection(RecipeListTab.PLANNED, plannedIds = setOf("planned"), recipeIds = setOf("1"))
+        assertEquals(RecipeListTab.RECIPES, planned.follow(emptySet(), setOf("1")).tab)
+        assertEquals(planned, planned.follow(setOf("planned"), setOf("1")))
     }
 }

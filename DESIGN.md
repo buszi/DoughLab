@@ -167,7 +167,10 @@
 
 **Bottom Bar:** Material 3 `NavigationBar` with `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height.
 
-1. **Recipe List:** `KitchenLabSearchBar`, compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), each with a menu to duplicate or delete the recipe, and a floating `+` button that expands into the ways to add one. Deleting asks first. Planned recipes are above them, the next one first, with the date and progress. An `EmptyState` when there are no recipes or no matches.
+1. **Recipe List:** `KitchenLabSearchBar` and the same tabs as in DoughLab fixed at the top, and below them the list of the selected tab. Search filters both tabs, and a tab without items shows an `EmptyState`, which says so if a search has matches in the other one.
+   * Opens on `Planned` if something is planned, else on `Recipes`. Planning a recipe leads to `Planned`, and finishing the last one or saving a new recipe to `Recipes`.
+   * **Planned:** compact cards with the title, when to eat it and a progress pill (`3/8 prepped`), the next one first.
+   * **Recipes:** compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), each with a menu to duplicate or delete the recipe. Deleting asks first. Only this tab has the floating `+` button, which expands into the ways to add a recipe.
 2. **Recipe Screen:**
    * Title, and an edit action in the top bar.
    * The servings and a `Plan` button under the title. A recipe is a template, always shown in its original size.

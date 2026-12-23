@@ -36,6 +36,7 @@ internal fun RecipeListScreen(
     RecipeListContent(
         uiState = uiState,
         searchState = searchState,
+        onTabSelect = viewModel::onTabSelect,
         onOpen = onOpen,
         onOpenPlanned = onOpenPlanned,
         onAdd = onAdd,

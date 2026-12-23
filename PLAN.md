@@ -442,7 +442,7 @@ The user talks a recipe through with Gemini, a skill writes it in a fixed format
 
 ### Task 13.8: Tabs on the Recipes Screen (`:feature:recipes`)
 
-* \[ \] **Task 13.8 Complete**
+* \[x\] **Task 13.8 Complete**
 * **Scope:**
   * `Planned` lists the next one first, with its date and progress, and `Recipes` is the list from before. Search filters both, and the `+` button is only on `Recipes`.
   * The section opens on `Planned` if something is planned, else on `Recipes`. Planning leads to `Planned`, and finishing the last one back to `Recipes`.
