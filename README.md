@@ -38,6 +38,8 @@ Debug builds don't look for updates, and a release can't be installed over one b
 
 `./gradlew :androidApp:assembleTrial` builds `KitchenLab Test`, for trying a version on a phone before releasing it. It is shrunk like a release, but has its own id, so it installs next to the real app, has its own data and never updates itself. The APK is `androidApp/build/outputs/apk/trial/androidApp-trial.apk`.
 
+Its floating `LOG` button copies the app's logs, such as the AI's answers about tags, which include the titles of recipes. Drag it away if it covers something.
+
 It is the default build in Android Studio. The `release` build type exists only with `-Pkitchenlab.release=true`, which the release workflow passes, so that no release is built by accident.
 
 ## End-to-end tests

@@ -30,6 +30,7 @@ class AppDriver:
             "appium:noReset": True,
         }}})
         self.session = f"/session/{session['sessionId']}"
+        self.show_log_button(False)
 
     def quit(self):
         self._call("DELETE", self.session)
@@ -38,6 +39,10 @@ class AppDriver:
 
     def adb(self, *args: str, check: bool = True) -> str:
         return adb(self.udid, *args, check=check)
+
+    def show_log_button(self, is_shown: bool):
+        """The test app's button would cover others. This counts from the next start of the app."""
+        self.adb("shell", "setprop", "log.tag.KitchenLabLogs", "INFO" if is_shown else "SUPPRESS")
 
     def start_fresh(self, locale: str = "en-US"):
         """Opens the app as if it had just been installed."""

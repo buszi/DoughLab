@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name" translatable="false">KitchenLab Test</string>
+    <string name="copy_logs">Copy logs</string>
 </resources>

@@ -518,6 +518,28 @@ tags: dinner, soup, Do pracy, Jesień
         app.wait_for("filter_tag_soup")
         self.assertFalse(app.is_shown("filter_tag_own_0"))
 
+    def test_logs_are_copied_from_the_test_app(self):
+        app = self.app
+        button = f"{app.package}:id/btn_copy_logs"
+        app.start_fresh()
+        self.assertFalse(app.is_shown(button))
+        app.show_log_button(True)
+        self.addCleanup(app.show_log_button, False)
+        app.copy("nothing yet")
+        app.restart()
+        # Dragging it away from the edge neither goes back nor copies.
+        app.wait_for(button)
+        left, top, right, bottom = map(int, re.findall(r"\d+", app.attribute(button, "bounds")))
+        app.adb("shell", "input", "swipe", str((left + right) // 2), str((top + bottom) // 2), str(left - 500), str(bottom + 200), "600")
+        app.wait_until(lambda: int(re.findall(r"\d+", app.attribute(button, "bounds"))[0]) < left - 300, "the button to be dragged")
+        self.assertEqual("nothing yet", app.copied_text())
+        app.tap(button)
+        app.wait_until(lambda: app.copied_text().startswith("KitchenLab "), "the logs to be copied")
+        self.assertNotIn("Couldn't read the logs", app.copied_text())
+        # What is below it still works.
+        app.tap("section_recipes")
+        app.wait_for("btn_manage_tags")
+
     def test_recipe_is_shared_from_another_app(self):
         app = self.app
         def recipe(title: str) -> str:

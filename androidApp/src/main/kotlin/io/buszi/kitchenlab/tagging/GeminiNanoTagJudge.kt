@@ -12,7 +12,10 @@ import com.google.mlkit.genai.decision.Content
 import com.google.mlkit.genai.decision.DecisionMaking
 import com.google.mlkit.genai.decision.DecisionRequest
 import com.google.mlkit.genai.decision.TextPart
+import io.buszi.kitchenlab.BuildConfig
 import io.buszi.kitchenlab.core.ai.tagging.TagJudge
+import kotlin.math.roundToInt
+import kotlin.time.measureTimedValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -44,7 +47,13 @@ class GeminiNanoTagJudge : TagJudge {
 
     override suspend fun judge(recipe: String, tagNames: List<String>): List<Float>? = withContext(Dispatchers.Default) {
         try {
-            decide(recipe, tagNames)
+            val (likelihoods, duration) = measureTimedValue { decide(recipe, tagNames) }
+            // Only for trying it out. The real app doesn't write down what the user cooks.
+            if (BuildConfig.BUILD_TYPE != "release") {
+                val answers = tagNames.zip(likelihoods).joinToString { (name, likelihood) -> "$name ${(likelihood * 100).roundToInt()}%" }
+                Log.i(TAG, "${recipe.lineSequence().first()}, ${recipe.length} characters, ${duration.inWholeMilliseconds} ms: $answers")
+            }
+            likelihoods
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -60,6 +69,7 @@ class GeminiNanoTagJudge : TagJudge {
             try {
                 return ask(recipe, tagNames)
             } catch (e: GenAiException) {
+                Log.w(TAG, "Error ${e.errorCode} with ${tagNames.size} tags and ${recipe.length} characters: ${e.message}")
                 when {
                     // The limit is far below the documented one. The end of a recipe says the least about it.
                     e.errorCode == ErrorCode.REQUEST_TOO_LARGE -> return when {

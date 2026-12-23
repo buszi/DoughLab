@@ -554,14 +554,14 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 ### Task 15.6: Checking Recipes for a Tag (`:core:ai`, `:androidApp`, `:feature:recipes`)
 
-* \[ \] **Task 15.6 Complete**
+* \[x\] **Task 15.6 Complete**
 * **Scope:**
   * Adding a tag asks ML Kit's Decisions API about each recipe, by the tag's name and with the whole recipe and its description, as decided in 15.1.
   * Recipes from 80% are ticked. Those from 50% follow as `Maybe`, and then the rest, both unticked and the likeliest first. Nothing is assigned before the user confirms. `Check recipes again` does the same for any tag.
   * The check runs only while the app is open and can be cancelled.
   * Without the phone's AI, recipes are ticked whose title or an ingredient contains the tag's name.
   * A pasted recipe is checked against all tags, and so is a saved one when it is edited. The user's own from 50% and built-in ones from 80% are suggested in the editor, unticked, as soon as each is found.
-  * Tried with the user's five recipes and all built-in tags: from 80%, one of 34 was plainly wrong (`Napój` for a soup). Between 50% and 80% many were. The names as the user sees them did as well as with the group's name or in English. All tags take 14 to 20 seconds per recipe.
+  * Tried with the user's five recipes and all built-in tags: from 80%, one of 34 was plainly wrong (`Napój` for a soup). Between 50% and 80% many were. The names as the user sees them did as well as with the group's name or in English. All tags take 9 to 20 seconds per recipe, depending on its length. In a sixth recipe, a risotto, all six suggestions were right, but `Ryż i kasze` was missed with 73%.
 * **Acceptance Criteria:**
   * `commonTest` covers the check with a fake AI, its fallback and cancelling.
   * End-to-end tests cover the fallback on a shrunk build, since emulators have no AI.
@@ -576,6 +576,18 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 * **Acceptance Criteria:**
   * The skill's examples are read without problems, and a test compares its keys with the app's.
   * A recipe written by Gemini with the new skill is imported with its tags on the user's phone.
+
+### Task 15.8: Copying Logs from the Test App (`:androidApp`)
+
+A side task, because the phone's AI runs only on the user's own phone, which nobody else connects to.
+
+* \[x\] **Task 15.8 Complete**
+* **Scope:**
+  * The test app has a floating button that copies its logs. It can be dragged away. The real app doesn't contain it.
+  * The test app logs how likely the AI found each tag and how long it took.
+* **Acceptance Criteria:**
+  * An end-to-end test copies the logs with the button on a shrunk build, and the release build has no trace of it.
+  * The user has copied the AI's answers for a recipe from their phone.
 
 ### Later, Not Planned Yet
 

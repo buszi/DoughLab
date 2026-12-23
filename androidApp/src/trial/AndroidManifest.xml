@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Not a real provider: Android creates it when the app starts, so the main code needn't know about the button. -->
+        <provider
+            android:name=".log.LogButtonInstaller"
+            android:authorities="${applicationId}.log"
+            android:exported="false" />
+    </application>
+
+</manifest>
