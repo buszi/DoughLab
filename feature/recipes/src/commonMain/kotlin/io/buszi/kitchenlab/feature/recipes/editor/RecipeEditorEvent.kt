@@ -23,10 +23,19 @@ internal sealed interface RecipeEditorEvent {
     data object UndoRemove : RecipeEditorEvent
 
     /**
+     * Shows a preview of the recipe, also in place of the one that is shown already.
+     *
      * @property text null if the clipboard is empty.
+     */
+    data class Paste(val text: String?) : RecipeEditorEvent
+    data object ClosePreview : RecipeEditorEvent
+
+    /**
+     * Puts the recipe from the preview in the editor.
+     *
      * @property format for the numbers in text fields.
      */
-    data class Paste(val text: String?, val format: NumberFormat) : RecipeEditorEvent
+    data class ContinueInEditor(val format: NumberFormat) : RecipeEditorEvent
     data object UndoPaste : RecipeEditorEvent
 
     /** Opens the next pasted entry that should be checked. */

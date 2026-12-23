@@ -401,7 +401,7 @@ The user talks a recipe through with Gemini, a skill writes it in a fixed format
 
 ### Task 13.4: Validation and Preview (`:core:recipe`, `:feature:recipes`)
 
-* \[ \] **Task 13.4 Complete**
+* \[x\] **Task 13.4 Complete**
 * **Scope:**
   * Return every problem at once with its line number: no title, servings or steps, an unknown unit, an amount that can't be read, no main ingredient or more than one, and unclosed `{ }`.
   * After pasting, show a preview of what the app understood, with the problems above it.

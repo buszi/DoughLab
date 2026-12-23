@@ -29,4 +29,10 @@
         <item quantity="many">%1$d linii do sprawdzenia</item>
         <item quantity="other">%1$d linii do sprawdzenia</item>
     </plurals>
+    <plurals name="preview_problems">
+        <item quantity="one">Znaleziono %1$d problem</item>
+        <item quantity="few">Znaleziono %1$d problemy</item>
+        <item quantity="many">Znaleziono %1$d problemów</item>
+        <item quantity="other">Znaleziono %1$d problemu</item>
+    </plurals>
 </resources>

@@ -29,13 +29,13 @@ internal fun approximateText(amount: DisplayAmount): String {
     return if (amount.isApproximate) stringResource(Res.string.amount_about, text) else text
 }
 
-/** With scaled amounts in bold. Those that aren't scaled look the way the user typed them. */
+/** With some amounts in bold: those that were scaled, unless [isBold] says otherwise. The others look the way they were typed. */
 @Composable
-internal fun annotatedText(text: ScalableText): AnnotatedString {
-    val parts = text.parts.map { part -> partText(part) to (part is TextPart.Measured && part.written == null) }
+internal fun annotatedText(text: ScalableText, isBold: (TextPart.Measured) -> Boolean = { it.written == null }): AnnotatedString {
+    val parts = text.parts.map { part -> partText(part) to (part is TextPart.Measured && isBold(part)) }
     return buildAnnotatedString {
-        for ((partText, isScaled) in parts) {
-            if (isScaled) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(partText) } else append(partText)
+        for ((partText, isPartBold) in parts) {
+            if (isPartBold) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(partText) } else append(partText)
         }
     }
 }
@@ -56,6 +56,7 @@ private fun AnnotatedTextPreview() {
         Column(Modifier.padding(16.dp)) {
             Text(annotatedText(recognize("Bring 1.3 l of stock to a boil.")))
             Text(annotatedText(recognize("Bring 1.3 l of stock to a boil.").scaled(1.6)))
+            Text(annotatedText(recognize("Bring 1.3 l of stock to a boil."), isBold = { it.scales }))
         }
     }
 }

@@ -45,11 +45,13 @@ import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
 import io.buszi.kitchenlab.core.ui.resources.ic_edit
 import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.feature.recipes.component.PartTitle
+import io.buszi.kitchenlab.feature.recipes.component.SectionTitle
+import io.buszi.kitchenlab.feature.recipes.component.StepItem
 import io.buszi.kitchenlab.feature.recipes.component.WontScaleLabel
 import io.buszi.kitchenlab.feature.recipes.format.approximateText
 import io.buszi.kitchenlab.feature.recipes.format.plainText
 import io.buszi.kitchenlab.feature.recipes.recipe.component.ScalingCard
-import io.buszi.kitchenlab.feature.recipes.recipe.component.StepItem
 import io.buszi.kitchenlab.feature.recipes.recipe.model.RecipeUiState
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_back
@@ -175,21 +177,6 @@ private fun LazyListScope.steps(sections: List<StepSection>) {
         itemsIndexed(section.steps) { offset, step -> StepItem(first + offset, step, Modifier.padding(vertical = 10.dp)) }
         number += section.steps.size
     }
-}
-
-@Composable
-private fun PartTitle(text: String) {
-    Text(text, Modifier.padding(top = 20.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-    )
 }
 
 @PreviewLightDark

@@ -7,3 +7,5 @@ import androidx.compose.ui.platform.Clipboard
  * so call it only when they ask for it.
  */
 expect suspend fun Clipboard.readText(): String?
+
+expect suspend fun Clipboard.writeText(text: String)

@@ -154,6 +154,96 @@ class RecipeTextReaderTest {
         assertEquals(listOf("A family recipe." to true, "Cook it for 20 min." to false), steps.map { it.text.written to it.isUnclear })
     }
 
+    private fun problems(text: String) = read(text).problems.map { it.kind to it.line }
+
+    /** Finds problems of single lines in a recipe without any other. */
+    private fun problemsWith(ingredient: String = "- Peas | 500 g", step: String = "2. Serve | Serve it.") =
+        problems("# Soup\nservings: 4\n## Ingredients\n- Rice | 500 g | main\n$ingredient\n## Steps\n1. Cook | Cook it.\n$step")
+
+    @Test
+    fun findsNoProblemsInAGoodRecipe() {
+        assertEquals(emptyList(), read(recipe).problems)
+        assertEquals(emptyList(), problemsWith())
+        assertEquals("Pęczak", read(recipe).mainIngredient?.name)
+    }
+
+    @Test
+    fun findsMissingParts() {
+        assertEquals(
+            listOf<Pair<ImportProblemKind, Int?>>(
+                ImportProblemKind.NO_TITLE to null, ImportProblemKind.NO_SERVINGS to null,
+                ImportProblemKind.NO_INGREDIENTS to null, ImportProblemKind.NO_STEPS to null,
+            ),
+            problems("## Ingredients\n### To serve\n## Steps"),
+        )
+        for (servings in listOf("", "6-8", "8.5", "0", "a few")) {
+            val text = "# Soup\nservings: $servings\n## Ingredients\n- Rice | 500 g | main\n## Steps\n1. Cook it."
+            assertEquals(listOf<Pair<ImportProblemKind, Int?>>(ImportProblemKind.WRONG_SERVINGS to 2), problems(text), servings)
+        }
+    }
+
+    @Test
+    fun findsProblemsWithTheMainIngredient() {
+        fun of(ingredients: String) = problems("# Soup\nservings: 4\n## Ingredients\n$ingredients\n## Steps\n1. Cook it.")
+        assertEquals(listOf<Pair<ImportProblemKind, Int?>>(ImportProblemKind.NO_MAIN_INGREDIENT to null), of("- Rice | 500 g\n- Peas | 200 g"))
+        // Nothing could be marked here.
+        assertEquals(emptyList(), of("- Rice | some\n- Garlic | 4-5 cloves"))
+        assertEquals(
+            listOf<Pair<ImportProblemKind, Int?>>(ImportProblemKind.SEVERAL_MAIN_INGREDIENTS to 5, ImportProblemKind.SEVERAL_MAIN_INGREDIENTS to 6),
+            of("- Rice | 500 g | main\n- Peas | 200 g | main\n- Leek | 1 | main"),
+        )
+        for (amount in listOf("400-500 g", "some")) {
+            assertEquals(listOf<Pair<ImportProblemKind, Int?>>(ImportProblemKind.MAIN_WITHOUT_SINGLE_AMOUNT to 4), of("- Rice | $amount | main"))
+        }
+    }
+
+    @Test
+    fun findsProblemsInIngredients() {
+        val expected = mapOf(
+            "- Oil | 2 cups" to ImportProblemKind.UNKNOWN_UNIT,
+            "- Oil | 1-2 duże chlusty" to ImportProblemKind.UNKNOWN_UNIT,
+            "- Oil | 5-3 g" to ImportProblemKind.UNREADABLE_AMOUNT,
+            "- Oil | 0 g" to ImportProblemKind.UNREADABLE_AMOUNT,
+            "- Oil | 5OO g" to ImportProblemKind.UNREADABLE_AMOUNT,
+            "- Oil | about 500 g" to ImportProblemKind.UNREADABLE_AMOUNT,
+            "- Oil | 2 x 400 g" to ImportProblemKind.UNREADABLE_AMOUNT,
+            "- | 500 g" to ImportProblemKind.NO_NAME,
+            "- Oil | 1 | about {170 g" to ImportProblemKind.UNPAIRED_BRACE,
+            "- Oil | 1 | about 170 g}" to ImportProblemKind.UNPAIRED_BRACE,
+            "- Oil | 1 | about {one glug}" to ImportProblemKind.NO_AMOUNT_IN_BRACES,
+            "Something odd" to ImportProblemKind.UNEXPECTED_LINE,
+        )
+        for ((line, kind) in expected) assertEquals(listOf<Pair<ImportProblemKind, Int?>>(kind to 5), problemsWith(ingredient = line), line)
+    }
+
+    @Test
+    fun findsProblemsInSteps() {
+        val expected = mapOf(
+            "2. Fry | Add {2 tbsp of oil." to ImportProblemKind.UNPAIRED_BRACE,
+            "2. Fry | Add {2 shallots}." to ImportProblemKind.NO_AMOUNT_IN_BRACES,
+            "2. Fry |" to ImportProblemKind.NO_STEP_TEXT,
+        )
+        for ((line, kind) in expected) assertEquals(listOf<Pair<ImportProblemKind, Int?>>(kind to 8), problemsWith(step = line), line)
+        // In a step of several lines, the one with the mistake counts.
+        assertEquals(listOf<Pair<ImportProblemKind, Int?>>(ImportProblemKind.UNPAIRED_BRACE to 9), problemsWith(step = "2. Fry | Fry it\nin {2 tbsp of oil."))
+        assertEquals(listOf<Pair<ImportProblemKind, Int?>>(ImportProblemKind.UNEXPECTED_LINE to 9), problemsWith(step = "\nEnjoy!"))
+    }
+
+    @Test
+    fun findsAllProblemsAtOnce() {
+        val text = "Here you are:\n```\n# Soup\n\n## Ingredients\n- Oil | 2 glugs | {some}\n- Rice | 500 g\n## Steps\n1. Cook | Add {500 g of rice.\n```"
+        assertEquals(
+            listOf(
+                ImportProblem(ImportProblemKind.NO_SERVINGS),
+                ImportProblem(ImportProblemKind.NO_MAIN_INGREDIENT),
+                ImportProblem(ImportProblemKind.UNKNOWN_UNIT, 6, "- Oil | 2 glugs | {some}"),
+                ImportProblem(ImportProblemKind.NO_AMOUNT_IN_BRACES, 6, "- Oil | 2 glugs | {some}"),
+                ImportProblem(ImportProblemKind.UNPAIRED_BRACE, 9, "1. Cook | Add {500 g of rice."),
+            ),
+            read(text).problems,
+        )
+    }
+
     @Test
     fun findsNoRecipeInOtherTexts() {
         for (text in listOf("", "  \n ", "Hello!", "- milk\n- eggs", "The ingredients are rice and squash.")) assertNull(RecipeTextReader.read(text))

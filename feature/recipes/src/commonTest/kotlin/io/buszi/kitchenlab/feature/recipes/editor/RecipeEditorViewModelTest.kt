@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.feature.recipes.editor
 
 import androidx.lifecycle.SavedStateHandle
+import io.buszi.kitchenlab.core.recipe.imported.ImportProblemKind
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
 import io.buszi.kitchenlab.core.recipe.model.Quantity
 import io.buszi.kitchenlab.core.recipe.model.Recipe
@@ -223,7 +224,12 @@ class RecipeEditorViewModelTest {
 
     private fun pasting(block: suspend TestScope.(RecipeEditorViewModel) -> Unit) = test(null, isFromClipboard = true, block)
 
-    private fun RecipeEditorViewModel.paste(text: String?) = onEvent(RecipeEditorEvent.Paste(text, polish))
+    private fun RecipeEditorViewModel.paste(text: String?) = onEvent(RecipeEditorEvent.Paste(text))
+
+    private fun RecipeEditorViewModel.pasteAndContinue(text: String) {
+        paste(text)
+        onEvent(RecipeEditorEvent.ContinueInEditor(polish))
+    }
 
     private val pasted = """
         # Pea soup
@@ -245,7 +251,7 @@ class RecipeEditorViewModelTest {
             assertTrue(viewModel.draft.isWaitingForPaste && viewModel.draft.hasPasteFailed)
             assertFalse(viewModel.draft.hasChanges)
         }
-        viewModel.paste(pasted)
+        viewModel.pasteAndContinue(pasted)
         assertFalse(viewModel.draft.isWaitingForPaste || viewModel.draft.hasPasteFailed)
         assertTrue(viewModel.draft.hasChanges)
         assertEquals(1, repository.recipes.value.size)
@@ -264,8 +270,30 @@ class RecipeEditorViewModelTest {
     }
 
     @Test
-    fun leadsThroughUnclearLines() = pasting { viewModel ->
+    fun showsAPreviewUntilTheUserContinues() = pasting { viewModel ->
+        viewModel.onEvent(RecipeEditorEvent.ChangeTitle("My soup"))
+        val typed = viewModel.draft
         viewModel.paste(pasted)
+        assertEquals("Pea soup", viewModel.uiState.value.preview?.title)
+        assertEquals("My soup", viewModel.draft.title)
+        assertEquals(listOf(ImportProblemKind.UNKNOWN_UNIT, ImportProblemKind.NO_AMOUNT_IN_BRACES), viewModel.uiState.value.preview?.problems?.map { it.kind })
+
+        // The problems are still in the clipboard.
+        viewModel.paste("KitchenLab found problems in this recipe.")
+        assertTrue(viewModel.draft.hasPasteFailed)
+        assertEquals("Pea soup", viewModel.uiState.value.preview?.title)
+        viewModel.paste(pasted.replace("glugs", "tbsp").replace("{some}", "some"))
+        assertFalse(viewModel.draft.hasPasteFailed)
+        assertEquals(emptyList(), viewModel.uiState.value.preview?.problems)
+
+        viewModel.onEvent(RecipeEditorEvent.ClosePreview)
+        assertNull(viewModel.uiState.value.preview)
+        assertEquals(typed, viewModel.draft)
+    }
+
+    @Test
+    fun leadsThroughUnclearLines() = pasting { viewModel ->
+        viewModel.pasteAndContinue(pasted)
         val oil = viewModel.draft.ingredients[2].id
         val finish = viewModel.draft.steps[1].id
         assertEquals("1,5", (viewModel.draft.ingredients[0] as DraftEntry.Ingredient).from)
@@ -288,11 +316,12 @@ class RecipeEditorViewModelTest {
     fun pastingOverTypedTextCanBeUndone() = pasting { viewModel ->
         viewModel.onEvent(RecipeEditorEvent.ChangeTitle("My soup"))
         val typed = viewModel.draft
-        viewModel.paste(pasted)
+        viewModel.pasteAndContinue(pasted)
         assertEquals("Pea soup", viewModel.draft.title)
         assertEquals(RecipeEditorEffect.OfferUndoPaste, effects.last())
         // A second tap on the button that is about to go away.
-        viewModel.paste(pasted)
+        viewModel.pasteAndContinue(pasted)
+        assertNull(viewModel.uiState.value.preview)
         viewModel.onEvent(RecipeEditorEvent.UndoPaste)
         assertEquals(typed, viewModel.draft)
     }

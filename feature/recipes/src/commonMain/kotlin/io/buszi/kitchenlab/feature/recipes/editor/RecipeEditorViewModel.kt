@@ -85,7 +85,9 @@ internal class RecipeEditorViewModel(
                 removed?.let { entry -> edit { it.withRestored(entry) } }
                 removed = null
             }
-            is RecipeEditorEvent.Paste -> paste(event.text.orEmpty(), event.format)
+            is RecipeEditorEvent.Paste -> paste(event.text.orEmpty())
+            RecipeEditorEvent.ClosePreview -> mutableDraft.update { it.withoutPreview() }
+            is RecipeEditorEvent.ContinueInEditor -> continueInEditor(event.format)
             RecipeEditorEvent.UndoPaste -> {
                 beforePaste?.let { mutableDraft.value = it }
                 beforePaste = null
@@ -99,6 +101,7 @@ internal class RecipeEditorViewModel(
         isNew = route.recipeId == null,
         draft = draft,
         problems = if (draft.showsProblems) draft.problems() else DraftProblems(),
+        preview = draft.pastedText?.let(RecipeTextReader::read),
     )
 
     private fun edit(change: (RecipeDraft) -> RecipeDraft) {
@@ -116,20 +119,28 @@ internal class RecipeEditorViewModel(
         effectChannel.trySend(RecipeEditorEffect.OfferUndo)
     }
 
-    private fun paste(text: String, format: NumberFormat) {
-        val before = mutableDraft.value
-        // A second tap can come before the button is gone.
-        if (!before.isWaitingForPaste) return
-        val recipe = RecipeTextReader.read(text)
-        if (recipe == null) {
-            mutableDraft.value = before.copy(hasPasteFailed = true)
-            return
+    private fun paste(text: String) {
+        mutableDraft.update { draft ->
+            when {
+                !draft.isWaitingForPaste -> draft
+                // A preview stays, since the user may have copied its problems and not yet the corrected recipe.
+                RecipeTextReader.read(text) == null -> draft.copy(hasPasteFailed = true)
+                else -> draft.copy(pastedText = text, hasPasteFailed = false)
+            }
         }
+    }
+
+    private fun continueInEditor(format: NumberFormat) {
+        val before = mutableDraft.value.withoutPreview()
+        // A second tap can come before the preview is gone.
+        val recipe = mutableDraft.value.pastedText?.let(RecipeTextReader::read) ?: return
         mutableDraft.value = recipe.toDraft(format)
         if (!before.hasChanges) return
         beforePaste = before
         effectChannel.trySend(RecipeEditorEffect.OfferUndoPaste)
     }
+
+    private fun RecipeDraft.withoutPreview() = copy(pastedText = null, hasPasteFailed = false)
 
     private fun showUnclear() {
         val id = mutableDraft.value.nextUnclearId() ?: return

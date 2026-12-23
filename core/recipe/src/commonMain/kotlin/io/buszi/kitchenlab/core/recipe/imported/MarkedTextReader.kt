@@ -9,16 +9,15 @@ internal object MarkedTextReader {
 
     private val marked = Regex("\\{([^{}]*)\\}")
 
-    /** @property isUnclear whether something in braces isn't an amount, or a brace has no pair. */
-    class Result(val text: ScalableText, val isUnclear: Boolean)
+    class Result(val text: ScalableText, val problems: Set<ImportProblemKind>)
 
     fun read(text: String): Result {
         val parts = mutableListOf<TextPart>()
-        var isUnclear = false
+        val problems = mutableSetOf<ImportProblemKind>()
         var end = 0
 
         fun addUnmarked(unmarked: String) {
-            if (unmarked.any { it == '{' || it == '}' }) isUnclear = true
+            if (unmarked.any { it == '{' || it == '}' }) problems += ImportProblemKind.UNPAIRED_BRACE
             // Still recognised, so that the user can turn their scaling on in the editor.
             parts += AmountRecognizer.recognize(unmarked).parts.map { if (it is TextPart.Measured) it.copy(scales = false) else it }
         }
@@ -27,11 +26,11 @@ internal object MarkedTextReader {
             end = match.range.last + 1
             val content = match.groupValues[1].trim()
             val amount = AmountRecognizer.recognize(content).parts.singleOrNull() as? TextPart.Measured
-            if (amount == null) isUnclear = true
+            if (amount == null) problems += ImportProblemKind.NO_AMOUNT_IN_BRACES
             parts += amount?.copy(scales = true) ?: TextPart.Plain(content)
         }
         addUnmarked(text.substring(end))
-        return Result(ScalableText(parts.joined()), isUnclear)
+        return Result(ScalableText(parts.joined()), problems)
     }
 
     private fun List<TextPart>.joined() = fold(emptyList<TextPart>()) { joined, part ->

@@ -72,6 +72,9 @@ class AppDriver:
         content = base64.b64encode(text.encode()).decode()
         self._call("POST", f"{self.session}/execute/sync", {"script": "mobile: setClipboard", "args": [{"content": content}]})
 
+    def copied_text(self) -> str:
+        return base64.b64decode(self._call("POST", f"{self.session}/execute/sync", {"script": "mobile: getClipboard", "args": [{}]})).decode()
+
     def notifications(self) -> str:
         """The app's part of the notification dump."""
         dump = self.adb("shell", "dumpsys", "notification", "--noredact")

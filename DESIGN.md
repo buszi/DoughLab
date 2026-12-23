@@ -182,8 +182,9 @@
    * Mistakes are pointed out only after the first attempt to save, which also opens the first one.
 4. **Recipe From the Clipboard:**
    * The `+` button of the list expands into `Create in editor` and `Create from clipboard`. The second opens the editor with a card at the top that says to copy the recipe Gemini wrote, and has a `Paste from clipboard` button. It waits while the user copies the recipe in another app. If there is no recipe in the clipboard, the card says so and stays.
-   * After pasting, lines that couldn't be fully read have a `tertiary` border and a `Check this` label, and a card at the top counts them and opens them one by one. A line counts as checked once its card has been closed. If something was typed before pasting, `Undo` brings it back.
-   * **Not built yet (Task 13.4):** after pasting, a preview shows what the app understood: title, servings, main ingredient, ingredients with `Won't scale` labels, and steps with the scaling amounts in bold. Problems are listed above it, each with its line and what is wrong. Actions: `Copy problems for Gemini`, `Paste from clipboard` for a corrected text, and `Continue in editor`.
+   * After pasting, a preview shows what the app understood: title, servings, main ingredient, ingredients with `Won't scale` labels, and steps with the scaling amounts in bold. `Continue in editor` is always at the bottom, also with problems left. Going back leads to the waiting editor, with anything typed there before.
+   * Problems are listed above it in a `tertiaryContainer` card, each with its line, the text of that line and what is wrong. `Copy problems for Gemini` copies them as a message for the chat, and `Paste from clipboard` takes the corrected recipe. If there is no recipe in the clipboard, the preview stays and says so.
+   * In the editor, lines that couldn't be fully read have a `tertiary` border and a `Check this` label, and a card at the top counts them and opens them one by one. A line counts as checked once its card has been closed. If something was typed before pasting, `Undo` brings it back.
 
 ---
 

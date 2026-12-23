@@ -304,6 +304,8 @@ servings: 4
         app.copy(text)
         app.come_back()
         app.tap("btn_paste_recipe")
+        app.wait_for("problem_count")
+        app.tap("btn_continue_in_editor")
         app.expect_text("input_recipe_title", title)
         app.wait_until_gone("btn_paste_recipe")
         app.expect_text("input_servings", "4")
@@ -334,6 +336,87 @@ servings: 4
         app.expect_text("recipe_ingredient_1_amount", doubled[1])
         app.scroll_in("recipe_content", "recipe_step_1_text")
         self.assertEqual(doubled[2], app.text("recipe_step_1_text"))
+
+    def test_problems_are_corrected_in_english(self):
+        self.check_corrections("en-US", """# Bean stew
+## Ingredients
+- Beans | 500 g
+- Oil | 2 glugs
+## Steps
+1. Boil | Boil {1.5 l of water.""", """# Bean stew
+servings: 4
+## Ingredients
+- Beans | 500 g | main
+- Oil | 2 tbsp
+## Steps
+1. Boil | Boil {1.5 l} of water.""", title="Bean stew", main="Beans", oil="2 tbsp", step="Boil 1.5 l of water.", message=["Line 4", "- Oil | 2 glugs", "Line 6", "{1.5 l of water"])
+
+    def test_problems_are_corrected_in_polish(self):
+        self.check_corrections("pl-PL", """# Gulasz z fasoli
+## Ingredients
+- Fasola | 500 g
+- Oliwa | 2 chlusty
+## Steps
+1. Ugotuj | Zagotuj {1,5 l wody.""", """# Gulasz z fasoli
+servings: 4
+## Ingredients
+- Fasola | 500 g | main
+- Oliwa | 2 tbsp
+## Steps
+1. Ugotuj | Zagotuj {1,5 l} wody.""", title="Gulasz z fasoli", main="Fasola", oil="2 łyżki", step="Zagotuj 1,5 l wody.",
+                               message=["Linia 4", "- Oliwa | 2 chlusty", "Linia 6", "{1,5 l wody"])
+
+    def check_corrections(self, locale: str, wrong: str, corrected: str, title: str, main: str, oil: str, step: str, message: list[str]):
+        """Takes the problems of an invented recipe back to the chat, and pastes the corrected one."""
+        app = self.app
+        app.start_fresh(locale)
+        app.tap("section_recipes")
+        app.copy(wrong)
+        app.tap("btn_add_recipe")
+        app.tap("menu_create_from_clipboard")
+        app.tap("btn_paste_recipe")
+        app.wait_for("problem_count")
+        count = app.text("problem_count")
+        self.assertIn("4", count)
+
+        app.tap("btn_copy_problems")
+        app.wait_until(lambda: title not in app.copied_text() and "KitchenLab" in app.copied_text(), "the problems to be copied")
+        copied = app.copied_text()
+        for part in message:
+            self.assertIn(part, copied)
+        self.assertEqual(4, sum(line.startswith("- ") for line in copied.splitlines()))
+        # The list of problems isn't a recipe, so the preview stays.
+        app.tap("btn_paste_recipe")
+        app.scroll_in("preview_content", "error_paste")
+        app.scroll_in("preview_content", "preview_title")
+        self.assertEqual(title, app.text("preview_title"))
+
+        app.leave_until_process_death()
+        app.copy(corrected)
+        app.come_back()
+        app.wait_for("preview_content")
+        app.scroll_in("preview_content", "problem_count")
+        self.assertEqual(count, app.text("problem_count"))
+        app.scroll_in("preview_content", "btn_paste_recipe")
+        app.tap("btn_paste_recipe")
+        app.wait_until_gone("problem_count")
+        self.assertFalse(app.is_shown("error_paste"))
+        app.return_after_process_death()
+        app.wait_for("preview_title")
+        self.assertEqual([title, "4", main], [app.text(tag) for tag in ("preview_title", "preview_servings", "preview_main")])
+        app.scroll_in("preview_content", "preview_ingredient_1_amount")
+        self.assertEqual(oil, app.text("preview_ingredient_1_amount"))
+        app.scroll_in("preview_content", "recipe_step_1_text")
+        self.assertEqual(step, app.text("recipe_step_1_text"))
+
+        # Going back leads to the editor, which still waits.
+        app.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        app.tap("btn_paste_recipe")
+        app.tap("btn_continue_in_editor")
+        app.expect_text("input_recipe_title", title)
+        self.assertFalse(app.is_shown("unclear_count"))
+        app.tap("btn_save_recipe")
+        app.expect_text("recipe_title", title)
 
     def check_scaling(self, stock: str, scaled: dict[str, str]):
         app = self.app

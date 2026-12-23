@@ -11,6 +11,7 @@ import kotlinx.serialization.Serializable
  * @property mainIngredientId counts only while that ingredient [can be the main one][DraftEntry.Ingredient.canBeMain].
  * @property openEntryId the only card that can be edited now. The others are shown in short.
  * @property isWaitingForPaste whether the user is going to paste the recipe, which they may still have to copy.
+ * @property pastedText a text with a recipe that the user is looking at before it takes the place of this draft.
  * @property hasPasteFailed whether there was no recipe in what they last pasted.
  * @property unclearIds pasted entries that weren't fully understood, until the user has opened and closed them.
  */
@@ -26,6 +27,7 @@ internal data class RecipeDraft(
     val mainIngredientId: String? = null,
     val openEntryId: String? = null,
     val isWaitingForPaste: Boolean = false,
+    val pastedText: String? = null,
     val hasPasteFailed: Boolean = false,
     val unclearIds: Set<String> = emptySet(),
 ) {

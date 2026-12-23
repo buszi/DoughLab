@@ -19,6 +19,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.buszi.kitchenlab.core.ui.clipboard.readText
+import io.buszi.kitchenlab.core.ui.clipboard.writeText
 import io.buszi.kitchenlab.core.ui.format.rememberNumberFormat
 import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
 import io.buszi.kitchenlab.feature.recipes.editor.component.DiscardDialog
@@ -69,15 +70,28 @@ internal fun RecipeEditorScreen(
     }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = uiState.draft.hasChanges,
-        onBackCompleted = { isDiscarding = true },
+        isBackEnabled = uiState.preview != null || uiState.draft.hasChanges,
+        onBackCompleted = { if (uiState.preview != null) viewModel.onEvent(RecipeEditorEvent.ClosePreview) else isDiscarding = true },
     )
 
+    val onPaste: () -> Unit = { scope.launch { viewModel.onEvent(RecipeEditorEvent.Paste(clipboard.readText())) } }
+    val preview = uiState.preview
+    if (preview != null) {
+        PastePreviewContent(
+            recipe = preview,
+            hasPasteFailed = uiState.draft.hasPasteFailed,
+            onCopyProblems = { scope.launch { clipboard.writeText(it) } },
+            onPaste = onPaste,
+            onContinue = { viewModel.onEvent(RecipeEditorEvent.ContinueInEditor(numberFormat)) },
+            onClose = { viewModel.onEvent(RecipeEditorEvent.ClosePreview) },
+        )
+        return
+    }
     RecipeEditorContent(
         uiState = uiState,
         onEvent = viewModel::onEvent,
         onClose = { if (uiState.draft.hasChanges) isDiscarding = true else onClose() },
-        onPaste = { scope.launch { viewModel.onEvent(RecipeEditorEvent.Paste(clipboard.readText(), numberFormat)) } },
+        onPaste = onPaste,
         listState = listState,
         snackbars = snackbars,
     )

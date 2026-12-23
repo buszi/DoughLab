@@ -17,4 +17,8 @@
         <item quantity="one">%1$d line needs checking</item>
         <item quantity="other">%1$d lines need checking</item>
     </plurals>
+    <plurals name="preview_problems">
+        <item quantity="one">%1$d problem found</item>
+        <item quantity="other">%1$d problems found</item>
+    </plurals>
 </resources>

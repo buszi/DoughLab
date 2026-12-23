@@ -5,7 +5,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /** Keeps the skill for Gemini and [RecipeTextReader] in step. */
 class SkillExamplesTest {
@@ -22,7 +21,7 @@ class SkillExamplesTest {
         assertEquals("Barley with roasted squash" to "Pęczak z pieczoną dynią", english.title to polish.title)
         for (recipe in listOf(english, polish)) {
             assertEquals("8", recipe.servings)
-            assertTrue((recipe.ingredients + recipe.steps).none { it.isUnclear })
+            assertEquals(emptyList(), recipe.problems)
             val ingredients = recipe.ingredients.filterIsInstance<ImportedLine.Ingredient>()
             assertEquals(6, ingredients.count { it.quantity is Quantity.Amount })
             assertEquals(1, ingredients.count { it.isMain })

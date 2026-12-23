@@ -24,7 +24,10 @@ sealed interface ImportedLine {
         val note: ScalableText = ScalableText(),
         val isMain: Boolean = false,
         override val isUnclear: Boolean = false,
-    ) : ImportedLine
+    ) : ImportedLine {
+        /** The recipe can be scaled only by an ingredient with a single number. */
+        val canBeMain: Boolean get() = quantity is Quantity.Amount && quantity.to == null
+    }
 
     data class Step(
         override val number: Int,
