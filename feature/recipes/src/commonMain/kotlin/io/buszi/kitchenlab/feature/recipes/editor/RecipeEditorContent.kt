@@ -51,6 +51,7 @@ import io.buszi.kitchenlab.feature.recipes.editor.component.IngredientFields
 import io.buszi.kitchenlab.feature.recipes.editor.component.PasteCard
 import io.buszi.kitchenlab.feature.recipes.editor.component.ReorderState
 import io.buszi.kitchenlab.feature.recipes.editor.component.StepFields
+import io.buszi.kitchenlab.feature.recipes.editor.component.TagsCard
 import io.buszi.kitchenlab.feature.recipes.editor.component.UnclearCard
 import io.buszi.kitchenlab.feature.recipes.editor.component.dragHandle
 import io.buszi.kitchenlab.feature.recipes.editor.component.rememberReorderState
@@ -64,6 +65,8 @@ import io.buszi.kitchenlab.feature.recipes.resources.editor_add_ingredient
 import io.buszi.kitchenlab.feature.recipes.resources.editor_add_section
 import io.buszi.kitchenlab.feature.recipes.resources.editor_add_step
 import io.buszi.kitchenlab.feature.recipes.resources.editor_close
+import io.buszi.kitchenlab.feature.recipes.resources.editor_description
+import io.buszi.kitchenlab.feature.recipes.resources.editor_description_hint
 import io.buszi.kitchenlab.feature.recipes.resources.editor_edit
 import io.buszi.kitchenlab.feature.recipes.resources.editor_ingredients
 import io.buszi.kitchenlab.feature.recipes.resources.editor_new
@@ -131,6 +134,7 @@ private fun EditorList(
     ) {
         // [itemIndexOf] depends on the order of these.
         item(key = "basics") { BasicFields(draft, uiState.problems, onEvent, onPaste) }
+        item(key = "tags") { TagsCard(draft, uiState.ownTags, onEvent) }
         item(key = "ingredients_title") { ListTitle(stringResource(Res.string.editor_ingredients)) }
         entries(draft.ingredients, "ingredient", uiState, reorderState, onEvent)
         item(key = "ingredients_add") {
@@ -159,8 +163,8 @@ internal fun RecipeDraft.itemIndexOf(entryId: String?): Int {
     val ingredient = ingredients.indexOfFirst { it.id == entryId }
     val step = steps.indexOfFirst { it.id == entryId }
     return when {
-        ingredient >= 0 -> 2 + ingredient
-        step >= 0 -> 2 + ingredients.size + 2 + step
+        ingredient >= 0 -> 3 + ingredient
+        step >= 0 -> 3 + ingredients.size + 2 + step
         else -> 0
     }
 }
@@ -188,6 +192,15 @@ private fun BasicFields(draft: RecipeDraft, problems: DraftProblems, onEvent: (R
                 modifier = Modifier.fillMaxWidth(),
                 error = stringResource(Res.string.editor_servings_wrong).takeIf { problems.hasWrongServings },
                 keyboardType = KeyboardType.Number,
+            )
+            DraftTextField(
+                text = draft.description,
+                onTextChange = { onEvent(RecipeEditorEvent.ChangeDescription(it)) },
+                label = stringResource(Res.string.editor_description),
+                testTag = "input_description",
+                modifier = Modifier.fillMaxWidth(),
+                hint = stringResource(Res.string.editor_description_hint),
+                isSingleLine = false,
             )
         }
     }
@@ -264,6 +277,8 @@ private fun RecipeEditorPreview() {
         ),
         steps = listOf(DraftEntry.Step("3", "Stock", recognize("Bring 1.3 l of stock to a boil."))),
         mainIngredientId = "1",
+        description = "A creamy one-pot dish of barley and roasted squash.",
+        tagIds = setOf("dinner", "rice_and_groats"),
     )
     PreviewSurface { RecipeEditorContent(RecipeEditorUiState(isNew = false, draft), {}, {}, {}) }
 }

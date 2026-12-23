@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
  * @property servings a whole number as written by the user, but any after scaling.
  * @property mainIngredientId the ingredient whose amount sets the size of the recipe, such as 500 g of pasta.
  * It must have a single number as its amount. Null if the recipe can be scaled only by servings.
+ * @property description a sentence that says what the dish is, or blank.
  */
 @Serializable
 data class Recipe(
@@ -16,6 +17,7 @@ data class Recipe(
     val ingredientSections: List<IngredientSection> = emptyList(),
     val stepSections: List<StepSection> = emptyList(),
     val mainIngredientId: String? = null,
+    val description: String = "",
 ) {
     val ingredients: List<RecipeIngredient> get() = ingredientSections.flatMap { it.ingredients }
 

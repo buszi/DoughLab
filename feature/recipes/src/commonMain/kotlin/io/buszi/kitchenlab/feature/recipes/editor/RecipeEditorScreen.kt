@@ -24,6 +24,7 @@ import io.buszi.kitchenlab.core.ui.format.rememberNumberFormat
 import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
 import io.buszi.kitchenlab.feature.recipes.editor.component.DiscardDialog
 import io.buszi.kitchenlab.feature.recipes.editor.model.RecipeEditorEffect
+import io.buszi.kitchenlab.feature.recipes.format.builtInTagNames
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.editor_removed
 import io.buszi.kitchenlab.feature.recipes.resources.editor_undo
@@ -42,6 +43,7 @@ internal fun RecipeEditorScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val numberFormat = rememberNumberFormat()
+    val tagNames = builtInTagNames()
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnOpenShared by rememberUpdatedState(onOpenShared)
     val listState = rememberLazyListState()
@@ -59,7 +61,7 @@ internal fun RecipeEditorScreen(
         if (result == SnackbarResult.ActionPerformed) viewModel.onEvent(undo)
     }
 
-    LaunchedEffect(viewModel) { viewModel.load(numberFormat) }
+    LaunchedEffect(viewModel) { viewModel.load(numberFormat, tagNames) }
     LaunchedEffect(viewModel) { viewModel.receiveShared() }
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -83,7 +85,10 @@ internal fun RecipeEditorScreen(
     if (preview != null) {
         PastePreviewContent(
             recipe = preview,
+            tags = uiState.previewTags,
+            leftOutTags = uiState.draft.leftOutTags,
             hasPasteFailed = uiState.draft.hasPasteFailed,
+            onNewTagChange = { name, isChosen -> viewModel.onEvent(RecipeEditorEvent.ChangeNewTag(name, isChosen)) },
             onCopyProblems = { scope.launch { clipboard.writeText(it) } },
             onPaste = onPaste,
             onContinue = { viewModel.onEvent(RecipeEditorEvent.ContinueInEditor(numberFormat)) },

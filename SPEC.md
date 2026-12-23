@@ -223,7 +223,7 @@ One planner (`focaccia`) for a soft, very wet focaccia, using `:core:focaccia`:
 
 A section of its own for dishes written from start to end, such as an orzotto or a lasagna. A bottom bar in `:composeApp` switches between **DoughLab** (everything above) and **Recipes**, and each section keeps its own back stack. Back from the first screen of Recipes leads to DoughLab, and only from there out of the app. The timer's notification opens its plan in DoughLab. Recipes aren't planners: they don't use `PlannerDescriptor`, saved plans or bakes. The model and scaling are in `:core:recipe`.
 
-* **Recipe:** a title, base servings, ingredients, steps and optionally a main ingredient. Ingredients and steps can be grouped under optional section headings, such as *Ragù* and *Béchamel*. No recipes are built in; the user's own texts are in one language and aren't translated.
+* **Recipe:** a title, base servings, ingredients, steps and optionally a main ingredient and a description, one sentence that says what the dish is. Ingredients and steps can be grouped under optional section headings, such as *Ragù* and *Béchamel*. No recipes are built in; the user's own texts are in one language and aren't translated.
 * **Ingredient:** a name, a quantity and an optional note (*"finely diced"*, *"about 170 g"*). The quantity is one of:
   * **Amount:** a number or a range (`4–5`) with a unit: g, ml, piece, clove, teaspoon, tablespoon or none. Both ends of a range scale. Large amounts are shown in kg or l.
   * **Text only:** words such as *"a few sprigs"*, which never scale. The editor and the recipe say so.
@@ -232,15 +232,18 @@ A section of its own for dishes written from start to end, such as an orzotto or
 * **Scaling:** one factor for the whole recipe, set through the main ingredient (500 g → 800 g is × 1.6) or the servings. The main ingredient must have a single number as its amount. Without one, only servings can be changed. The size is chosen while planning, and scaling never changes the saved recipe.
 * **Rounding:** only for display of a scaled recipe, never in the calculation. Weights and volumes are rounded to steps that grow with the amount (272 g → 270 g, 2080 ml → 2.1 l) and spoons to halves, or quarters below one. Servings and pieces are rounded to whole numbers from 3 up and to tenths below, and marked as approximate if that changes them (*"about 13"*).
 * **Planning:** a recipe is a template without dates or ticks. Planning it for a day and time makes a copy with its own size, checklist and progress, so changing or deleting the recipe doesn't touch what was planned. The same recipe can be planned several times. The size of the copy can still be changed. Nothing happens to it by itself when its time passes. Planned recipes and recipes each have a tab on the section's first screen, and the chosen tab survives process death. Finishing a planned recipe archives it with its size, ticks and dates. Deleting is for those planned by mistake.
+* **Tags:** any number of the built-in ones (`BuiltInTag`, named in the app's language) and of the user's own. They are chosen in the editor and shown on the recipe screen.
 * **Sharing the ingredients:** as text for notes apps, as with the shopping list in 5.2 C. A planned recipe shares its own size without what is ticked, and a recipe its original size. Notes follow in parentheses, and section headings are left out, since they would become items.
 
 ### 5.6 Recipes from Gemini
 
 A skill the user imports into the Gemini app (`gemini/kitchenlab-recipe/SKILL.md`) writes a recipe agreed on in a conversation as text, which KitchenLab reads from the clipboard. The skill and the reader must stay in step: change the format in both.
 
-* **Format:** `# title`, `servings:`, `## Ingredients` with lines `- name | amount | note | main`, and `## Steps` with lines `1. title | text`. `###` starts a section. The note and `main` are optional.
+* **Format:** `# title`, `servings:`, optionally `description:` and `tags:`, `## Ingredients` with lines `- name | amount | note | main`, and `## Steps` with lines `1. title | text`. `###` starts a section. The note and `main` are optional.
 * **Amounts:** the amount field takes a number or range with one of the units `g`, `kg`, `ml`, `l`, `pcs`, `cloves`, `tsp`, `tbsp` or none, or else words. In notes and steps, only amounts in `{ }` scale, whatever `AmountRecognizer` would decide. They are written as in the conversation (`{2 łyżki}`).
-* **Language:** the markers and the units in the amount field are never translated. Everything else is in the language of the conversation.
+* **Tags:** a list with commas of `BuiltInTag` keys, such as `tags: dinner, slow_cooked`. The skill doesn't write this line or `description:` yet (Phase 15.7).
+  * Other tags are compared with the user's own and with the names of built-in ones, ignoring case and diacritics. What is still unknown is offered in the preview as a new tag of the user's own, chosen unless they leave it out, and is added only when the recipe is saved.
+* **Language:** the markers, the tag keys and the units in the amount field are never translated. Everything else is in the language of the conversation.
 * **Reading:** tolerant of small deviations. List marks, `#` and the code block can be missing. What can't be read is kept as text and pointed out, never dropped, except for the chat before the title or outside the code block, and nothing is saved before the user has seen it in the editor.
 * **Problems:** the reader returns all of them at once (`ImportedRecipe.problems`), with line numbers. The app shows them above a preview and copies them as a message in the app's language. The skill corrects them and writes the whole recipe again.
 * **Sharing:** KitchenLab is in Android's share menu for plain text, which goes the same way as pasted text. `ShareActivity` passes it to the only `MainActivity`, so the app never runs as a second copy inside another app's task.

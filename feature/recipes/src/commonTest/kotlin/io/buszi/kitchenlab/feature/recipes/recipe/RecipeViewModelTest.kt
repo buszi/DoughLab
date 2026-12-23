@@ -39,7 +39,7 @@ class RecipeViewModelTest {
 
     private val barley = RecipeIngredient("barley", "Pearl barley", Quantity.Amount(500.0, unit = RecipeUnit.GRAM))
     private val recipe = Recipe("Barley", 8.0, listOf(IngredientSection(ingredients = listOf(barley))), mainIngredientId = "barley")
-    private val repository = FakeRecipeRepository(listOf(FakeRecipeRepository.saved("1", recipe)))
+    private val repository = FakeRecipeRepository(listOf(FakeRecipeRepository.saved("1", recipe, setOf("dinner", "Family"))))
     private val plannedRepository = FakePlannedRecipeRepository(repository)
     // An hour ahead of UTC, and the clocks go back on 25 October.
     private var now = Instant.parse("2026-10-24T10:00:00Z")
@@ -59,6 +59,11 @@ class RecipeViewModelTest {
     private fun test(block: suspend TestScope.() -> Unit) = runTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         block()
+    }
+
+    @Test
+    fun showsTheTags() = test {
+        assertEquals(listOf("dinner", "Family"), state.tags.map { it.id })
     }
 
     @Test

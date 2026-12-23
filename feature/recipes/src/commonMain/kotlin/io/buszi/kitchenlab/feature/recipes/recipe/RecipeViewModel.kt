@@ -50,7 +50,7 @@ internal class RecipeViewModel(
         mutableDraft,
         timeCalculator.everyMinute(),
     ) { saved, draft, _ ->
-        saved?.recipe?.let { RecipeUiState.Ready(it, createPlan(it, draft)) } ?: RecipeUiState.Missing
+        saved?.recipe?.let { RecipeUiState.Ready(it, createPlan(it, draft), saved.tags) } ?: RecipeUiState.Missing
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeUiState.Loading)
 
     fun onEvent(event: RecipeEvent) {

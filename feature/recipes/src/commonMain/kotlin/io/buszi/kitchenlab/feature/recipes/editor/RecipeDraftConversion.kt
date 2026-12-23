@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.recipes.editor
 
+import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.recipe.imported.ImportedLine
 import io.buszi.kitchenlab.core.recipe.imported.ImportedRecipe
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
@@ -13,6 +14,7 @@ import io.buszi.kitchenlab.core.recipe.scaling.exact
 import io.buszi.kitchenlab.core.recipe.text.retyped
 import io.buszi.kitchenlab.core.ui.format.NumberFormat
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
+import io.buszi.kitchenlab.feature.recipes.editor.model.PastedTags
 import io.buszi.kitchenlab.feature.recipes.editor.model.RecipeDraft
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
@@ -20,7 +22,7 @@ import kotlin.uuid.Uuid
 internal fun newEntryId(): String = Uuid.random().toString()
 
 /** @param format for the numbers in text fields. */
-internal fun Recipe.toDraft(format: NumberFormat) = RecipeDraft(
+internal fun Recipe.toDraft(format: NumberFormat, tags: List<RecipeTag>) = RecipeDraft(
     isLoaded = true,
     title = title,
     servings = servings.roundToInt().toString(),
@@ -31,10 +33,16 @@ internal fun Recipe.toDraft(format: NumberFormat) = RecipeDraft(
         listOfNotNull(section.title?.toHeading()) + section.steps.map { DraftEntry.Step(newEntryId(), it.title, it.text) }
     },
     mainIngredientId = mainIngredientId,
+    description = description,
+    tagIds = tags.map { it.id }.toSet(),
 )
 
-/** Nothing is left out. What can't be saved yet is a [problem][RecipeDraft.problems] of the draft. */
-internal fun ImportedRecipe.toDraft(format: NumberFormat): RecipeDraft {
+/**
+ * Nothing is left out. What can't be saved yet is a [problem][RecipeDraft.problems] of the draft.
+ *
+ * @param tags without the unknown ones that the user has left out.
+ */
+internal fun ImportedRecipe.toDraft(format: NumberFormat, tags: PastedTags): RecipeDraft {
     val converted = (ingredients + steps).associateWith { it.toEntry(format) }
     val marked = ingredients.filter { it is ImportedLine.Ingredient && it.isMain }.map { converted.getValue(it) as DraftEntry.Ingredient }
     return RecipeDraft(
@@ -46,6 +54,9 @@ internal fun ImportedRecipe.toDraft(format: NumberFormat): RecipeDraft {
         steps = steps.map(converted::getValue),
         mainIngredientId = (marked.firstOrNull { it.canBeMain } ?: marked.firstOrNull())?.id,
         unclearIds = converted.filterKeys { it.isUnclear }.values.mapTo(mutableSetOf()) { it.id },
+        description = description,
+        tagIds = tags.known.map { it.id }.toSet(),
+        newTags = tags.unknown,
     )
 }
 
@@ -55,13 +66,14 @@ private fun ImportedLine.toEntry(format: NumberFormat): DraftEntry = when (this)
     is ImportedLine.Step -> DraftEntry.Step(newEntryId(), title, text)
 }
 
-/** Leaves out blank entries. Only for a draft without [problems][RecipeDraft.problems]. */
+/** Leaves out blank entries, and the tags, which are saved next to the recipe. Only for a draft without [problems][RecipeDraft.problems]. */
 internal fun RecipeDraft.toRecipe() = Recipe(
     title = title.trim(),
     servings = requireNotNull(servingsNumber).toDouble(),
     ingredientSections = ingredients.sections { (it as DraftEntry.Ingredient).toIngredient() }.map { (title, items) -> IngredientSection(title, items) },
     stepSections = steps.sections { (it as DraftEntry.Step).toStep() }.map { (title, items) -> StepSection(title, items) },
     mainIngredientId = validMainIngredientId,
+    description = description.trim(),
 )
 
 private fun String.toHeading() = DraftEntry.Heading(newEntryId(), this)

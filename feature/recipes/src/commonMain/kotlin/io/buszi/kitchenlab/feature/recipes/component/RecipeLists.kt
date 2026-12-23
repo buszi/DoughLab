@@ -130,6 +130,7 @@ internal val sampleRecipe = Recipe(
     ),
     stepSections = listOf(StepSection(steps = listOf(RecipeStep("Stock", recognize("Bring 1.3 l of stock to a boil."))))),
     mainIngredientId = "1",
+    description = "A creamy one-pot dish of barley and roasted squash.",
 )
 
 @PreviewLightDark

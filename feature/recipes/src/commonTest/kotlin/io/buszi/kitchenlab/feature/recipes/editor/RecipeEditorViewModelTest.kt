@@ -1,7 +1,9 @@
 package io.buszi.kitchenlab.feature.recipes.editor
 
 import androidx.lifecycle.SavedStateHandle
+import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.recipe.imported.ImportProblemKind
+import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
 import io.buszi.kitchenlab.core.recipe.model.Quantity
 import io.buszi.kitchenlab.core.recipe.model.Recipe
@@ -14,11 +16,14 @@ import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import io.buszi.kitchenlab.core.recipe.text.withScaling
 import io.buszi.kitchenlab.core.ui.format.NumberFormat
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
+import io.buszi.kitchenlab.feature.recipes.FakeTagRepository
 import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
 import io.buszi.kitchenlab.feature.recipes.SharedRecipeInbox
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftProblems
 import io.buszi.kitchenlab.feature.recipes.editor.model.EntryProblem
+import io.buszi.kitchenlab.feature.recipes.editor.model.PastedTags
+import io.buszi.kitchenlab.feature.recipes.editor.model.RecipeDraft
 import io.buszi.kitchenlab.feature.recipes.editor.model.RecipeEditorEffect
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -61,8 +66,11 @@ class RecipeEditorViewModelTest {
         ),
         stepSections = listOf(StepSection("Béchamel", listOf(RecipeStep("Heat", recognize("Heat 1,5 l in a 3 l pot").withScaling(3, false))))),
         mainIngredientId = "pasta",
+        description = "Baked pasta with a meat sauce.",
     )
-    private val repository = FakeRecipeRepository(listOf(FakeRecipeRepository.saved("lasagna", lasagna)))
+    private val repository = FakeRecipeRepository(listOf(FakeRecipeRepository.saved("lasagna", lasagna, setOf("dinner", "Family"))))
+    private val tags = FakeTagRepository("Family")
+    private val tagNames = mapOf(BuiltInTag.SOUP to "Zupa", BuiltInTag.QUICK to "Szybkie (do 30 min)")
     private val inbox = SharedRecipeInbox()
     private val effects = mutableListOf<RecipeEditorEffect>()
 
@@ -77,10 +85,10 @@ class RecipeEditorViewModelTest {
         isFromClipboard: Boolean = false,
         block: suspend TestScope.(RecipeEditorViewModel) -> Unit,
     ) = runTest {
-        val viewModel = RecipeEditorViewModel(RecipeEditorRoute(recipeId, isFromClipboard), SavedStateHandle(), repository, inbox)
+        val viewModel = RecipeEditorViewModel(RecipeEditorRoute(recipeId, isFromClipboard), SavedStateHandle(), repository, tags, inbox)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.collect { effects += it } }
-        viewModel.load(polish)
+        viewModel.load(polish, tagNames)
         block(viewModel)
     }
 
@@ -131,6 +139,32 @@ class RecipeEditorViewModelTest {
         assertFalse(viewModel.draft.hasChanges)
         viewModel.onEvent(RecipeEditorEvent.Save)
         assertEquals(lasagna, repository.recipes.value.single().recipe)
+        assertEquals(setOf("dinner", "Family"), savedTagIds("lasagna"))
+    }
+
+    private fun savedTagIds(recipeId: String) = repository.recipes.value.single { it.id == recipeId }.tags.map { it.id }.toSet()
+
+    @Test
+    fun changesTheDescriptionAndTags() = test("lasagna") { viewModel ->
+        assertEquals("Baked pasta with a meat sauce." to setOf("dinner", "Family"), viewModel.draft.description to viewModel.draft.tagIds)
+        assertEquals(listOf(RecipeTag.Own("Family", "Family")), viewModel.uiState.value.ownTags)
+        viewModel.onEvent(RecipeEditorEvent.OpenEntry(RecipeDraft.TAGS_ID))
+        assertFalse(viewModel.draft.hasChanges)
+        viewModel.onEvent(RecipeEditorEvent.ChangeTag("Family", isChosen = false))
+        viewModel.onEvent(RecipeEditorEvent.ChangeTag("italian", isChosen = true))
+        viewModel.onEvent(RecipeEditorEvent.ChangeDescription(" For a Sunday. "))
+        assertTrue(viewModel.draft.hasChanges)
+
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        assertEquals("For a Sunday.", repository.recipes.value.single().recipe?.description)
+        assertEquals(setOf("dinner", "italian"), savedTagIds("lasagna"))
+    }
+
+    @Test
+    fun aRecipeThatIsGoneIsSavedWithItsTags() = test("lasagna") { viewModel ->
+        repository.recipes.value = emptyList()
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        assertEquals(setOf("dinner", "Family"), repository.recipes.value.single().tags.map { it.id }.toSet())
     }
 
     @Test
@@ -271,11 +305,47 @@ class RecipeEditorViewModelTest {
         assertEquals(recognize("Boil 1 l of water in a 3 l pot.").withScaling(3, false), recipe.stepSections.single().steps.first().text)
     }
 
+    private val tagged = pasted.replace("servings: 4", "servings: 4\ndescription: A light soup.\ntags: dinner, zupa, FAMILY, For work, Autumn, for Work")
+
+    @Test
+    fun recognisesPastedTags() = pasting { viewModel ->
+        viewModel.paste(tagged)
+        val known = listOf(RecipeTag.BuiltIn(BuiltInTag.DINNER), RecipeTag.BuiltIn(BuiltInTag.SOUP), RecipeTag.Own("Family", "Family"))
+        assertEquals(PastedTags(known, listOf("For work", "Autumn")), viewModel.uiState.value.previewTags)
+        viewModel.onEvent(RecipeEditorEvent.ContinueInEditor(polish))
+        assertEquals("A light soup." to setOf("dinner", "soup", "Family"), viewModel.draft.description to viewModel.draft.tagIds)
+        assertEquals(listOf("For work", "Autumn"), viewModel.draft.chosenNewTags)
+        // Nothing is added before the recipe is saved.
+        assertEquals(1, tags.own.value.size)
+
+        viewModel.onEvent(RecipeEditorEvent.ChangeNewTag("Autumn", isChosen = false))
+        assertEquals(listOf("For work", "Autumn") to listOf("For work"), viewModel.draft.newTags to viewModel.draft.chosenNewTags)
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        assertEquals(listOf("Family", "For work"), tags.own.value.map { it.name })
+        assertEquals(setOf("dinner", "soup", "Family", "For work"), savedTagIds("new 1"))
+    }
+
+    @Test
+    fun pastedTagsCanBeLeftOut() = pasting { viewModel ->
+        viewModel.paste(tagged)
+        viewModel.onEvent(RecipeEditorEvent.ChangeNewTag("Autumn", isChosen = false))
+        viewModel.onEvent(RecipeEditorEvent.ChangeNewTag("For work", isChosen = false))
+        viewModel.onEvent(RecipeEditorEvent.ChangeNewTag("For work", isChosen = true))
+        assertFalse(viewModel.draft.hasChanges)
+        // The choice stays for a corrected recipe.
+        viewModel.paste(tagged.replace("glugs", "tbsp"))
+        viewModel.onEvent(RecipeEditorEvent.ContinueInEditor(polish))
+        assertEquals(listOf("For work"), viewModel.draft.newTags)
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        assertEquals(setOf("dinner", "soup", "Family", "For work"), savedTagIds("new 1"))
+    }
+
     @Test
     fun showsAPreviewUntilTheUserContinues() = pasting { viewModel ->
         viewModel.onEvent(RecipeEditorEvent.ChangeTitle("My soup"))
         val typed = viewModel.draft
-        viewModel.paste(pasted)
+        viewModel.paste(tagged)
+        viewModel.onEvent(RecipeEditorEvent.ChangeNewTag("Autumn", isChosen = false))
         assertEquals("Pea soup", viewModel.uiState.value.preview?.title)
         assertEquals("My soup", viewModel.draft.title)
         assertEquals(listOf(ImportProblemKind.UNKNOWN_UNIT, ImportProblemKind.NO_AMOUNT_IN_BRACES), viewModel.uiState.value.preview?.problems?.map { it.kind })

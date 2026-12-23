@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.core.recipe.imported
 
+import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.Quantity
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import io.buszi.kitchenlab.core.recipe.model.ScalableText
@@ -67,6 +68,42 @@ class RecipeTextReaderTest {
         assertEquals(listOf<String?>("1,3 l"), steps[0].text.scaling())
         assertEquals(listOf<String?>("200 ml", "2 łyżki"), steps[1].text.scaling())
         assertEquals(ImportedLine.Heading(16, "Do podania"), read.steps[2])
+    }
+
+    @Test
+    fun readsTheDescriptionAndTags() {
+        val without = read(recipe)
+        assertEquals("", without.description)
+        assertTrue(without.builtInTags.isEmpty() && without.unknownTags.isEmpty())
+
+        val details = "description: Kremowe danie z kaszy, na jesień.\ntags: dinner, Slow-cooked, `one pot`, dinner, do pracy, Do Pracy,"
+        val read = read(recipe.replace("servings: 8", "servings: 8\n$details"))
+        assertEquals("Kremowe danie z kaszy, na jesień.", read.description)
+        assertEquals(setOf(BuiltInTag.DINNER, BuiltInTag.SLOW_COOKED, BuiltInTag.ONE_POT), read.builtInTags)
+        assertEquals(listOf("do pracy"), read.unknownTags)
+        assertEquals(without.title to without.servings, read.title to read.servings)
+        assertEquals(without.steps.size, read.steps.size)
+        assertEquals(emptyList(), read.problems)
+    }
+
+    @Test
+    fun readsTheDescriptionAndTagsInAnyPlace() {
+        val list = "## Ingredients\n- Rice | 500 g | main\n## Steps\n1. Cook it."
+        for (before in listOf(
+            "# Soup\ntags: soup\ndescription: A soup.\nservings: 4",
+            "Soup\n**Opis:** A soup.\n**Tagi:** soup\n\n**Porcje:** 4",
+            "# Soup\nservings: 4\n## Tags: #soup\n## Description: A\nDescription: soup.",
+        )) {
+            val read = read("$before\n$list")
+            assertEquals("Soup" to "4", read.title to read.servings, before)
+            assertEquals("A soup." to setOf(BuiltInTag.SOUP), read.description to read.builtInTags, before)
+            assertEquals(emptyList(), read.problems, before)
+        }
+        val empty = read("# Soup\nservings: 4\ndescription:\ntags:\n$list")
+        assertEquals(emptyList(), empty.problems)
+        assertEquals("" to emptyList<String>(), empty.description to empty.unknownTags)
+        // Without servings, neither is taken for the title.
+        assertEquals("Soup", read("Soup\ndescription: A soup.\ntags: soup\n$list").title)
     }
 
     @Test

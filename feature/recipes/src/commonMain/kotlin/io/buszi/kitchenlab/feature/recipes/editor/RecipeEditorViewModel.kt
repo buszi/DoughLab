@@ -4,13 +4,17 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
+import io.buszi.kitchenlab.core.database.repository.RecipeTag
+import io.buszi.kitchenlab.core.database.repository.TagRepository
 import io.buszi.kitchenlab.core.recipe.imported.RecipeTextReader
+import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import io.buszi.kitchenlab.core.ui.format.NumberFormat
 import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
 import io.buszi.kitchenlab.feature.recipes.SharedRecipeInbox
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftProblems
+import io.buszi.kitchenlab.feature.recipes.editor.model.PastedTags
 import io.buszi.kitchenlab.feature.recipes.editor.model.RecipeDraft
 import io.buszi.kitchenlab.feature.recipes.editor.model.RecipeEditorEffect
 import io.buszi.kitchenlab.feature.recipes.editor.model.RecipeEditorUiState
@@ -19,8 +23,10 @@ import io.buszi.respawn.respawnMutableStateFlow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -36,10 +42,16 @@ internal class RecipeEditorViewModel(
     @InjectedParam private val route: RecipeEditorRoute,
     savedStateHandle: SavedStateHandle,
     private val recipeRepository: RecipeRepository,
+    private val tagRepository: TagRepository,
     private val sharedRecipes: SharedRecipeInbox,
 ) : ViewModel() {
 
     private val mutableDraft = savedStateHandle.respawnMutableStateFlow(init = { RecipeDraft() })
+
+    private val ownTags: StateFlow<List<RecipeTag.Own>> = tagRepository.observeTags()
+        .map { tags -> tags.filterIsInstance<RecipeTag.Own>() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    private val builtInNames = MutableStateFlow(emptyMap<BuiltInTag, String>())
 
     private val effectChannel = Channel<RecipeEditorEffect>(Channel.BUFFERED)
     val effects: Flow<RecipeEditorEffect> = effectChannel.receiveAsFlow()
@@ -49,24 +61,26 @@ internal class RecipeEditorViewModel(
     private var removed: RemovedEntry? = null
     private var beforePaste: RecipeDraft? = null
 
-    val uiState: StateFlow<RecipeEditorUiState> = mutableDraft
-        .map { createState(it) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), createState(mutableDraft.value))
+    val uiState: StateFlow<RecipeEditorUiState> = combine(mutableDraft, ownTags, builtInNames, ::createState)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), createState(mutableDraft.value, emptyList(), emptyMap()))
 
     /**
      * Reads the recipe, unless that was done before the app's process ended.
      *
      * @param format for the numbers in text fields.
+     * @param tagNames of the built-in tags, as the user sees them.
      */
-    fun load(format: NumberFormat) {
+    fun load(format: NumberFormat, tagNames: Map<BuiltInTag, String>) {
+        builtInNames.value = tagNames
         if (mutableDraft.value.isLoaded || loading != null) return
         loading = viewModelScope.launch {
             if (route.recipeId == null) {
                 mutableDraft.update { it.copy(isLoaded = true, isWaitingForPaste = route.isFromClipboard) }
                 return@launch
             }
-            val recipe = recipeRepository.observeRecipe(route.recipeId).first()?.recipe
-            if (recipe == null) effectChannel.send(RecipeEditorEffect.Close) else mutableDraft.value = recipe.toDraft(format)
+            val saved = recipeRepository.observeRecipe(route.recipeId).first()
+            val recipe = saved?.recipe
+            if (recipe == null) effectChannel.send(RecipeEditorEffect.Close) else mutableDraft.value = recipe.toDraft(format, saved.tags)
         }
     }
 
@@ -90,6 +104,9 @@ internal class RecipeEditorViewModel(
         when (event) {
             is RecipeEditorEvent.ChangeTitle -> edit { it.copy(title = event.title) }
             is RecipeEditorEvent.ChangeServings -> edit { it.copy(servings = event.servings) }
+            is RecipeEditorEvent.ChangeDescription -> edit { it.copy(description = event.description) }
+            is RecipeEditorEvent.ChangeTag -> edit { it.withTag(event.tagId, event.isChosen) }
+            is RecipeEditorEvent.ChangeNewTag -> changeNewTag(event)
             RecipeEditorEvent.AddIngredient -> edit { it.withIngredient(DraftEntry.Ingredient(newEntryId())) }
             RecipeEditorEvent.AddIngredientHeading -> edit { it.withIngredient(DraftEntry.Heading(newEntryId())) }
             RecipeEditorEvent.AddStep -> edit { it.withStep(DraftEntry.Step(newEntryId())) }
@@ -116,18 +133,29 @@ internal class RecipeEditorViewModel(
         }
     }
 
-    private fun createState(draft: RecipeDraft) = RecipeEditorUiState(
-        isNew = route.recipeId == null,
-        draft = draft,
-        problems = if (draft.showsProblems) draft.problems() else DraftProblems(),
-        preview = draft.pastedText?.let(RecipeTextReader::read),
-    )
+    private fun createState(draft: RecipeDraft, ownTags: List<RecipeTag.Own>, builtInNames: Map<BuiltInTag, String>): RecipeEditorUiState {
+        val preview = draft.pastedText?.let(RecipeTextReader::read)
+        return RecipeEditorUiState(
+            isNew = route.recipeId == null,
+            draft = draft,
+            problems = if (draft.showsProblems) draft.problems() else DraftProblems(),
+            preview = preview,
+            previewTags = preview?.matchTags(ownTags, builtInNames) ?: PastedTags(),
+            ownTags = ownTags,
+        )
+    }
 
     private fun edit(change: (RecipeDraft) -> RecipeDraft) {
         mutableDraft.update { draft ->
             val changed = change(draft)
             if (changed == draft) draft else changed.copy(hasChanges = true)
         }
+    }
+
+    private fun changeNewTag(event: RecipeEditorEvent.ChangeNewTag) {
+        val change = { draft: RecipeDraft -> draft.withNewTag(event.name, event.isChosen) }
+        // In a preview, nothing the user has typed changes.
+        if (mutableDraft.value.pastedText != null) mutableDraft.update(change) else edit(change)
     }
 
     private fun remove(id: String) {
@@ -153,13 +181,14 @@ internal class RecipeEditorViewModel(
         val before = mutableDraft.value.withoutPreview()
         // A second tap can come before the preview is gone.
         val recipe = mutableDraft.value.pastedText?.let(RecipeTextReader::read) ?: return
-        mutableDraft.value = recipe.toDraft(format)
+        val tags = recipe.matchTags(ownTags.value, builtInNames.value)
+        mutableDraft.value = recipe.toDraft(format, tags.copy(unknown = tags.unknown - mutableDraft.value.leftOutTags))
         if (!before.hasChanges) return
         beforePaste = before
         effectChannel.trySend(RecipeEditorEffect.OfferUndoPaste)
     }
 
-    private fun RecipeDraft.withoutPreview() = copy(pastedText = null, hasPasteFailed = false)
+    private fun RecipeDraft.withoutPreview() = copy(pastedText = null, hasPasteFailed = false, leftOutTags = emptySet())
 
     private fun showUnclear() {
         val id = mutableDraft.value.nextUnclearId() ?: return
@@ -178,21 +207,22 @@ internal class RecipeEditorViewModel(
             return
         }
         saving = viewModelScope.launch {
-            save(draft.toRecipe())
+            val newTagIds = draft.chosenNewTags.map { tagRepository.addTag(it, builtInNames.value).id }
+            save(draft.toRecipe(), draft.tagIds + newTagIds)
             effectChannel.send(RecipeEditorEffect.Close)
         }
     }
 
-    private suspend fun save(recipe: Recipe) {
+    private suspend fun save(recipe: Recipe, tagIds: Set<String>) {
         if (route.recipeId == null) {
-            recipeRepository.createRecipe(recipe)
+            recipeRepository.createRecipe(recipe, tagIds)
             return
         }
         try {
-            recipeRepository.updateRecipe(route.recipeId, recipe)
+            recipeRepository.updateRecipe(route.recipeId, recipe, tagIds)
         } catch (_: NoSuchElementException) {
             // Deleted in the meantime, but the user wants to keep what they typed.
-            recipeRepository.createRecipe(recipe)
+            recipeRepository.createRecipe(recipe, tagIds)
         }
     }
 }

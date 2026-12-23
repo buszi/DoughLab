@@ -94,6 +94,9 @@ class RecipeScalingTest {
 
     @Test
     fun survivesSerialization() {
-        assertEquals(testRecipe, Json.decodeFromString<Recipe>(Json.encodeToString(testRecipe)))
+        val described = testRecipe.copy(description = "A creamy one-pot dish.")
+        assertEquals(described, Json.decodeFromString<Recipe>(Json.encodeToString(described)))
+        // Saved before recipes had descriptions.
+        assertEquals("", Json.decodeFromString<Recipe>("""{"title":"Soup","servings":4.0}""").description)
     }
 }

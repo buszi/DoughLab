@@ -23,6 +23,7 @@ class DescribeRecipesUseCase(private val recipeRepository: RecipeRepository) {
 
     private fun describe(recipe: Recipe) = buildString {
         appendLine("Title: ${recipe.title}")
+        if (recipe.description.isNotBlank()) appendLine("Description: ${recipe.description}")
         appendLine("Servings: ${format(recipe.servings)}")
         appendLine("Ingredients:")
         recipe.ingredientSections.forEach { section ->

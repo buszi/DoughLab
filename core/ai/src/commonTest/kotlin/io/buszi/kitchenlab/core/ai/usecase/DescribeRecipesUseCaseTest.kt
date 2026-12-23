@@ -34,6 +34,7 @@ class DescribeRecipesUseCaseTest {
                 ),
                 IngredientSection("Do podania", listOf(RecipeIngredient("d", "Tymianek", Quantity.TextOnly("kilka gałązek")))),
             ),
+            description = "Danie jednogarnkowe z kaszy.",
             stepSections = listOf(StepSection(steps = listOf(RecipeStep("Upiecz", recognize("Dodaj 200 ml bulionu.")), RecipeStep("", recognize("Podaj."))))),
         )
 
@@ -43,6 +44,7 @@ class DescribeRecipesUseCaseTest {
         assertEquals(
             """
             Title: Kasza z dynią
+            Description: Danie jednogarnkowe z kaszy.
             Servings: 4
             Ingredients:
             - Kasza, 500 g, przepłukana

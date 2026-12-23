@@ -214,6 +214,8 @@ class MvpSmokeTest(unittest.TestCase):
 ```
 # Pea soup
 servings: 4
+description: A thick soup of green peas.
+tags: dinner, soup, For work, Autumn
 
 ## Ingredients
 - Peas | 1.5 kg | about {200 g} of pods | main
@@ -225,11 +227,14 @@ servings: 4
 1. Boil | Boil {1.5 l} of water in a 3 l pot.
 ### To serve
 2. Finish | Add the oil.
-```""", title="Pea soup", unclear="2 glugs", amounts=["1.5 kg", "4–5 cloves"], doubled=["3 kg", "8–10 cloves", "Boil 3 l of water in a 3 l pot."])
+```""", title="Pea soup", description="A thick soup of green peas.",
+                                 tags=["Dinner", "Quick (up to 30 min)", "For work"], unclear="2 glugs", amounts=["1.5 kg", "4–5 cloves"], doubled=["3 kg", "8–10 cloves", "Boil 3 l of water in a 3 l pot."])
 
     def test_recipe_is_pasted_in_polish(self):
         self.check_pasted_recipe("pl-PL", """# Zupa z groszku
 servings: 4
+description: Gęsta zupa z zielonego groszku.
+tags: dinner, soup, Do pracy, Jesień
 
 ## Ingredients
 - Groszek | 1.5 kg | około {200 g} strąków | main
@@ -240,10 +245,11 @@ servings: 4
 ## Steps
 1. Ugotuj | Zagotuj {1,5 l} wody w garnku 3 l.
 ### Do podania
-2. Podaj | Dodaj oliwę.""", title="Zupa z groszku", unclear="2 chlusty", amounts=["1,5 kg", "4–5 ząbków"],
+2. Podaj | Dodaj oliwę.""", title="Zupa z groszku", description="Gęsta zupa z zielonego groszku.",
+                                 tags=["Obiad", "Szybkie (do 30 min)", "Do pracy"], unclear="2 chlusty", amounts=["1,5 kg", "4–5 ząbków"],
                                  doubled=["3 kg", "8–10 ząbków", "Zagotuj 3 l wody w garnku 3 l."])
 
-    def check_pasted_recipe(self, locale: str, text: str, title: str, unclear: str, amounts: list[str], doubled: list[str]):
+    def check_pasted_recipe(self, locale: str, text: str, title: str, description: str, tags: list[str], unclear: str, amounts: list[str], doubled: list[str]):
         """Copies an invented recipe outside the app while the editor waits for it."""
         app = self.app
         app.start_fresh(locale)
@@ -272,14 +278,32 @@ servings: 4
         app.come_back()
         app.tap("btn_paste_recipe")
         app.wait_for("problem_count")
+        app.scroll_in("preview_content", "preview_tag_soup")
+        self.assertEqual(description, app.text("preview_description"))
+        self.assertEqual(tags[0], app.text("preview_tag_dinner"))
+        app.scroll_in("preview_content", "preview_new_tag_1")
+        app.tap("preview_new_tag_1")
+        app.wait_until(lambda: app.attribute("preview_new_tag_1", "checked") == "false", "the second new tag to be left out")
+        self.assertEqual("true", app.attribute("preview_new_tag_0", "checked"))
         app.tap("btn_continue_in_editor")
         app.expect_text("input_recipe_title", title)
         app.wait_until_gone("btn_paste_recipe")
         app.expect_text("input_servings", "4")
         count = app.text("unclear_count")
         self.assertIn("1", count)
+        self.find("input_description")
+        self.assertEqual(description, app.text("input_description"))
+        self.press("tags_card")
+        self.press("tag_soup")
+        self.press("tag_quick")
 
         app.return_after_process_death()
+        app.wait_for("editor_list")
+        self.find("tag_quick")
+        self.assertEqual("true", app.attribute("tag_quick", "checked"))
+        self.find("chosen_tags")
+        self.assertEqual(" · ".join(tags), app.text("chosen_tags"))
+        self.find("input_recipe_title")
         app.expect_text("input_recipe_title", title)
         app.expect_text("unclear_count", count)
         app.tap("btn_show_unclear")
@@ -296,6 +320,19 @@ servings: 4
         app.tap("recipe_card")
         app.wait_for("recipe_servings")
         self.assertIn("4", app.text("recipe_servings"))
+        self.assertEqual(description, app.text("recipe_description"))
+        self.assertEqual(tags, [app.text(f"recipe_tag_{tag}") for tag in ("dinner", "quick", "own_0")])
+        self.assertFalse(app.is_shown("recipe_tag_soup") or app.is_shown("recipe_tag_own_1"))
+        app.tap("btn_edit_recipe")
+        app.wait_for("editor_list")
+        self.find("chosen_tags")
+        self.assertEqual(" · ".join(tags), app.text("chosen_tags"))
+        self.press("tags_card")
+        self.find("tag_own_0")
+        self.assertEqual("true", app.attribute("tag_own_0", "checked"))
+        app.tap("btn_close_editor")
+        app.wait_for("recipe_servings")
+        app.scroll_in("recipe_content", "recipe_ingredient_1_amount")
         self.assertEqual(amounts, [app.text(f"recipe_ingredient_{index}_amount") for index in range(2)])
         self.assertEqual("false", app.attribute("recipe_ingredient_0", "checkable"), "Only planned recipes have something to tick")
         app.tap("btn_plan_recipe")

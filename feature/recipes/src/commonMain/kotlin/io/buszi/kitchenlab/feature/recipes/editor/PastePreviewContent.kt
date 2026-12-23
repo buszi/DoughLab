@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.recipe.imported.ImportedLine
 import io.buszi.kitchenlab.core.recipe.imported.ImportedRecipe
 import io.buszi.kitchenlab.core.recipe.imported.RecipeTextReader
@@ -51,8 +52,12 @@ import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.recipes.component.PartTitle
 import io.buszi.kitchenlab.feature.recipes.component.SectionTitle
 import io.buszi.kitchenlab.feature.recipes.component.StepItem
+import io.buszi.kitchenlab.feature.recipes.component.TagLabels
 import io.buszi.kitchenlab.feature.recipes.component.WontScaleLabel
+import io.buszi.kitchenlab.feature.recipes.component.sampleTags
+import io.buszi.kitchenlab.feature.recipes.editor.component.NewTagsCard
 import io.buszi.kitchenlab.feature.recipes.editor.component.ProblemsCard
+import io.buszi.kitchenlab.feature.recipes.editor.model.PastedTags
 import io.buszi.kitchenlab.feature.recipes.format.amountText
 import io.buszi.kitchenlab.feature.recipes.format.annotatedText
 import io.buszi.kitchenlab.feature.recipes.format.plainText
@@ -63,6 +68,7 @@ import io.buszi.kitchenlab.feature.recipes.resources.paste_button
 import io.buszi.kitchenlab.feature.recipes.resources.paste_no_recipe
 import io.buszi.kitchenlab.feature.recipes.resources.preview_close
 import io.buszi.kitchenlab.feature.recipes.resources.preview_continue
+import io.buszi.kitchenlab.feature.recipes.resources.preview_description
 import io.buszi.kitchenlab.feature.recipes.resources.preview_main
 import io.buszi.kitchenlab.feature.recipes.resources.preview_none
 import io.buszi.kitchenlab.feature.recipes.resources.preview_servings
@@ -70,6 +76,7 @@ import io.buszi.kitchenlab.feature.recipes.resources.preview_title
 import io.buszi.kitchenlab.feature.recipes.resources.preview_title_label
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_ingredients
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_steps
+import io.buszi.kitchenlab.feature.recipes.resources.recipe_tags
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
@@ -78,13 +85,17 @@ import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
  * Shows what was understood of a pasted recipe, before it goes to the editor.
  *
  * @param hasPasteFailed whether there was no recipe in what was pasted after this one.
+ * @param leftOutTags the unknown ones that the user doesn't want.
  * @param onCopyProblems takes the message for Gemini.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PastePreviewContent(
     recipe: ImportedRecipe,
+    tags: PastedTags,
+    leftOutTags: Set<String>,
     hasPasteFailed: Boolean,
+    onNewTagChange: (name: String, isChosen: Boolean) -> Unit,
     onCopyProblems: (String) -> Unit,
     onPaste: () -> Unit,
     onContinue: () -> Unit,
@@ -118,7 +129,10 @@ internal fun PastePreviewContent(
                     item(key = "problems") { ProblemsCard(recipe.problems, onCopy = { onCopyProblems(message) }, Modifier.padding(bottom = 12.dp)) }
                 }
                 item(key = "paste") { PasteAgain(hasPasteFailed, onPaste) }
-                item(key = "basics") { Basics(recipe) }
+                item(key = "basics") { Basics(recipe, tags.known) }
+                if (tags.unknown.isNotEmpty()) {
+                    item(key = "new_tags") { NewTagsCard(tags.unknown, leftOutTags, onNewTagChange, Modifier.padding(top = 16.dp)) }
+                }
                 ingredients(recipe.ingredients)
                 steps(recipe.steps)
             }
@@ -162,18 +176,31 @@ private fun PasteAgain(hasFailed: Boolean, onPaste: () -> Unit) {
 }
 
 @Composable
-private fun Basics(recipe: ImportedRecipe) {
+private fun Basics(recipe: ImportedRecipe, tags: List<RecipeTag>) {
     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicRow(stringResource(Res.string.preview_title_label), recipe.title, "preview_title")
         BasicRow(stringResource(Res.string.preview_servings), recipe.servings, "preview_servings")
         BasicRow(stringResource(Res.string.preview_main), recipe.mainIngredient?.name.orEmpty(), "preview_main")
+        if (recipe.description.isNotBlank()) {
+            BasicLabel(stringResource(Res.string.preview_description))
+            Text(recipe.description, Modifier.testTag("preview_description"), style = MaterialTheme.typography.bodyLarge)
+        }
+        if (tags.isNotEmpty()) {
+            BasicLabel(stringResource(Res.string.recipe_tags))
+            TagLabels(tags, "preview_tag")
+        }
     }
+}
+
+@Composable
+private fun BasicLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
 private fun BasicRow(label: String, value: String, testTag: String) {
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        BasicLabel(label)
         Text(
             text = value.ifBlank { stringResource(Res.string.preview_none) },
             modifier = Modifier.weight(1f).testTag(testTag),
@@ -247,6 +274,7 @@ private fun LazyListScope.steps(lines: List<ImportedLine>) {
 
 private const val SAMPLE = """# Barley with squash
 servings: 8
+description: A creamy one-pot dish of barley and roasted squash.
 ## Ingredients
 - Pearl barley | 500 g | rinsed | main
 - Thyme | a few sprigs
@@ -256,12 +284,13 @@ servings: 8
 @PreviewLightDark
 @Composable
 private fun PastePreviewPreview() {
-    PreviewSurface { PastePreviewContent(RecipeTextReader.read(SAMPLE)!!, hasPasteFailed = false, {}, {}, {}, {}) }
+    val tags = PastedTags(sampleTags, listOf("Autumn"))
+    PreviewSurface { PastePreviewContent(RecipeTextReader.read(SAMPLE)!!, tags, setOf("Autumn"), hasPasteFailed = false, { _, _ -> }, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun PastePreviewWithProblemsPreview() {
     val recipe = RecipeTextReader.read(SAMPLE.replace("servings: 8\n", "").replace("a few sprigs", "2 bunches"))!!
-    PreviewSurface { PastePreviewContent(recipe, hasPasteFailed = true, {}, {}, {}, {}) }
+    PreviewSurface { PastePreviewContent(recipe, PastedTags(), emptySet(), hasPasteFailed = true, { _, _ -> }, {}, {}, {}, {}) }
 }

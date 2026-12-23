@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.core.recipe.imported
 
+import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.Quantity
 
 /**
@@ -30,6 +31,8 @@ object RecipeTextReader {
     private val ingredientsMark = Regex("#*\\s*(?:ingredients|składniki)\\s*:?", RegexOption.IGNORE_CASE)
     private val stepsMark = Regex("#*\\s*(?:steps|kroki|przygotowanie)\\s*:?", RegexOption.IGNORE_CASE)
     private val servingsMark = Regex("#*\\s*(?:servings|porcje)\\s*:\\s*(.*)", RegexOption.IGNORE_CASE)
+    private val descriptionMark = Regex("#*\\s*(?:description|opis)\\s*:\\s*(.*)", RegexOption.IGNORE_CASE)
+    private val tagsMark = Regex("#*\\s*(?:tags|tagi)\\s*:\\s*(.*)", RegexOption.IGNORE_CASE)
     private val heading = Regex("#+\\s*(.*)")
     private val title = Regex("#\\s*([^#].*)")
     private val bullet = Regex("[-*•–]\\s+")
@@ -41,7 +44,8 @@ object RecipeTextReader {
         val firstList = lines.indexOfFirst { it.isListMark }
         if (firstList < 0) return null
 
-        val before = lines.take(firstList).filter { it.text.isNotEmpty() }
+        val (details, before) = lines.take(firstList).filter { it.text.isNotEmpty() }
+            .partition { descriptionMark.matches(it.text) || tagsMark.matches(it.text) }
         val servingsLine = before.indexOfLast { servingsMark.matches(it.text) }
         val beforeServings = if (servingsLine < 0) before else before.take(servingsLine)
         val titleLine = beforeServings.lastOrNull { title.matches(it.text) } ?: beforeServings.lastOrNull()
@@ -71,12 +75,22 @@ object RecipeTextReader {
             servings = before.getOrNull(servingsLine)?.let { readServings(it.text) }.orEmpty(),
             ingredients = ingredients,
             steps = steps,
-        )
+            description = details.valuesOf(descriptionMark).filter { it.isNotEmpty() }.joinToString(" "),
+        ).withTags(details.valuesOf(tagsMark))
         before.getOrNull(servingsLine)?.let { line ->
             if ((recipe.servings.toIntOrNull() ?: 0) <= 0) problems.add(ImportProblemKind.WRONG_SERVINGS, line)
         }
         problems.addMainIngredients(ingredients, lines)
         return recipe.copy(problems = recipe.missingParts(hasServings = servingsLine >= 0) + problems.found.sortedBy { it.line })
+    }
+
+    private fun List<Line>.valuesOf(mark: Regex) = mapNotNull { mark.matchEntire(it.text)?.groupValues?.get(1)?.trim() }
+
+    /** Finds built-in tags by their keys, also if "slow_cooked" was written as "Slow-cooked". */
+    private fun ImportedRecipe.withTags(lists: List<String>): ImportedRecipe {
+        val written = lists.flatMap { it.split(',', ';') }.map { it.trim(' ', '#', '`', '[', ']', '.') }.filter { it.isNotEmpty() }
+        val (known, unknown) = written.map { it to BuiltInTag.fromKey(it.lowercase().replace(Regex("[\\s-]+"), "_")) }.partition { it.second != null }
+        return copy(builtInTags = known.mapNotNull { it.second }.toSet(), unknownTags = unknown.map { it.first }.distinctBy { it.lowercase() })
     }
 
     private fun ImportedRecipe.missingParts(hasServings: Boolean): List<ImportProblem> {

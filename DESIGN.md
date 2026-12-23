@@ -172,7 +172,7 @@
    * **Planned:** compact cards with the title, when to eat it and a progress pill (`3/8 prepped`), the next one first.
    * **Recipes:** compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), each with a menu to duplicate or delete the recipe. Deleting asks first. Only this tab has the floating `+` button, which expands into the ways to add a recipe.
 2. **Recipe Screen:**
-   * Title, and an edit action in the top bar.
+   * Title, and an edit action in the top bar. Under the title the description, and the tags as `surfaceContainerLow` pills that can't be tapped.
    * The servings and a `Plan` button under the title. A recipe is a template, always shown in its original size.
    * **Plan sheet:** the scaling card, which starts at the original size, and day and time steppers (30 min) for when to eat. Opens on the next 19:00 at least an hour away. A time in the past shows a warning in `error` and disables the button. Planning leads to the planned recipe, which takes the recipe's place in the back stack.
    * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it, always in grams or milliliters and never in kilograms or liters. The number the user chose is shown as it is, and only what is calculated from it is rounded. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.
@@ -183,15 +183,17 @@
    * The same scaling card. A changed size is saved and the ticks stay.
    * Ingredients with checkboxes, `Clear ticks` next to their heading once something is ticked, and the share button, disabled once everything is. Steps as on the recipe screen.
 4. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.
-   * Title and servings, then ingredients, then steps. Both lists can be reordered, also with buttons and not only by dragging, and can have section headings.
+   * Title, servings and an optional description, then tags, ingredients and steps. Both lists can be reordered, also with buttons and not only by dragging, and can have section headings.
    * Only one card is open at a time. The others show one or two lines, so a long recipe stays easy to follow. A card removed by mistake can be brought back with `Undo`.
+   * Tags are a card like the others. Closed, it names the chosen ones. Open, it has a filter chip for each tag in groups, the user's own first.
    * Each ingredient has a segmented choice between `Amount` (one number or two for a range, and unit) and `Text only`. The second shows `Won't scale` under the field while typing, and a label on the closed card.
    * Recognised amounts in steps and notes are highlighted in `primaryContainer` while they scale. Each is also a chip under the field, and tapping that turns its scaling off or on. A tap in the text itself only moves the cursor.
    * One ingredient with a single amount can be marked as the main one.
    * Mistakes are pointed out only after the first attempt to save, which also opens the first one.
 5. **Recipe From the Clipboard:**
    * The `+` button of the list expands into `Create in editor` and `Create from clipboard`. The second opens the editor with a card at the top that says to copy the recipe Gemini wrote, and has a `Paste from clipboard` button. It waits while the user copies the recipe in another app. If there is no recipe in the clipboard, the card says so and stays.
-   * After pasting, a preview shows what the app understood: title, servings, main ingredient, ingredients with `Won't scale` labels, and steps with the scaling amounts in bold. `Continue in editor` is always at the bottom, also with problems left. Going back leads to the waiting editor, with anything typed there before.
+   * After pasting, a preview shows what the app understood: title, servings, main ingredient, description and tags if there are any, ingredients with `Won't scale` labels, and steps with the scaling amounts in bold. `Continue in editor` is always at the bottom, also with problems left. Going back leads to the waiting editor, with anything typed there before.
+   * Tags the app doesn't know are chips in a `New tags` card. They are chosen from the start and become the user's own when the recipe is saved, and a tap leaves one out.
    * Problems are listed above it in a `tertiaryContainer` card, each with its line, the text of that line and what is wrong. `Copy problems for Gemini` copies them as a message for the chat, and `Paste from clipboard` takes the corrected recipe. If there is no recipe in the clipboard, the preview stays and says so.
    * In the editor, lines that couldn't be fully read have a `tertiary` border and a `Check this` label, and a card at the top counts them and opens them one by one. A line counts as checked once its card has been closed. If something was typed before pasting, `Undo` brings it back.
    * Sharing text to KitchenLab from another app shows the same preview. A waiting editor or an open preview takes the shared recipe, so a corrected one replaces the first. Over a recipe being edited it opens on top, and closing or saving it leads back to that recipe.

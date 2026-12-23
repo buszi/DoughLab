@@ -9,11 +9,13 @@ import kotlinx.serialization.Serializable
  * @property hasChanges whether leaving would lose something.
  * @property showsProblems whether the user has tried to save, so mistakes should be pointed out.
  * @property mainIngredientId counts only while that ingredient [can be the main one][DraftEntry.Ingredient.canBeMain].
- * @property openEntryId the only card that can be edited now. The others are shown in short.
+ * @property openEntryId the only card that can be edited now, or [TAGS_ID]. The others are shown in short.
  * @property isWaitingForPaste whether the user is going to paste the recipe, which they may still have to copy.
  * @property pastedText a text with a recipe that the user is looking at before it takes the place of this draft.
  * @property hasPasteFailed whether there was no recipe in what they last pasted.
  * @property unclearIds pasted entries that weren't fully understood, until the user has opened and closed them.
+ * @property newTags names of pasted tags that will be added to the user's own when the recipe is saved.
+ * @property leftOutTags those of [newTags], or of the tags in [pastedText], that the user doesn't want.
  */
 @Serializable
 internal data class RecipeDraft(
@@ -30,8 +32,14 @@ internal data class RecipeDraft(
     val pastedText: String? = null,
     val hasPasteFailed: Boolean = false,
     val unclearIds: Set<String> = emptySet(),
+    val description: String = "",
+    val tagIds: Set<String> = emptySet(),
+    val newTags: List<String> = emptyList(),
+    val leftOutTags: Set<String> = emptySet(),
 ) {
     val servingsNumber: Int? get() = servings.trim().toIntOrNull()?.takeIf { it > 0 }
+
+    val chosenNewTags: List<String> get() = newTags - leftOutTags
 
     /** Unlike [mainIngredientId], null if that ingredient can't be the main one. */
     val validMainIngredientId: String?
@@ -42,6 +50,10 @@ internal data class RecipeDraft(
         hasWrongServings = servingsNumber == null,
         entries = (ingredients + steps).associate { it.id to it.problems() }.filterValues { it.isNotEmpty() },
     )
+
+    fun withTag(id: String, isChosen: Boolean) = copy(tagIds = if (isChosen) tagIds + id else tagIds - id)
+
+    fun withNewTag(name: String, isChosen: Boolean) = copy(leftOutTags = if (isChosen) leftOutTags - name else leftOutTags + name)
 
     /** A new card isn't a mistake while it is being filled in, so problems are hidden until the next attempt to save. */
     fun withIngredient(entry: DraftEntry) = copy(ingredients = ingredients + entry, showsProblems = false).withOpen(entry.id)
@@ -97,5 +109,10 @@ internal data class RecipeDraft(
         )
         this is DraftEntry.Step -> setOfNotNull(EntryProblem.NO_TEXT.takeIf { text.written.isBlank() })
         else -> emptySet()
+    }
+
+    companion object {
+        /** Works as an [openEntryId], because the tags are a card like the others. */
+        const val TAGS_ID = "tags"
     }
 }

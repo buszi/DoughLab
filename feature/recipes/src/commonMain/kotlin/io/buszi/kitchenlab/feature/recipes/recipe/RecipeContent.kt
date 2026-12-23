@@ -34,9 +34,11 @@ import io.buszi.kitchenlab.core.ui.resources.ic_edit
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.recipes.component.ShareIngredientsButton
+import io.buszi.kitchenlab.feature.recipes.component.TagLabels
 import io.buszi.kitchenlab.feature.recipes.component.recipeIngredients
 import io.buszi.kitchenlab.feature.recipes.component.recipeSteps
 import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
+import io.buszi.kitchenlab.feature.recipes.component.sampleTags
 import io.buszi.kitchenlab.feature.recipes.recipe.component.PlanSheet
 import io.buszi.kitchenlab.feature.recipes.recipe.model.RecipeUiState
 import io.buszi.kitchenlab.feature.recipes.resources.Res
@@ -94,6 +96,14 @@ internal fun RecipeContent(
                         modifier = Modifier.padding(bottom = 4.dp).semantics { heading() }.testTag("recipe_heading"),
                         style = MaterialTheme.typography.headlineMedium,
                     )
+                    if (uiState.recipe.description.isNotBlank()) {
+                        Text(
+                            text = uiState.recipe.description,
+                            modifier = Modifier.padding(bottom = 8.dp).testTag("recipe_description"),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                    if (uiState.tags.isNotEmpty()) TagLabels(uiState.tags, "recipe_tag", Modifier.padding(bottom = 12.dp))
                 }
                 item(key = "plan") { PlanCard(uiState.recipe.servings, onPlan = { onEvent(RecipeEvent.StartPlanning) }) }
                 val original = uiState.recipe.inSize(ChosenSize())
@@ -124,5 +134,5 @@ private fun PlanCard(servings: Double, onPlan: () -> Unit) {
 @PreviewLightDark
 @Composable
 private fun RecipePreview() {
-    PreviewSurface { RecipeContent(RecipeUiState.Ready(sampleRecipe), {}, {}, {}) }
+    PreviewSurface { RecipeContent(RecipeUiState.Ready(sampleRecipe, tags = sampleTags), {}, {}, {}) }
 }

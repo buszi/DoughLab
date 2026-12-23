@@ -521,11 +521,11 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 ### Task 15.3: Tags in Import and Editor (`:core:recipe`, `:feature:recipes`)
 
-* \[ \] **Task 15.3 Complete**
+* \[x\] **Task 15.3 Complete**
 * **Scope:**
   * `RecipeTextReader` takes an optional `tags:` line after `servings:`. A missing one is fine.
   * The editor has tag chips by group. Tags are also shown in the paste preview and on the recipe screen.
-  * An unknown tag isn't dropped: the preview offers to add it as the user's own or to leave it out.
+  * An unknown tag isn't dropped: the preview offers to add it as the user's own, which is chosen from the start, or to leave it out. It is added only when the recipe is saved.
   * A recipe has an optional description, a sentence that says what the dish is, in its JSON. The reader takes it from an optional `description:` line, the editor has a field for it, and the recipe screen shows it under the title.
 * **Acceptance Criteria:**
   * `commonTest` covers the reader, unknown tags, the description and the draft.

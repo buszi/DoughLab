@@ -6,6 +6,11 @@ import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
 internal sealed interface RecipeEditorEvent {
     data class ChangeTitle(val title: String) : RecipeEditorEvent
     data class ChangeServings(val servings: String) : RecipeEditorEvent
+    data class ChangeDescription(val description: String) : RecipeEditorEvent
+    data class ChangeTag(val tagId: String, val isChosen: Boolean) : RecipeEditorEvent
+
+    /** Chooses a pasted tag that isn't one of the user's yet, in the preview or in the editor. */
+    data class ChangeNewTag(val name: String, val isChosen: Boolean) : RecipeEditorEvent
     data object AddIngredient : RecipeEditorEvent
     data object AddIngredientHeading : RecipeEditorEvent
     data object AddStep : RecipeEditorEvent
