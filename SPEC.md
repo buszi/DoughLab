@@ -301,6 +301,17 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
 7. `PlannedRecipeCheckEntity` (one row for each ingredient ticked off)
    * `plannedRecipeId: String` (FK -> `PlannedRecipeEntity.id`, `ON DELETE CASCADE`)
    * `ingredientId: String`
+8. `TagEntity` (a tag that recipes can have)
+   * `id: String` (UUID, or the key of a built-in tag)
+   * `builtInKey: String?` (`BuiltInTag.key`; null for a tag added by the user)
+   * `name: String?` (as typed by the user; null for a built-in tag, whose name is localized)
+   * `tagGroup: String?` (`TagGroup.name`; null for a tag added by the user)
+   * `createdAtEpochMillis: Long` (0 for a built-in tag)
+9. `RecipeTagEntity` (one row for each tag of a recipe)
+   * `recipeId: String` (FK -> `RecipeEntity.id`, `ON DELETE CASCADE`)
+   * `tagId: String` (FK -> `TagEntity.id`, `ON DELETE CASCADE`)
+
+Built-in tags that are missing are added whenever the database is opened. Planned recipes have no tags.
 
 ### Room KMP Implementation Rules (`expect/actual` Builder)
 

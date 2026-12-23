@@ -72,8 +72,9 @@ internal class RecipeListViewModel(
     /** @param title for the copy, so that the two can be told apart. */
     fun duplicate(recipeId: String, title: String) {
         viewModelScope.launch {
-            val recipe = recipeRepository.observeRecipe(recipeId).first()?.recipe ?: return@launch
-            recipeRepository.createRecipe(recipe.copy(title = title))
+            val saved = recipeRepository.observeRecipe(recipeId).first() ?: return@launch
+            val recipe = saved.recipe ?: return@launch
+            recipeRepository.createRecipe(recipe.copy(title = title), saved.tags.map { it.id }.toSet())
         }
     }
 

@@ -4,6 +4,7 @@ import io.buszi.kitchenlab.core.database.dao.BakeNoteDao
 import io.buszi.kitchenlab.core.database.dao.PlanDao
 import io.buszi.kitchenlab.core.database.dao.PlannedRecipeDao
 import io.buszi.kitchenlab.core.database.dao.RecipeDao
+import io.buszi.kitchenlab.core.database.dao.TagDao
 import io.buszi.kitchenlab.core.database.dao.ToppingSetDao
 import io.buszi.kitchenlab.core.model.ModelKoinModule
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,7 @@ class DatabaseKoinModule {
     fun database(factory: DatabaseBuilderFactory): AppDatabase =
         factory.create()
             .setQueryCoroutineContext(Dispatchers.IO)
+            .addCallback(BuiltInTagSeeder)
             .build()
 
     @Single
@@ -32,6 +34,9 @@ class DatabaseKoinModule {
 
     @Single
     fun plannedRecipeDao(database: AppDatabase): PlannedRecipeDao = database.plannedRecipeDao()
+
+    @Single
+    fun tagDao(database: AppDatabase): TagDao = database.tagDao()
 
     @Single
     fun bakeNoteDao(database: AppDatabase): BakeNoteDao = database.bakeNoteDao()

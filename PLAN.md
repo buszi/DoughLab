@@ -480,7 +480,7 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 ### Task 15.0: Test App (`:androidApp`)
 
-* \[ \] **Task 15.0 Complete**
+* \[x\] **Task 15.0 Complete**
 * **Scope:**
   * A second app, `KitchenLab Test`, with its own id (`io.buszi.kitchenlab.trial`), name and icon color. It installs next to the real one, for trying a version on the user's phone before its release.
   * It is a `trial` build type, shrunk by R8 like the release, signed with the Mac's debug key, and never updates itself from GitHub.
@@ -494,21 +494,27 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 ### Task 15.1: On-Device Trial (`:androidApp`)
 
-* \[ \] **Task 15.1 Complete**
+* \[x\] **Task 15.1 Complete**
 * **Scope:**
   * A temporary screen in the test app asks the Decisions API about the recipes the user pasted there and about 10 tags. It is removed afterwards.
   * The result decides whether 15.6 uses AI or only its fallback.
 * **Acceptance Criteria:**
   * The user has judged the answers on their phone, and the decision is written down here.
+* **Decision:** 15.6 uses the AI.
+  * Two rounds with four recipes and ten tags on the user's Pixel 10 Pro XL. Asked `Does the tag "Zupa" fit this recipe?` with the tag's name as the user typed it. Polish works.
+  * With a limit of 50%, 37 of 40 answers were right and 3 tags were added wrongly. From 80%, none was added wrongly and 4 or 5 were missed, all of them above 50%.
+  * One sentence at the top that says what the dish is helps a little, most of all with the user's own tag: `chińszczyzna` got 90% for the Chinese chicken and 25% for the pork, instead of 84% and 59%. So recipes get an optional description.
+  * Without the steps the model made odd mistakes, such as 56% for vegetarian pork. Longer questions in English were worse than the name alone. Matters of taste, such as `for guests`, can't be told apart.
+  * The model takes far less than documented. A whole recipe with 20 questions is too large (`REQUEST_TOO_LARGE`), and with 5 it works.
 
 ### Task 15.2: Storing Tags (`:core:database`)
 
-* \[ \] **Task 15.2 Complete**
+* \[x\] **Task 15.2 Complete**
 * **Scope:**
-  * Table `tag`: `id`, `builtInKey` (null for the user's own), `name` (null for built-in ones), `group` and the creation time.
+  * Table `tag`: `id`, `builtInKey` (null for the user's own), `name` (null for built-in ones), `tagGroup` and the creation time.
   * Table `recipe_tag`: `recipeId` and `tagId`, together the primary key, with an index on `tagId`. Deleting a recipe or a tag removes only the links.
   * Tags aren't in the recipe's JSON. Planned copies have none.
-  * The database goes from version 2 to 3 with a migration that adds both tables and the built-in tags. A new installation gets them too.
+  * The database goes from version 2 to 3 with a migration that adds both tables. Built-in tags that are missing are added whenever the database is opened, so new installations and later versions get them too.
   * `TagRepository` adds, renames, deletes and assigns tags. A name that already exists, also as a built-in tag, isn't added twice. A recipe and its tags are saved together, and duplicating a recipe copies them.
 * **Acceptance Criteria:**
   * Device tests cover all of this, and a version 2 database with data opens in version 3 and keeps everything.
@@ -520,8 +526,9 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
   * `RecipeTextReader` takes an optional `tags:` line after `servings:`. A missing one is fine.
   * The editor has tag chips by group. Tags are also shown in the paste preview and on the recipe screen.
   * An unknown tag isn't dropped: the preview offers to add it as the user's own or to leave it out.
+  * A recipe has an optional description, a sentence that says what the dish is, in its JSON. The reader takes it from an optional `description:` line, the editor has a field for it, and the recipe screen shows it under the title.
 * **Acceptance Criteria:**
-  * `commonTest` covers the reader, unknown tags and the draft.
+  * `commonTest` covers the reader, unknown tags, the description and the draft.
   * End-to-end tests paste a recipe with tags, change them and save it, in EN and PL.
   * Chosen tags survive process death in the editor.
 
@@ -530,7 +537,7 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 * \[ \] **Task 15.4 Complete**
 * **Scope:**
   * A scrolling row of chips on the `Recipes` tab, only for tags in use. Choosing several narrows the list.
-  * Search also matches tag names on that tab.
+  * Search also matches tag names and descriptions on that tab.
 * **Acceptance Criteria:**
   * `commonTest` covers filtering together with search.
   * Chosen chips survive process death, and end-to-end tests filter by tag in EN and PL.
@@ -549,7 +556,8 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 * \[ \] **Task 15.6 Complete**
 * **Scope:**
-  * Adding a tag checks all recipes and lists them with the fitting ones ticked. Nothing is assigned before the user confirms. `Check recipes again` does the same for any tag.
+  * Adding a tag asks ML Kit's Decisions API about each recipe, by the tag's name and with the whole recipe and its description, as decided in 15.1.
+  * Recipes from 80% are ticked. Those from 50% follow as `Maybe`, and then the rest, both unticked and the likeliest first. Nothing is assigned before the user confirms. `Check recipes again` does the same for any tag.
   * The check runs only while the app is open and can be cancelled.
   * Without the phone's AI, recipes are ticked whose title or an ingredient contains the tag's name.
   * A pasted recipe is checked against the user's own tags, which Gemini doesn't know, and the matches are suggested in the editor.
@@ -562,8 +570,8 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 * \[ \] **Task 15.7 Complete**
 * **Scope:**
-  * Add the `tags:` line, the built-in keys and when to use each, and update both examples.
-  * The user uploads it only after updating the app, since versions up to 2.2.0 read `tags:` as an unclear step.
+  * Add the `description:` line, the `tags:` line, the built-in keys and when to use each, and update both examples.
+  * The user uploads it only after updating the app, since versions up to 2.2.0 read both lines as unclear steps.
 * **Acceptance Criteria:**
   * The skill's examples are read without problems, and a test compares its keys with the app's.
   * A recipe written by Gemini with the new skill is imported with its tags on the user's phone.

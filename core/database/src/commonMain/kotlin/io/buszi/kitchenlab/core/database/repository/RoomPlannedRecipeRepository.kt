@@ -27,7 +27,7 @@ internal class RoomPlannedRecipeRepository(
     override fun observePlannedRecipe(id: String): Flow<PlannedRecipe?> = dao.observe(id).map { it?.toPlannedRecipe() }
 
     override suspend fun planRecipe(recipeId: String, size: ChosenSize, plannedFor: Instant): String? {
-        val recipe = recipeDao.observeRecipe(recipeId).first() ?: return null
+        val recipe = recipeDao.observeRecipe(recipeId).first()?.recipe ?: return null
         if (RecipeJson.decode(recipe.contentJson) == null) return null
         val id = Uuid.random().toString()
         dao.insert(

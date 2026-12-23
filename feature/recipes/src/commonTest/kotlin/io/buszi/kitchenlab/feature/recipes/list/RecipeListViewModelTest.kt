@@ -94,6 +94,13 @@ class RecipeListViewModelTest {
     }
 
     @Test
+    fun aCopyHasTheSameTags() = test {
+        repository.updateRecipe("1", squash, setOf("vegetarian", "own"))
+        viewModel.duplicate("1", "Copy")
+        assertEquals(listOf("vegetarian", "own"), repository.recipes.value.first { it.title == "Copy" }.tags.map { it.id })
+    }
+
+    @Test
     fun showsPlannedRecipesWithTheirProgress() = test {
         val sunday = Instant.parse("2026-12-27T18:00:00Z")
         val saturday = Instant.parse("2026-12-26T18:00:00Z")

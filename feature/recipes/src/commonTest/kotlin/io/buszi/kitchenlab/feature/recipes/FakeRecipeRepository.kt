@@ -1,7 +1,9 @@
 package io.buszi.kitchenlab.feature.recipes
 
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
+import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.database.repository.SavedRecipe
+import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -13,15 +15,15 @@ internal class FakeRecipeRepository(initial: List<SavedRecipe> = emptyList()) : 
 
     override fun observeRecipes(): Flow<List<SavedRecipe>> = recipes
     override fun observeRecipe(recipeId: String): Flow<SavedRecipe?> = recipes.map { all -> all.find { it.id == recipeId } }
-    override suspend fun createRecipe(recipe: Recipe): String {
+    override suspend fun createRecipe(recipe: Recipe, tagIds: Set<String>): String {
         val id = "new ${recipes.value.size}"
-        recipes.value = listOf(saved(id, recipe)) + recipes.value
+        recipes.value = listOf(saved(id, recipe, tagIds)) + recipes.value
         return id
     }
 
-    override suspend fun updateRecipe(recipeId: String, recipe: Recipe) {
+    override suspend fun updateRecipe(recipeId: String, recipe: Recipe, tagIds: Set<String>?) {
         if (recipes.value.none { it.id == recipeId }) throw NoSuchElementException()
-        recipes.value = recipes.value.map { if (it.id == recipeId) saved(recipeId, recipe) else it }
+        recipes.value = recipes.value.map { if (it.id == recipeId) saved(recipeId, recipe).copy(tags = tagIds?.let(::tags) ?: it.tags) else it }
     }
 
     override suspend fun deleteRecipe(recipeId: String) {
@@ -29,6 +31,11 @@ internal class FakeRecipeRepository(initial: List<SavedRecipe> = emptyList()) : 
     }
 
     companion object {
-        fun saved(id: String, recipe: Recipe) = SavedRecipe(id, recipe.title, recipe, Instant.DISTANT_PAST, Instant.DISTANT_PAST)
+        fun saved(id: String, recipe: Recipe, tagIds: Set<String> = emptySet()) =
+            SavedRecipe(id, recipe.title, recipe, Instant.DISTANT_PAST, Instant.DISTANT_PAST, tags(tagIds))
+
+        /** Ids that aren't of built-in tags are used as names too. */
+        private fun tags(ids: Set<String>): List<RecipeTag> =
+            ids.map { id -> BuiltInTag.fromKey(id)?.let { RecipeTag.BuiltIn(it) } ?: RecipeTag.Own(id, id) }
     }
 }

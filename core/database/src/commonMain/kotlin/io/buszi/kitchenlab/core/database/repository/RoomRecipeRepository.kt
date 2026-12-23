@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.core.database.repository
 
 import io.buszi.kitchenlab.core.database.dao.RecipeDao
 import io.buszi.kitchenlab.core.database.entity.RecipeEntity
+import io.buszi.kitchenlab.core.database.entity.RecipeWithTags
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -22,25 +23,26 @@ internal class RoomRecipeRepository(
     override fun observeRecipe(recipeId: String): Flow<SavedRecipe?> =
         dao.observeRecipe(recipeId).map { it?.toSavedRecipe() }
 
-    override suspend fun createRecipe(recipe: Recipe): String {
+    override suspend fun createRecipe(recipe: Recipe, tagIds: Set<String>): String {
         val id = Uuid.random().toString()
         val now = clock.now().toEpochMilliseconds()
-        dao.insertRecipe(RecipeEntity(id, recipe.title, RecipeJson.encode(recipe), createdAtEpochMillis = now, updatedAtEpochMillis = now))
+        dao.createRecipe(RecipeEntity(id, recipe.title, RecipeJson.encode(recipe), createdAtEpochMillis = now, updatedAtEpochMillis = now), tagIds)
         return id
     }
 
-    override suspend fun updateRecipe(recipeId: String, recipe: Recipe) {
-        val changed = dao.updateRecipe(recipeId, recipe.title, RecipeJson.encode(recipe), clock.now().toEpochMilliseconds())
+    override suspend fun updateRecipe(recipeId: String, recipe: Recipe, tagIds: Set<String>?) {
+        val changed = dao.updateRecipe(recipeId, recipe.title, RecipeJson.encode(recipe), clock.now().toEpochMilliseconds(), tagIds)
         if (changed == 0) throw NoSuchElementException("No recipe has the id $recipeId")
     }
 
     override suspend fun deleteRecipe(recipeId: String) = dao.deleteRecipe(recipeId)
 
-    private fun RecipeEntity.toSavedRecipe() = SavedRecipe(
-        id = id,
-        title = title,
-        recipe = RecipeJson.decode(contentJson),
-        createdAt = Instant.fromEpochMilliseconds(createdAtEpochMillis),
-        updatedAt = Instant.fromEpochMilliseconds(updatedAtEpochMillis),
+    private fun RecipeWithTags.toSavedRecipe() = SavedRecipe(
+        id = recipe.id,
+        title = recipe.title,
+        recipe = RecipeJson.decode(recipe.contentJson),
+        createdAt = Instant.fromEpochMilliseconds(recipe.createdAtEpochMillis),
+        updatedAt = Instant.fromEpochMilliseconds(recipe.updatedAtEpochMillis),
+        tags = tags.toRecipeTags(),
     )
 }

@@ -8,13 +8,16 @@ import io.buszi.kitchenlab.core.database.dao.BakeNoteDao
 import io.buszi.kitchenlab.core.database.dao.PlanDao
 import io.buszi.kitchenlab.core.database.dao.PlannedRecipeDao
 import io.buszi.kitchenlab.core.database.dao.RecipeDao
+import io.buszi.kitchenlab.core.database.dao.TagDao
 import io.buszi.kitchenlab.core.database.dao.ToppingSetDao
 import io.buszi.kitchenlab.core.database.entity.BakeNoteEntity
 import io.buszi.kitchenlab.core.database.entity.PlanIngredientEntity
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeCheckEntity
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeEntity
 import io.buszi.kitchenlab.core.database.entity.RecipeEntity
+import io.buszi.kitchenlab.core.database.entity.RecipeTagEntity
 import io.buszi.kitchenlab.core.database.entity.SavedPlanEntity
+import io.buszi.kitchenlab.core.database.entity.TagEntity
 import io.buszi.kitchenlab.core.database.entity.ToppingSetEntity
 
 @Database(
@@ -26,9 +29,14 @@ import io.buszi.kitchenlab.core.database.entity.ToppingSetEntity
         RecipeEntity::class,
         PlannedRecipeEntity::class,
         PlannedRecipeCheckEntity::class,
+        TagEntity::class,
+        RecipeTagEntity::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2, spec = RecipeChecksRemoval::class)],
+    version = 3,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2, spec = RecipeChecksRemoval::class),
+        AutoMigration(from = 2, to = 3),
+    ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -37,4 +45,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun toppingSetDao(): ToppingSetDao
     abstract fun recipeDao(): RecipeDao
     abstract fun plannedRecipeDao(): PlannedRecipeDao
+    abstract fun tagDao(): TagDao
 }
