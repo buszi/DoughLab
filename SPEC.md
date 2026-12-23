@@ -198,6 +198,7 @@ Registers two planners sharing `:core:pizza`:
 * Classics come from `:core:<category>`. The user can change them, restore them, and add sets of their own, for use in any plan of the category. Plans keep copies, so changing a set only affects the plan it was opened from.
 * Pizza classics, with grams for one ball: Margherita (75 g San Marzano tomatoes, 80 g Fior di Latte), Marinara, Diavola, Capricciosa and Quattro formaggi. Sources are in `PizzaToppings`. A pan needs as much as one ball for every 600 cm².
 * **Shopping list:** the toppings of all balls or pans added up, plus items added by hand. The dough's ingredients and toppings marked as always at home (`isStaple`, such as oil or oregano) aren't on it. Only a bake's list can be ticked, by the user or the assistant. When toppings change, a tick stays unless more is needed than before.
+* **Sharing the list:** a button next to it opens Android's share menu with plain text for notes apps such as Google Keep: one item per line (`Fior di latte – 320 g`), the plan's title as the subject, and no list marks. Keep has no import format, but its *Show checkboxes* turns every line into an item. What is ticked is left out.
 
 ### 5.3 Focaccia Module (`:feature:focaccia`)
 
@@ -231,6 +232,7 @@ A section of its own for dishes written from start to end, such as an orzotto or
 * **Scaling:** one factor for the whole recipe, set through the main ingredient (500 g → 800 g is × 1.6) or the servings. The main ingredient must have a single number as its amount. Without one, only servings can be changed. The size is chosen while planning, and scaling never changes the saved recipe.
 * **Rounding:** only for display of a scaled recipe, never in the calculation. Weights and volumes are rounded to steps that grow with the amount (272 g → 270 g, 2080 ml → 2.1 l) and spoons to halves, or quarters below one. Servings and pieces are rounded to whole numbers from 3 up and to tenths below, and marked as approximate if that changes them (*"about 13"*).
 * **Planning:** a recipe is a template without dates or ticks. Planning it for a day and time makes a copy with its own size, checklist and progress, so changing or deleting the recipe doesn't touch what was planned. The same recipe can be planned several times. The size of the copy can still be changed. Nothing happens to it by itself when its time passes. Planned recipes and recipes each have a tab on the section's first screen, and the chosen tab survives process death. Finishing a planned recipe archives it with its size, ticks and dates. Deleting is for those planned by mistake.
+* **Sharing the ingredients:** as text for notes apps, as with the shopping list in 5.2 C. A planned recipe shares its own size without what is ticked, and a recipe its original size. Notes follow in parentheses, and section headings are left out, since they would become items.
 
 ### 5.6 Recipes from Gemini
 

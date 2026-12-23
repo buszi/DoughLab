@@ -10,6 +10,7 @@ import urllib.request
 from pathlib import Path
 
 PACKAGE = "io.buszi.kitchenlab"
+SHARE_SHEET_TEXT = "com.android.intentresolver:id/content_preview_text"
 ALLOW_BUTTON = "com.android.permissioncontroller:id/permission_allow_button"
 
 
@@ -77,6 +78,14 @@ class AppDriver:
         """Shares text to the app, as if it was picked in the share menu of another app."""
         self.adb("shell", "am", "start", "-W", "-a", "android.intent.action.SEND", "-t", "text/plain", "-p", PACKAGE,
                  "--es", "android.intent.extra.TEXT", shlex.quote(text))
+
+    def shared_lines(self) -> list[str]:
+        """Taps the share button, which must be on the screen, and reads the list from Android's share sheet."""
+        self.tap("btn_share_list")
+        lines = self.text(SHARE_SHEET_TEXT).split("\n")
+        self.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        self.wait_until_gone(SHARE_SHEET_TEXT)
+        return lines
 
     def copied_text(self) -> str:
         return base64.b64decode(self._call("POST", f"{self.session}/execute/sync", {"script": "mobile: getClipboard", "args": [{}]})).decode()

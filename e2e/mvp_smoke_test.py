@@ -461,6 +461,9 @@ servings: 4
         self.assertEqual(stock, original[-1])
         self.assertFalse(app.is_shown("size_main"), "A recipe is a template, so its size is chosen while planning")
         self.assertEqual("false", app.attribute("recipe_ingredient_0", "checkable"), "Only planned recipes have something to tick")
+        app.scroll_in("recipe_content", "btn_share_list")
+        self.assertEqual("Pearl barley – 500 g", app.shared_lines()[0])
+        app.scroll_in("recipe_content", "recipe_heading")
 
         app.tap("btn_plan_recipe")
         app.expect_text("size_main_value", "500 g")
@@ -502,6 +505,15 @@ servings: 4
             app.wait_until(lambda: app.attribute(f"recipe_ingredient_{index}", "checked") == "true", f"ingredient {index} to be ticked")
             app.scroll_in("recipe_content", "recipe_heading")
             app.expect_text("planned_progress", scaled["progress"].format(count))
+
+        # Only what isn't ready yet is shared, in the planned size and without the section heading.
+        app.scroll_in("recipe_content", "btn_share_list")
+        shared = app.shared_lines()
+        self.assertEqual(7, len(shared), shared)
+        self.assertEqual("Cream – 320 ml", shared[0])
+        self.assertTrue(shared[2].startswith(f"Garlic – {scaled['garlic']} ("), shared[2])
+        self.assertEqual("Thyme – a few sprigs", shared[-1])
+        app.scroll_in("recipe_content", "recipe_heading")
 
         # Planning leads to its tab, although the app ended in the meantime. The chosen tab survives the same.
         app.tap("btn_back")
@@ -625,6 +637,7 @@ servings: 4
         app.tap(NAPOLETANA)
         self.save_plan("Party")
         self.assertFalse(app.is_shown("ingredient_flour"), "Essentials aren't on the shopping list")
+        self.assertEqual(["San Marzano tomatoes – 300 g", "Fior di latte – 320 g", "Fresh basil – 8 g"], app.shared_lines())
         app.tap("portion_1")
         app.tap("topping_set_diavola")
         app.wait_until_gone("topping_set_diavola")
@@ -650,6 +663,11 @@ servings: 4
         app.wait_until_gone("topping_set_margherita")
         app.scroll_to("btn_add_topping")
         self.assertFalse(app.is_shown("ingredient_spicy_salami"))
+        app.tap("ingredient_tomatoes")
+        app.wait_until(lambda: app.attribute("ingredient_tomatoes", "checked") == "true", "the tomatoes to be ticked")
+        shared = app.shared_lines()
+        self.assertFalse([line for line in shared if line.startswith("San Marzano")], "What is bought isn't shared")
+        self.assertIn("Porcini – 45 g", shared)
         app.scroll_to("btn_end_baking")
         app.tap("btn_end_baking")
         app.tap("btn_confirm_end_baking")

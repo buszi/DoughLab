@@ -79,25 +79,28 @@ private fun IngredientItem(
     onTick: (Boolean) -> Unit,
     testTag: String,
 ) {
-    val quantity = ingredient.quantity
     IngredientRow(
         name = ingredient.name,
-        amount = when (quantity) {
-            is Quantity.Amount -> approximateText(scaled.displayAmount(ingredient, quantity))
-            is Quantity.TextOnly -> quantity.text
-        },
+        amount = quantityText(scaled, ingredient),
         checked = isTicked == true,
         onCheckedChange = onTick.takeIf { isTicked != null },
         modifier = Modifier.testTag(testTag),
         supportingText = plainText(ingredient.note).ifBlank { null },
         amountModifier = Modifier.testTag("${testTag}_amount"),
-        label = if (quantity is Quantity.TextOnly) {
+        label = if (ingredient.quantity is Quantity.TextOnly) {
             { WontScaleLabel(Modifier.padding(top = 4.dp)) }
         } else {
             null
         },
     )
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+/** "500 g", "about 13" or "a few sprigs". */
+@Composable
+internal fun quantityText(scaled: ScaledRecipe, ingredient: RecipeIngredient): String = when (val quantity = ingredient.quantity) {
+    is Quantity.Amount -> approximateText(scaled.displayAmount(ingredient, quantity))
+    is Quantity.TextOnly -> quantity.text
 }
 
 internal fun LazyListScope.recipeSteps(sections: List<StepSection>) {

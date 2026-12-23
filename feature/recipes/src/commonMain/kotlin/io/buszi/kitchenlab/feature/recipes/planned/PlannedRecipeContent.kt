@@ -41,6 +41,7 @@ import io.buszi.kitchenlab.core.ui.resources.ic_delete
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.recipes.component.ProgressPill
+import io.buszi.kitchenlab.feature.recipes.component.ShareIngredientsButton
 import io.buszi.kitchenlab.feature.recipes.component.recipeIngredients
 import io.buszi.kitchenlab.feature.recipes.component.recipeSteps
 import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
@@ -149,6 +150,7 @@ private fun PlannedRecipeList(state: PlannedRecipeUiState.Ready, onEvent: (Plann
                         Text(stringResource(Res.string.recipe_clear_ticks))
                     }
                 }
+                ShareIngredientsButton(state.scaled, Modifier.align(Alignment.Bottom), state.tickedIds)
             },
         )
         recipeSteps(state.scaled.recipe.stepSections)

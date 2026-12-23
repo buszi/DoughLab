@@ -37,10 +37,12 @@ import io.buszi.kitchenlab.core.planner.resources.shopping_hint
 import io.buszi.kitchenlab.core.planner.resources.topping_add
 import io.buszi.kitchenlab.core.planner.resources.topping_remove
 import io.buszi.kitchenlab.core.ui.component.IngredientRow
+import io.buszi.kitchenlab.core.ui.component.ShareListButton
 import io.buszi.kitchenlab.core.ui.format.gramsText
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_close
 import io.buszi.kitchenlab.core.ui.resources.ic_edit
+import io.buszi.kitchenlab.core.ui.share.listLine
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import org.jetbrains.compose.resources.painterResource
@@ -73,7 +75,10 @@ internal fun ToppingsTab(
                 }
             }
         }
-        SectionHeader(Res.string.section_shopping, Modifier.padding(top = 16.dp))
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SectionHeader(Res.string.section_shopping, Modifier.weight(1f))
+            ShareListButton(plan.title, shoppingLines(plan))
+        }
         Text(
             text = stringResource(if (plan.shoppingList.isEmpty()) Res.string.shopping_empty else Res.string.shopping_hint),
             modifier = Modifier.testTag("shopping_hint"),
@@ -95,6 +100,14 @@ internal fun ToppingsTab(
         }
     }
 }
+
+/** What is still to buy, so without what is ticked in a bake. */
+@Composable
+private fun shoppingLines(plan: PlanDetailUiState.Ready): List<String> =
+    plan.shoppingList.filterNot { plan.isBaking && it.isChecked }.map { listLine(plan.nameOf(it.nameKey), amountText(it)) }
+
+@Composable
+private fun amountText(item: ShoppingItemUi): String = if (item.grams > 0) gramsText(item.grams) else ""
 
 @Composable
 private fun PortionCard(label: String, name: String, toppings: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -148,7 +161,7 @@ private fun ShoppingRow(
     Row(verticalAlignment = Alignment.CenterVertically) {
         IngredientRow(
             name = name,
-            amount = if (item.grams > 0) gramsText(item.grams) else "",
+            amount = amountText(item),
             checked = item.isChecked && onCheckedChange != null,
             onCheckedChange = onCheckedChange,
             modifier = Modifier.weight(1f).testTag(tag),

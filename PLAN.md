@@ -451,7 +451,20 @@ The user talks a recipe through with Gemini, a skill writes it in a fixed format
   * `commonTest` covers the order, search and starting tab.
   * The chosen tab survives process death, and the end-to-end suite passes on a shrunk build.
 
-### Later, Not in This Phase
+## Phase 14: Sharing Lists
+
+### Task 14.1: Share Ingredients to Google Keep (`:core:ui`, `:core:planner`, `:feature:recipes`)
+
+* \[ \] **Task 14.1 Complete**
+* **Scope:**
+  * A share button at the shopping list of plans and bakes, and at the ingredients of recipes and planned recipes. It opens Android's share menu with one ingredient per line, which Google Keep can turn into checkboxes.
+  * What is ticked is left out.
+* **Acceptance Criteria:**
+  * `commonTest` covers the text.
+  * The end-to-end suite reads the shared list of a plan, a bake, a recipe and a planned recipe on a shrunk build.
+  * On the user's phone, the list opens in Google Keep with its title, and *Show checkboxes* makes one item of each ingredient.
+
+### Later, Not Planned Yet
 
 * **Archive:** a screen that shows when and how something was made, from the finished planned recipes, and perhaps also DoughLab's bakes, which are still deleted when they end.
 * **Editing a saved recipe with Gemini:** the recipe screen hands the recipe to Gemini in the format of Phase 13, and pasting the result back updates that recipe, after a preview of what changed. Research first whether the app can open Gemini with the prompt already filled in. Until then, pasting always makes a new recipe.

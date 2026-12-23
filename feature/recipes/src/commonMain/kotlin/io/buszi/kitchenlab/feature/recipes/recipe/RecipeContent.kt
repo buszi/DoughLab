@@ -33,6 +33,7 @@ import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
 import io.buszi.kitchenlab.core.ui.resources.ic_edit
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
+import io.buszi.kitchenlab.feature.recipes.component.ShareIngredientsButton
 import io.buszi.kitchenlab.feature.recipes.component.recipeIngredients
 import io.buszi.kitchenlab.feature.recipes.component.recipeSteps
 import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
@@ -95,7 +96,8 @@ internal fun RecipeContent(
                     )
                 }
                 item(key = "plan") { PlanCard(uiState.recipe.servings, onPlan = { onEvent(RecipeEvent.StartPlanning) }) }
-                recipeIngredients(uiState.recipe.inSize(ChosenSize()))
+                val original = uiState.recipe.inSize(ChosenSize())
+                recipeIngredients(original, titleAction = { ShareIngredientsButton(original, Modifier.align(Alignment.Bottom)) })
                 recipeSteps(uiState.recipe.stepSections)
             }
         }

@@ -41,4 +41,5 @@
     </string-array>
     <string name="date_day">Dzień</string>
     <string name="date_time">Godzina</string>
+    <string name="share_list">Udostępnij listę</string>
 </resources>

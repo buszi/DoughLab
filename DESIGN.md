@@ -153,7 +153,7 @@
 2. **Tab Switcher:** Segmented control switching between **Toppings**, **Dough** and **Timeline**.
 3. **Toppings Tab:**
    * **Pizzas** (or **Pans**): one card for each ball or pan with its number, the name of its toppings and what is in them. Tapping opens the toppings sheet.
-   * **Shopping list:** `IngredientRow`s with total grams and `for 4 pizzas`, ticked with instant Room persistence while baking and without checkboxes in a saved plan, and `"+ Add item"`. Only items added by hand have a remove button. A line above says that essentials aren't listed.
+   * **Shopping list:** `IngredientRow`s with total grams and `for 4 pizzas`, ticked with instant Room persistence while baking and without checkboxes in a saved plan, and `"+ Add item"`. A share button is next to the heading, disabled when there is nothing left to buy. Only items added by hand have a remove button. A line above says that essentials aren't listed.
    * **Toppings sheet:** the classic and own sets, the current one ticked, each with an edit button, and `"+ Create your own"`. Choosing one closes the sheet.
    * **Toppings editor:** covers the screen, so that a swipe can't lose what was typed. A name, then for each ingredient its name, grams for this ball or pan and an `Always at home` chip. Own sets can be deleted and changed classics restored.
    * **Dough Tab:** Flour, Water, Salt, Yeast and Oil as rows without a checkbox, with a line above saying what goes into the biga, or how much dough each of several pans gets.
@@ -176,12 +176,12 @@
    * The servings and a `Plan` button under the title. A recipe is a template, always shown in its original size.
    * **Plan sheet:** the scaling card, which starts at the original size, and day and time steppers (30 min) for when to eat. Opens on the next 19:00 at least an hour away. A time in the past shows a warning in `error` and disables the button. Planning leads to the planned recipe, which takes the recipe's place in the back stack.
    * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it, always in grams or milliliters and never in kilograms or liters. The number the user chose is shown as it is, and only what is calculated from it is rounded. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.
-   * Ingredients as `IngredientRow`s with the amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label. No checkboxes, since there is nothing to tick until it is planned.
+   * Ingredients as `IngredientRow`s with the amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label. No checkboxes, since there is nothing to tick until it is planned. A share button is next to the heading.
    * Steps, numbered, with a bold title and large, easily readable text. Scaled amounts in it are bold and use tabular numerals.
 3. **Planned Recipe Screen:**
    * The title, when to eat it (`Sat 26 Dec, 19:00`) and a progress pill (`3/8 prepped`). `Finish` in the top bar asks first and archives it. The delete button next to it, for one planned by mistake, also asks.
    * The same scaling card. A changed size is saved and the ticks stay.
-   * Ingredients with checkboxes, and `Clear ticks` next to their heading once something is ticked. Steps as on the recipe screen.
+   * Ingredients with checkboxes, `Clear ticks` next to their heading once something is ticked, and the share button, disabled once everything is. Steps as on the recipe screen.
 4. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.
    * Title and servings, then ingredients, then steps. Both lists can be reordered, also with buttons and not only by dragging, and can have section headings.
    * Only one card is open at a time. The others show one or two lines, so a long recipe stays easy to follow. A card removed by mistake can be brought back with `Undo`.

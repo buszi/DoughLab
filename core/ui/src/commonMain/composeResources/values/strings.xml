@@ -41,4 +41,5 @@
     </string-array>
     <string name="date_day">Day</string>
     <string name="date_time">Time</string>
+    <string name="share_list">Share list</string>
 </resources>
