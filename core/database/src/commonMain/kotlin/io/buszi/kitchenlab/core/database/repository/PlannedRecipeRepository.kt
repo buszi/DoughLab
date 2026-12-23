@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.core.database.repository
 
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -8,6 +9,12 @@ import kotlinx.coroutines.flow.Flow
 interface PlannedRecipeRepository {
     /** Those that aren't finished, the next one first. */
     fun observePlannedRecipes(): Flow<List<PlannedRecipe>>
+
+    /** The archive, the latest first: by the planned time, or by the time of finishing if that was earlier. */
+    fun observeFinishedRecipes(): Flow<List<PlannedRecipe>>
+
+    /** The latest finished copy of the recipe that has a rating or a note. Emits null when there is none. */
+    fun observeLastWithResult(recipeId: String): Flow<PlannedRecipe?>
 
     /** Also a finished one. Emits null when it does not exist or has been deleted. */
     fun observePlannedRecipe(id: String): Flow<PlannedRecipe?>
@@ -27,6 +34,9 @@ interface PlannedRecipeRepository {
 
     /** Archives it as it is now. */
     suspend fun finish(id: String)
+
+    /** Replaces the whole result, of a finished one or not. */
+    suspend fun setResult(id: String, result: CookingResult)
 
     /** Removes it for good, also from the archive. */
     suspend fun delete(id: String)

@@ -8,6 +8,7 @@ import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.database.repository.TagRepository
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import kotlin.test.assertEquals
@@ -50,6 +51,30 @@ class MigrationTest : DatabaseTest() {
         "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '22a79d2ed2570214703562b9ee906105')",
     )
 
+    /** From `schemas/3.json`. */
+    private val version3 = listOf(
+        "CREATE TABLE IF NOT EXISTS `saved_plan` (`id` TEXT NOT NULL, `plannerId` TEXT NOT NULL, `title` TEXT NOT NULL, `targetBakeEpochMillis` INTEGER, `configJson` TEXT NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL, `toppingsJson` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `plan_ingredient` (`id` TEXT NOT NULL, `planId` TEXT NOT NULL, `name` TEXT NOT NULL, `customLabel` TEXT, `amountGrams` REAL NOT NULL, `bakersPercentage` REAL, `role` TEXT NOT NULL, `isChecked` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`planId`) REFERENCES `saved_plan`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_plan_ingredient_planId` ON `plan_ingredient` (`planId`)",
+        "CREATE TABLE IF NOT EXISTS `bake_note` (`id` TEXT NOT NULL, `planId` TEXT NOT NULL, `rating` INTEGER, `notes` TEXT NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`planId`) REFERENCES `saved_plan`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_bake_note_planId` ON `bake_note` (`planId`)",
+        "CREATE TABLE IF NOT EXISTS `topping_set` (`id` TEXT NOT NULL, `category` TEXT NOT NULL, `name` TEXT NOT NULL, `toppingsJson` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `recipe` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `contentJson` TEXT NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `planned_recipe` (`id` TEXT NOT NULL, `recipeId` TEXT NOT NULL, `title` TEXT NOT NULL, `contentJson` TEXT NOT NULL, `sizeJson` TEXT NOT NULL, `plannedForEpochMillis` INTEGER NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `finishedAtEpochMillis` INTEGER, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `planned_recipe_check` (`plannedRecipeId` TEXT NOT NULL, `ingredientId` TEXT NOT NULL, PRIMARY KEY(`plannedRecipeId`, `ingredientId`), FOREIGN KEY(`plannedRecipeId`) REFERENCES `planned_recipe`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE TABLE IF NOT EXISTS `tag` (`id` TEXT NOT NULL, `builtInKey` TEXT, `name` TEXT, `tagGroup` TEXT, `createdAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `recipe_tag` (`recipeId` TEXT NOT NULL, `tagId` TEXT NOT NULL, PRIMARY KEY(`recipeId`, `tagId`), FOREIGN KEY(`recipeId`) REFERENCES `recipe`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`tagId`) REFERENCES `tag`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_recipe_tag_tagId` ON `recipe_tag` (`tagId`)",
+        "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+        "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd008e631d5a3f60bdbf919ead2b16fd8')",
+    )
+
+    /** The names of all tables, after a check that the file was brought to the current version. */
+    private fun tables(): List<String> = openFile(SQLiteDatabase.OPEN_READONLY).use { db ->
+        assertEquals(4, db.version)
+        db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table'", null).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
+    }
+
     @Test
     fun version1KeepsPlansBakesAndRecipes() = runBlocking {
         // The recipe in the format of today, which version 1 wrote too.
@@ -77,17 +102,13 @@ class MigrationTest : DatabaseTest() {
         assertEquals(listOf("bake", "plan"), plans.map { it.id })
         assertTrue(assertNotNull(app.koin.get<PlanRepository>().observePlan("bake").first()).ingredients.single().isChecked)
         assertEquals(SampleRecipe.recipe, app.koin.get<RecipeRepository>().observeRecipe(recipeId).first()?.recipe)
-        for (table in listOf("bake_note", "topping_set")) assertEquals(1L, rowCount(table), table)
+        assertEquals(1L, rowCount("topping_set"))
 
         val planned = app.koin.get<PlannedRecipeRepository>()
         val id = assertNotNull(planned.planRecipe(recipeId, ChosenSize(), clock.now))
         // Ticks from version 1 aren't carried over.
         assertEquals(emptySet(), planned.observePlannedRecipe(id).first()?.checkedIngredientIds)
-        val tables = openFile(SQLiteDatabase.OPEN_READONLY).use { db ->
-            assertEquals(3, db.version)
-            db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table'", null).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
-        }
-        assertFalse("recipe_check" in tables)
+        assertFalse("recipe_check" in tables())
     }
 
     @Test
@@ -120,11 +141,55 @@ class MigrationTest : DatabaseTest() {
         val planned = assertNotNull(app.koin.get<PlannedRecipeRepository>().observePlannedRecipe("planned").first())
         assertEquals(SampleRecipe.recipe to setOf("barley"), planned.recipe to planned.checkedIngredientIds)
         assertEquals("Friday", app.koin.get<PlanRepository>().observePlan("plan").first()?.title)
-        for (table in listOf("plan_ingredient", "bake_note", "topping_set")) assertEquals(1L, rowCount(table), table)
+        for (table in listOf("plan_ingredient", "topping_set")) assertEquals(1L, rowCount(table), table)
 
         val tags = app.koin.get<TagRepository>()
         assertEquals(BuiltInTag.entries.map { RecipeTag.BuiltIn(it) }, tags.observeTags().first())
         tags.setRecipes("soup", setOf("recipe"))
         assertEquals(listOf(RecipeTag.BuiltIn(BuiltInTag.SOUP)), app.koin.get<RecipeRepository>().observeRecipe("recipe").first()?.tags)
+    }
+
+    @Test
+    fun version3KeepsEverythingAndCanArchive() = runBlocking {
+        val content = app.koin.get<RecipeRepository>().createRecipe(SampleRecipe.recipe).let { id ->
+            openFile(SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.rawQuery("SELECT contentJson FROM recipe WHERE id = '$id'", null).use { it.moveToFirst(); it.getString(0) }
+            }
+        }
+        stop()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase("kitchenlab.db")
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath("kitchenlab.db"), null).use { db ->
+            version3.forEach(db::execSQL)
+            db.version = 3
+            db.execSQL("INSERT INTO saved_plan VALUES ('plan', 'pizza_napoletana', 'Friday', NULL, '{}', 1, 1, '[]')")
+            db.execSQL("INSERT INTO saved_plan VALUES ('bake', 'pizza_napoletana', 'Friday', 5, '{}', 1, 2, '[]')")
+            db.execSQL("INSERT INTO plan_ingredient VALUES ('item', 'bake', 'basil', NULL, 8.0, NULL, 'OTHER', 1, 0)")
+            db.execSQL("INSERT INTO topping_set VALUES ('set', 'PIZZA', 'Mine', '[]')")
+            db.execSQL("INSERT INTO recipe VALUES ('recipe', 'Barley with squash', ?, 1, 2)", arrayOf(content))
+            db.execSQL("INSERT INTO planned_recipe VALUES ('planned', 'recipe', 'Barley with squash', ?, '{}', 5, 1, NULL)", arrayOf(content))
+            db.execSQL("INSERT INTO planned_recipe VALUES ('finished', 'recipe', 'Barley with squash', ?, '{}', 5, 1, 7)", arrayOf(content))
+            db.execSQL("INSERT INTO planned_recipe_check VALUES ('finished', 'barley')")
+            db.execSQL("INSERT INTO tag VALUES ('own', NULL, 'Sunday', NULL, 1)")
+            db.execSQL("INSERT INTO recipe_tag VALUES ('recipe', 'own')")
+        }
+        start()
+
+        val plans = app.koin.get<PlanRepository>()
+        assertEquals(listOf("bake", "plan"), plans.observePlans().first().map { it.id })
+        val bake = assertNotNull(plans.observePlan("bake").first())
+        assertTrue(bake.ingredients.single().isChecked)
+        assertEquals(listOf(null, null, CookingResult()), listOf(bake.sourcePlanId, bake.finishedAt, bake.result))
+        plans.finishBake("bake")
+        assertEquals("bake", plans.observeFinishedBakes().first().single().id)
+
+        val recipe = assertNotNull(app.koin.get<RecipeRepository>().observeRecipe("recipe").first())
+        assertEquals(SampleRecipe.recipe to listOf("own"), recipe.recipe to recipe.tags.map { it.id })
+        val planned = app.koin.get<PlannedRecipeRepository>()
+        assertEquals("planned", planned.observePlannedRecipes().first().single().id)
+        val finished = planned.observeFinishedRecipes().first().single()
+        assertEquals(listOf("finished", setOf("barley"), CookingResult()), listOf(finished.id, finished.checkedIngredientIds, finished.result))
+        assertEquals(1L, rowCount("topping_set"))
+        assertFalse("bake_note" in tables())
     }
 }

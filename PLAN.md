@@ -607,7 +607,7 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 ### Task 16.1: Storing Finished Bakes and Results (`:core:model`, `:core:database`)
 
-* \[ \] **Task 16.1 Complete**
+* \[x\] **Task 16.1 Complete**
 * **Scope:**
   * `saved_plan` gets `sourcePlanId` (the plan a bake was copied from, without a foreign key, because the bake outlives it), `finishedAtEpochMillis`, `rating` and `note`. `planned_recipe` gets `rating` and `note`.
   * The database goes from version 3 to 4 with a migration. It removes `bake_note`, which the app has never written to.

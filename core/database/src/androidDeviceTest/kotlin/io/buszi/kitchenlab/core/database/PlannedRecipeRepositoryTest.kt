@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteDatabase
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import kotlin.test.assertEquals
@@ -93,6 +94,48 @@ class PlannedRecipeRepositoryTest : DatabaseTest() {
         repository.finish(id)
         assertEquals(listOf(other), listed())
         assertEquals(before.copy(finishedAt = finishedAt), planned(id))
+        assertEquals(listOf(planned(id)), repository.observeFinishedRecipes().first())
+        repository.delete(id)
+        assertEquals(emptyList(), repository.observeFinishedRecipes().first())
+    }
+
+    @Test
+    fun theArchiveStartsWithTheLatest() = runBlocking {
+        val recipeId = recipes.createRecipe(recipe)
+        val now = clock.now
+        val (finishedLate, finishedEarly, onTime) = listOf(1, 9, 2).map { assertNotNull(repository.planRecipe(recipeId, size, now + it.days)) }
+        clock.now = now + 3.days
+        repository.finish(finishedEarly)
+        repository.finish(onTime)
+        clock.now = now + 5.days
+        repository.finish(finishedLate)
+        assertEquals(listOf(finishedEarly, onTime, finishedLate), repository.observeFinishedRecipes().first().map { it.id })
+    }
+
+    @Test
+    fun theLastResultComesFromTheLatestFinishedOneThatHasOne() = runBlocking {
+        val recipeId = recipes.createRecipe(recipe)
+        val other = plan(recipes.createRecipe(recipe))
+        val now = clock.now
+        val (first, second, third, active) = List(4) { assertNotNull(repository.planRecipe(recipeId, size, now + (it + 1).days)) }
+        clock.now = now + 9.days
+        for (id in listOf(first, second, third, other)) repository.finish(id)
+        suspend fun last() = repository.observeLastWithResult(recipeId).first()
+
+        repository.setResult(other, CookingResult(1))
+        repository.setResult(active, CookingResult(1))
+        assertNull(last())
+        repository.setResult(first, CookingResult(note = "  More sage\n"))
+        assertEquals(planned(first), last())
+        assertEquals(CookingResult(note = "More sage"), last()?.result)
+        repository.setResult(second, CookingResult(rating = 4))
+        assertEquals(second to CookingResult(rating = 4), last()?.let { it.id to it.result })
+        repository.setResult(second, CookingResult(note = " "))
+        // The recipe isn't needed for it.
+        recipes.deleteRecipe(recipeId)
+        assertEquals(first, last()?.id)
+        repository.delete(first)
+        assertNull(last())
     }
 
     @Test

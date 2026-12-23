@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.feature.recipes
 
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +17,10 @@ internal class FakePlannedRecipeRepository(
 
     override fun observePlannedRecipes(): Flow<List<PlannedRecipe>> =
         planned.map { all -> all.filter { it.finishedAt == null }.sortedBy { it.plannedFor } }
+
+    override fun observeFinishedRecipes(): Flow<List<PlannedRecipe>> = error("Not used")
+
+    override fun observeLastWithResult(recipeId: String): Flow<PlannedRecipe?> = error("Not used")
 
     override fun observePlannedRecipe(id: String): Flow<PlannedRecipe?> = planned.map { all -> all.find { it.id == id } }
 
@@ -35,6 +40,8 @@ internal class FakePlannedRecipeRepository(
     override suspend fun clearChecks(id: String) = change(id) { it.copy(checkedIngredientIds = emptySet()) }
 
     override suspend fun finish(id: String) = change(id) { it.copy(finishedAt = Instant.DISTANT_FUTURE) }
+
+    override suspend fun setResult(id: String, result: CookingResult) = change(id) { it.copy(result = result) }
 
     override suspend fun delete(id: String) {
         planned.value = planned.value.filterNot { it.id == id }

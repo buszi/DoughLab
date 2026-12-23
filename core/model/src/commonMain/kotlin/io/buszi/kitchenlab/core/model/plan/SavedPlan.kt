@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.core.model.plan
 
 import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.model.topping.ToppingSet
 import kotlin.time.Instant
 
@@ -12,6 +13,10 @@ import kotlin.time.Instant
  * @property toppings what goes on each pizza or pan, before scaling to its size. Plans saved before toppings
  * could be chosen have none.
  * @property ingredients the shopping list. The dough isn't in it.
+ * @property sourcePlanId the plan a bake was copied from, which may have been changed or deleted since. Null for a saved
+ * plan, and for bakes started before the app kept it.
+ * @property finishedAt when a bake was finished and archived, or null.
+ * @property result how a bake turned out.
  */
 data class SavedPlan(
     val id: String,
@@ -23,4 +28,7 @@ data class SavedPlan(
     val ingredients: List<IngredientItem>,
     val createdAt: Instant,
     val updatedAt: Instant,
+    val sourcePlanId: String? = null,
+    val finishedAt: Instant? = null,
+    val result: CookingResult = CookingResult(),
 )

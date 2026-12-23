@@ -8,6 +8,7 @@ import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
 import io.buszi.kitchenlab.core.model.ingredient.IngredientRole
 import io.buszi.kitchenlab.core.model.plan.SavedPlan
 import io.buszi.kitchenlab.core.model.plan.SavedPlanSummary
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import kotlin.time.Instant
 
 internal fun PlanWithIngredients.toSavedPlan() = SavedPlan(
@@ -20,6 +21,9 @@ internal fun PlanWithIngredients.toSavedPlan() = SavedPlan(
     ingredients = ingredients.sortedBy { it.sortOrder }.map { it.toItem() },
     createdAt = Instant.fromEpochMilliseconds(plan.createdAtEpochMillis),
     updatedAt = Instant.fromEpochMilliseconds(plan.updatedAtEpochMillis),
+    sourcePlanId = plan.sourcePlanId,
+    finishedAt = plan.finishedAtEpochMillis?.let(Instant::fromEpochMilliseconds),
+    result = CookingResult(plan.rating, plan.note),
 )
 
 internal fun PlanWithProgress.toSummary() = SavedPlanSummary(
@@ -30,6 +34,8 @@ internal fun PlanWithProgress.toSummary() = SavedPlanSummary(
     configJson = plan.configJson,
     ingredientCount = ingredientCount,
     checkedCount = checkedCount,
+    finishedAt = plan.finishedAtEpochMillis?.let(Instant::fromEpochMilliseconds),
+    result = CookingResult(plan.rating, plan.note),
 )
 
 internal fun SavedPlan.toEntity() = SavedPlanEntity(
@@ -41,6 +47,10 @@ internal fun SavedPlan.toEntity() = SavedPlanEntity(
     createdAtEpochMillis = createdAt.toEpochMilliseconds(),
     updatedAtEpochMillis = updatedAt.toEpochMilliseconds(),
     toppingsJson = ToppingJson.encodeSets(toppings),
+    sourcePlanId = sourcePlanId,
+    finishedAtEpochMillis = finishedAt?.toEpochMilliseconds(),
+    rating = result.rating,
+    note = result.note,
 )
 
 internal fun IngredientItem.toEntity(planId: String, sortOrder: Int) = PlanIngredientEntity(

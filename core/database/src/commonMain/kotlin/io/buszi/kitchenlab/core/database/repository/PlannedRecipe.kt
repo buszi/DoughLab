@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.core.database.repository
 
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import kotlin.time.Instant
@@ -12,6 +13,7 @@ import kotlin.time.Instant
  * @property size what to scale [recipe] to.
  * @property checkedIngredientIds ingredients ticked off, all of them in [recipe].
  * @property finishedAt null while it is planned.
+ * @property result how it turned out.
  */
 data class PlannedRecipe(
     val id: String,
@@ -23,4 +25,5 @@ data class PlannedRecipe(
     val checkedIngredientIds: Set<String>,
     val createdAt: Instant,
     val finishedAt: Instant?,
+    val result: CookingResult = CookingResult(),
 )

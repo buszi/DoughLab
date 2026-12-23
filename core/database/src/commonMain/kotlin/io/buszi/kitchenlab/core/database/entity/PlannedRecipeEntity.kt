@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.core.database.entity
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
@@ -22,4 +23,6 @@ data class PlannedRecipeEntity(
     val plannedForEpochMillis: Long,
     val createdAtEpochMillis: Long,
     val finishedAtEpochMillis: Long? = null,
+    val rating: Int? = null,
+    @ColumnInfo(defaultValue = "") val note: String = "",
 )

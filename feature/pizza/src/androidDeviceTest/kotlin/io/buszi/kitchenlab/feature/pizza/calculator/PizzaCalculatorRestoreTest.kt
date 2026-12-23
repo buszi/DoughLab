@@ -8,6 +8,7 @@ import io.buszi.kitchenlab.core.math.pan.RoundPan
 import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
 import io.buszi.kitchenlab.core.model.plan.PlanDraft
 import io.buszi.kitchenlab.core.model.plan.SavedPlan
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.planner.calculator.CalculatorEvent
 import io.buszi.respawn.RespawnDefaults
 import kotlin.test.assertEquals
@@ -38,10 +39,14 @@ class PizzaCalculatorRestoreTest {
 
 private object UnusedPlanRepository : PlanRepository {
     override fun observePlans() = error("Not used")
+    override fun observeFinishedBakes() = error("Not used")
+    override fun observeLastBakeWithResult(planId: String) = error("Not used")
     override fun observePlan(planId: String) = error("Not used")
     override suspend fun createPlan(draft: PlanDraft) = error("Not used")
     override suspend fun updatePlan(plan: SavedPlan) = error("Not used")
     override suspend fun startBake(planId: String, bakeAt: Instant) = error("Not used")
+    override suspend fun finishBake(bakeId: String) = error("Not used")
+    override suspend fun setBakeResult(bakeId: String, result: CookingResult) = error("Not used")
     override suspend fun addIngredient(planId: String, ingredient: IngredientItem) = error("Not used")
     override suspend fun setIngredientChecked(ingredientId: String, checked: Boolean) = error("Not used")
     override suspend fun deleteIngredient(ingredientId: String) = error("Not used")

@@ -5,6 +5,7 @@ import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
 import io.buszi.kitchenlab.core.model.plan.PlanDraft
 import io.buszi.kitchenlab.core.model.plan.SavedPlan
 import io.buszi.kitchenlab.core.model.plan.SavedPlanSummary
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -22,18 +23,24 @@ internal class RoomPlanRepository(
     override fun observePlans(): Flow<List<SavedPlanSummary>> =
         planDao.observePlans().map { plans -> plans.map { it.toSummary() } }
 
+    override fun observeFinishedBakes(): Flow<List<SavedPlanSummary>> =
+        planDao.observeFinished().map { bakes -> bakes.map { it.toSummary() } }
+
+    override fun observeLastBakeWithResult(planId: String): Flow<SavedPlanSummary?> =
+        planDao.observeLastWithResult(planId).map { it?.toSummary() }
+
     override fun observePlan(planId: String): Flow<SavedPlan?> =
         planDao.observePlan(planId).map { it?.toSavedPlan() }
 
-    override suspend fun createPlan(draft: PlanDraft): String = create(draft, bakeAt = null)
+    override suspend fun createPlan(draft: PlanDraft): String = create(draft)
 
     override suspend fun startBake(planId: String, bakeAt: Instant): String? {
         val plan = observePlan(planId).first() ?: return null
         val ingredients = plan.ingredients.map { it.copy(isChecked = false) }
-        return create(PlanDraft(plan.plannerId, plan.title, plan.configJson, plan.toppings, ingredients), bakeAt)
+        return create(PlanDraft(plan.plannerId, plan.title, plan.configJson, plan.toppings, ingredients), bakeAt, planId)
     }
 
-    private suspend fun create(draft: PlanDraft, bakeAt: Instant?): String {
+    private suspend fun create(draft: PlanDraft, bakeAt: Instant? = null, sourcePlanId: String? = null): String {
         val now = clock.now()
         val plan = SavedPlan(
             id = newId(),
@@ -45,10 +52,16 @@ internal class RoomPlanRepository(
             ingredients = draft.ingredients.map { it.copy(id = newId()) },
             createdAt = now,
             updatedAt = now,
+            sourcePlanId = sourcePlanId,
         )
         save(plan)
         return plan.id
     }
+
+    override suspend fun finishBake(bakeId: String) = planDao.finish(bakeId, clock.now().toEpochMilliseconds())
+
+    override suspend fun setBakeResult(bakeId: String, result: CookingResult) =
+        planDao.setResult(bakeId, result.rating, result.note.trim())
 
     override suspend fun updatePlan(plan: SavedPlan) = save(plan.copy(updatedAt = clock.now()))
 

@@ -5,6 +5,7 @@ import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
 import io.buszi.kitchenlab.core.model.plan.PlanDraft
 import io.buszi.kitchenlab.core.model.plan.SavedPlan
 import io.buszi.kitchenlab.core.model.plan.SavedPlanSummary
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +17,10 @@ class FakePlanRepository : PlanRepository {
     val plans = MutableStateFlow(emptyList<SavedPlan>())
 
     override fun observePlans(): Flow<List<SavedPlanSummary>> = error("Not used")
+
+    override fun observeFinishedBakes(): Flow<List<SavedPlanSummary>> = error("Not used")
+
+    override fun observeLastBakeWithResult(planId: String): Flow<SavedPlanSummary?> = error("Not used")
 
     override fun observePlan(planId: String): Flow<SavedPlan?> = plans.map { plans -> plans.find { it.id == planId } }
 
@@ -38,6 +43,10 @@ class FakePlanRepository : PlanRepository {
         plans.value += plan.copy(id = id, targetBakeAt = bakeAt, ingredients = ingredients)
         return id
     }
+
+    override suspend fun finishBake(bakeId: String) = error("Not used")
+
+    override suspend fun setBakeResult(bakeId: String, result: CookingResult) = error("Not used")
 
     override suspend fun addIngredient(planId: String, ingredient: IngredientItem) = plans.update { plans ->
         plans.map { if (it.id == planId) it.copy(ingredients = it.ingredients + ingredient.copy(id = ingredient.nameKey)) else it }

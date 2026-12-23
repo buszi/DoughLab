@@ -17,6 +17,28 @@ interface PlannedRecipeDao {
     @Query("SELECT * FROM planned_recipe WHERE finishedAtEpochMillis IS NULL ORDER BY plannedForEpochMillis, createdAtEpochMillis")
     fun observePlanned(): Flow<List<PlannedRecipeWithChecks>>
 
+    /** The latest first, by the planned time or by the time of finishing if that was earlier. */
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM planned_recipe WHERE finishedAtEpochMillis IS NOT NULL
+        ORDER BY MIN(plannedForEpochMillis, finishedAtEpochMillis) DESC, finishedAtEpochMillis DESC
+        """,
+    )
+    fun observeFinished(): Flow<List<PlannedRecipeWithChecks>>
+
+    /** In the same order as [observeFinished]. */
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM planned_recipe
+        WHERE recipeId = :recipeId AND finishedAtEpochMillis IS NOT NULL AND (rating IS NOT NULL OR note != '')
+        ORDER BY MIN(plannedForEpochMillis, finishedAtEpochMillis) DESC, finishedAtEpochMillis DESC
+        LIMIT 1
+        """,
+    )
+    fun observeLastWithResult(recipeId: String): Flow<PlannedRecipeWithChecks?>
+
     @Transaction
     @Query("SELECT * FROM planned_recipe WHERE id = :id")
     fun observe(id: String): Flow<PlannedRecipeWithChecks?>
@@ -30,6 +52,9 @@ interface PlannedRecipeDao {
     /** The first time counts, in case of a double tap. */
     @Query("UPDATE planned_recipe SET finishedAtEpochMillis = :finishedAt WHERE id = :id AND finishedAtEpochMillis IS NULL")
     suspend fun finish(id: String, finishedAt: Long)
+
+    @Query("UPDATE planned_recipe SET rating = :rating, note = :note WHERE id = :id")
+    suspend fun setResult(id: String, rating: Int?, note: String)
 
     @Query("DELETE FROM planned_recipe WHERE id = :id")
     suspend fun delete(id: String)

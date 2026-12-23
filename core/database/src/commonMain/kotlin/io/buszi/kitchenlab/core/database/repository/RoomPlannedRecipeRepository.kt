@@ -5,6 +5,7 @@ import io.buszi.kitchenlab.core.database.dao.RecipeDao
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeCheckEntity
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeEntity
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeWithChecks
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -23,6 +24,12 @@ internal class RoomPlannedRecipeRepository(
 
     override fun observePlannedRecipes(): Flow<List<PlannedRecipe>> =
         dao.observePlanned().map { planned -> planned.map { it.toPlannedRecipe() } }
+
+    override fun observeFinishedRecipes(): Flow<List<PlannedRecipe>> =
+        dao.observeFinished().map { finished -> finished.map { it.toPlannedRecipe() } }
+
+    override fun observeLastWithResult(recipeId: String): Flow<PlannedRecipe?> =
+        dao.observeLastWithResult(recipeId).map { it?.toPlannedRecipe() }
 
     override fun observePlannedRecipe(id: String): Flow<PlannedRecipe?> = dao.observe(id).map { it?.toPlannedRecipe() }
 
@@ -53,6 +60,8 @@ internal class RoomPlannedRecipeRepository(
 
     override suspend fun finish(id: String) = dao.finish(id, clock.now().toEpochMilliseconds())
 
+    override suspend fun setResult(id: String, result: CookingResult) = dao.setResult(id, result.rating, result.note.trim())
+
     override suspend fun delete(id: String) = dao.delete(id)
 
     private fun PlannedRecipeWithChecks.toPlannedRecipe(): PlannedRecipe {
@@ -69,6 +78,7 @@ internal class RoomPlannedRecipeRepository(
             checkedIngredientIds = checks.map { it.ingredientId }.toSet() intersect recipe?.ingredients.orEmpty().map { it.id }.toSet(),
             createdAt = Instant.fromEpochMilliseconds(planned.createdAtEpochMillis),
             finishedAt = planned.finishedAtEpochMillis?.let(Instant::fromEpochMilliseconds),
+            result = CookingResult(planned.rating, planned.note),
         )
     }
 }

@@ -1,6 +1,5 @@
 package io.buszi.kitchenlab.core.database
 
-import io.buszi.kitchenlab.core.database.entity.BakeNoteEntity
 import io.buszi.kitchenlab.core.database.repository.PlanRepository
 import io.buszi.kitchenlab.core.database.repository.ToppingSetRepository
 import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
@@ -8,12 +7,14 @@ import io.buszi.kitchenlab.core.model.ingredient.IngredientRole
 import io.buszi.kitchenlab.core.model.plan.PlanDraft
 import io.buszi.kitchenlab.core.model.plan.SavedPlan
 import io.buszi.kitchenlab.core.model.planner.PlannerCategory
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.model.topping.Topping
 import io.buszi.kitchenlab.core.model.topping.ToppingSet
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
@@ -156,33 +157,102 @@ class PlanRepositoryTest : DatabaseTest() {
     }
 
     @Test
-    fun deletingAPlanRemovesItsIngredientsAndNotes() = runBlocking {
+    fun deletingAPlanRemovesItsIngredients() = runBlocking {
         val deleted = repository.createPlan(draft)
         val kept = repository.createPlan(draft)
-        for (planId in listOf(deleted, kept)) {
-            database.bakeNoteDao().upsertNote(BakeNoteEntity("note-$planId", planId, 5, "Great crust", 0))
-        }
 
         repository.deletePlan(deleted)
 
         assertNull(repository.observePlan(deleted).first())
         assertEquals(3L, rowCount("plan_ingredient"))
-        assertEquals(1L, rowCount("bake_note"))
         assertEquals(3, plan(kept).ingredients.size)
     }
 
+    private suspend fun bake(planId: String, bakeAt: Instant = clock.now + 1.days) = assertNotNull(repository.startBake(planId, bakeAt))
+    private suspend fun archived() = repository.observeFinishedBakes().first().map { it.id }
+
     @Test
-    fun bakeNotesCanBeEditedAndDeleted() = runBlocking {
+    fun aFinishedBakeIsKeptWithItsTicksEvenWithoutItsPlan() = runBlocking {
         val planId = repository.createPlan(draft)
-        val dao = database.bakeNoteDao()
-        val note = BakeNoteEntity("note", planId, null, "Too wet", 0)
+        val bakeId = bake(planId)
+        val active = bake(planId)
+        repository.setIngredientChecked(plan(bakeId).ingredients.first().id, true)
+        val before = plan(bakeId)
+        assertEquals(planId, before.sourcePlanId)
+        assertNull(plan(planId).sourcePlanId)
 
-        dao.upsertNote(note)
-        dao.upsertNote(note.copy(rating = 3))
-        assertEquals(listOf(note.copy(rating = 3)), dao.observeNotes(planId).first())
+        clock.now += 2.days
+        val finishedAt = clock.now
+        repository.finishBake(bakeId)
+        clock.now += 1.hours
+        // Twice, as after a double tap.
+        repository.finishBake(bakeId)
 
-        dao.deleteNote(note.id)
-        assertEquals(emptyList(), dao.observeNotes(planId).first())
+        assertEquals(before.copy(finishedAt = finishedAt), plan(bakeId))
+        assertEquals(setOf(planId, active), repository.observePlans().first().map { it.id }.toSet())
+        val summary = repository.observeFinishedBakes().first().single()
+        assertEquals(listOf(bakeId, finishedAt, 1, 3), listOf(summary.id, summary.finishedAt, summary.checkedCount, summary.ingredientCount))
+
+        repository.deletePlan(planId)
+        stop()
+        start()
+        assertEquals(before.copy(finishedAt = finishedAt), plan(bakeId))
+        repository.deletePlan(bakeId)
+        assertEquals(emptyList(), archived())
+        assertEquals(3L, rowCount("plan_ingredient"))
+    }
+
+    @Test
+    fun aSavedPlanCannotBeFinishedOrGetAResult() = runBlocking {
+        val planId = repository.createPlan(draft)
+        val before = plan(planId)
+        repository.finishBake(planId)
+        repository.setBakeResult(planId, CookingResult(5, "Good"))
+        assertEquals(before, plan(planId))
+        assertEquals(emptyList(), archived())
+    }
+
+    @Test
+    fun theArchiveStartsWithTheLatest() = runBlocking {
+        val planId = repository.createPlan(draft)
+        val now = clock.now
+        val finishedLate = bake(planId, now + 1.days)
+        val finishedEarly = bake(planId, now + 9.days)
+        val onTime = bake(planId, now + 2.days)
+        clock.now = now + 3.days
+        repository.finishBake(finishedEarly)
+        repository.finishBake(onTime)
+        clock.now = now + 5.days
+        repository.finishBake(finishedLate)
+        // Finished last, but baked first.
+        assertEquals(listOf(finishedEarly, onTime, finishedLate), archived())
+    }
+
+    @Test
+    fun theLastResultComesFromTheLatestFinishedBakeThatHasOne() = runBlocking {
+        val planId = repository.createPlan(draft)
+        val other = bake(repository.createPlan(draft))
+        val now = clock.now
+        val (first, second, third, active) = List(4) { bake(planId, now + (it + 1).days) }
+        clock.now = now + 9.days
+        for (id in listOf(first, second, third, other)) repository.finishBake(id)
+        suspend fun last() = repository.observeLastBakeWithResult(planId).first()
+        assertNull(last())
+
+        repository.setBakeResult(other, CookingResult(1))
+        repository.setBakeResult(active, CookingResult(1))
+        assertNull(last())
+        repository.setBakeResult(first, CookingResult(note = "  Less yeast\n"))
+        assertEquals(first to CookingResult(note = "Less yeast"), last()?.let { it.id to it.result })
+        repository.setBakeResult(second, CookingResult(rating = 4))
+        assertEquals(second to CookingResult(rating = 4), last()?.let { it.id to it.result })
+        assertEquals(CookingResult(rating = 4), plan(second).result)
+
+        // Cleared, and one with only spaces doesn't count.
+        repository.setBakeResult(second, CookingResult(note = " "))
+        assertEquals(first, last()?.id)
+        repository.deletePlan(first)
+        assertNull(last())
     }
 
     @Test

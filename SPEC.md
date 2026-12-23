@@ -266,6 +266,9 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `createdAtEpochMillis: Long`
    * `updatedAtEpochMillis: Long`
    * `toppingsJson: String` (one `ToppingSet` for each ball or pan; an empty list means the classic one)
+   * `sourcePlanId: String?` (the plan a bake was copied from; no foreign key, because the bake outlives it; null for a saved plan and for bakes started before version 4)
+   * `finishedAtEpochMillis: Long?` (null until a bake is finished; after that it is only kept for the archive)
+   * `rating: Int?` (1 to 5) and `note: String` (how a bake turned out; empty if there is no note)
 2. `PlanIngredientEntity` (the shopping list)
    * `id: String`
    * `planId: String` (FK -> `SavedPlanEntity.id`, `ON DELETE CASCADE`)
@@ -276,24 +279,18 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `role: String` (`IngredientRole.name`: `TOPPING` if it follows from the toppings, `OTHER` if added by hand)
    * `isChecked: Boolean`
    * `sortOrder: Int`
-3. `BakeNoteEntity` (lightweight hook for bake history & AI queries)
-   * `id: String`
-   * `planId: String` (FK -> `SavedPlanEntity.id`, `ON DELETE CASCADE`)
-   * `rating: Int?`
-   * `notes: String`
-   * `createdAtEpochMillis: Long`
-4. `ToppingSetEntity` (sets made by the user, and classics they changed under the original id)
+3. `ToppingSetEntity` (sets made by the user, and classics they changed under the original id)
    * `id: String`
    * `category: String` (`PlannerCategory.name`)
    * `name: String`
    * `toppingsJson: String`
-5. `RecipeEntity` (a recipe written by the user)
+4. `RecipeEntity` (a recipe written by the user)
    * `id: String` (UUID)
    * `title: String` (the same as in `contentJson`, and still shown if that can't be read)
    * `contentJson: String` (the whole `Recipe` from `:core:recipe`, never scaled)
    * `createdAtEpochMillis: Long`
    * `updatedAtEpochMillis: Long`
-6. `PlannedRecipeEntity` (a copy of a recipe planned for a date)
+5. `PlannedRecipeEntity` (a copy of a recipe planned for a date)
    * `id: String` (UUID)
    * `recipeId: String` (where it was copied from; no foreign key, because the copy outlives it)
    * `title: String`
@@ -301,21 +298,24 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `sizeJson: String` (the `ChosenSize` to scale it to)
    * `plannedForEpochMillis: Long`
    * `createdAtEpochMillis: Long`
-   * `finishedAtEpochMillis: Long?` (null while it is planned; after that it is only kept for an archive)
-7. `PlannedRecipeCheckEntity` (one row for each ingredient ticked off)
+   * `finishedAtEpochMillis: Long?` (null while it is planned; after that it is only kept for the archive)
+   * `rating: Int?` and `note: String` (as in `SavedPlanEntity`)
+6. `PlannedRecipeCheckEntity` (one row for each ingredient ticked off)
    * `plannedRecipeId: String` (FK -> `PlannedRecipeEntity.id`, `ON DELETE CASCADE`)
    * `ingredientId: String`
-8. `TagEntity` (a tag that recipes can have)
+7. `TagEntity` (a tag that recipes can have)
    * `id: String` (UUID, or the key of a built-in tag)
    * `builtInKey: String?` (`BuiltInTag.key`; null for a tag added by the user)
    * `name: String?` (as typed by the user; null for a built-in tag, whose name is localized)
    * `tagGroup: String?` (`TagGroup.name`; null for a tag added by the user)
    * `createdAtEpochMillis: Long` (0 for a built-in tag)
-9. `RecipeTagEntity` (one row for each tag of a recipe)
+8. `RecipeTagEntity` (one row for each tag of a recipe)
    * `recipeId: String` (FK -> `RecipeEntity.id`, `ON DELETE CASCADE`)
    * `tagId: String` (FK -> `TagEntity.id`, `ON DELETE CASCADE`)
 
 Built-in tags that are missing are added whenever the database is opened. Planned recipes have no tags.
+
+The archive is sorted by the planned time, or by the time of finishing if that was earlier, the latest first.
 
 ### Room KMP Implementation Rules (`expect/actual` Builder)
 

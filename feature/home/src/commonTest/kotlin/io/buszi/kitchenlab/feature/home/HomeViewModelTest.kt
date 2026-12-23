@@ -10,6 +10,7 @@ import io.buszi.kitchenlab.core.model.plan.SavedPlanSummary
 import io.buszi.kitchenlab.core.model.planner.PlannerCategory
 import io.buszi.kitchenlab.core.model.planner.PlannerDescriptor
 import io.buszi.kitchenlab.core.model.planner.PlannerRegistry
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.model.session.FermentationSession
 import io.buszi.kitchenlab.core.model.session.SessionStep
 import io.buszi.kitchenlab.core.model.text.TextResolver
@@ -269,10 +270,14 @@ class HomeViewModelTest {
 
     private class FakePlanRepository(private val plans: Flow<List<SavedPlanSummary>>) : PlanRepository {
         override fun observePlans() = plans
+        override fun observeFinishedBakes(): Flow<List<SavedPlanSummary>> = error("Not used")
+        override fun observeLastBakeWithResult(planId: String): Flow<SavedPlanSummary?> = error("Not used")
         override fun observePlan(planId: String): Flow<SavedPlan?> = error("Not used")
         override suspend fun createPlan(draft: PlanDraft): String = error("Not used")
         override suspend fun updatePlan(plan: SavedPlan) = error("Not used")
         override suspend fun startBake(planId: String, bakeAt: Instant) = error("Not used")
+        override suspend fun finishBake(bakeId: String) = error("Not used")
+        override suspend fun setBakeResult(bakeId: String, result: CookingResult) = error("Not used")
         override suspend fun addIngredient(planId: String, ingredient: IngredientItem) = error("Not used")
         override suspend fun setIngredientChecked(ingredientId: String, checked: Boolean) = error("Not used")
         override suspend fun deleteIngredient(ingredientId: String) = error("Not used")
