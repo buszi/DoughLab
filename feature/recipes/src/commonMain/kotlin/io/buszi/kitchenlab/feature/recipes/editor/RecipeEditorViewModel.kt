@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
+import io.buszi.kitchenlab.core.recipe.imported.RecipeTextReader
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import io.buszi.kitchenlab.core.ui.format.NumberFormat
 import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
@@ -43,6 +44,7 @@ internal class RecipeEditorViewModel(
     private var loading: Job? = null
     private var saving: Job? = null
     private var removed: RemovedEntry? = null
+    private var beforePaste: RecipeDraft? = null
 
     val uiState: StateFlow<RecipeEditorUiState> = mutableDraft
         .map { createState(it) }
@@ -57,7 +59,7 @@ internal class RecipeEditorViewModel(
         if (mutableDraft.value.isLoaded || loading != null) return
         loading = viewModelScope.launch {
             if (route.recipeId == null) {
-                mutableDraft.update { it.copy(isLoaded = true) }
+                mutableDraft.update { it.copy(isLoaded = true, isWaitingForPaste = route.isFromClipboard) }
                 return@launch
             }
             val recipe = recipeRepository.observeRecipe(route.recipeId).first()?.recipe
@@ -75,7 +77,7 @@ internal class RecipeEditorViewModel(
             RecipeEditorEvent.AddStepHeading -> edit { it.withStep(DraftEntry.Heading(newEntryId())) }
             is RecipeEditorEvent.ChangeEntry -> edit { it.withChanged(event.entry) }
             is RecipeEditorEvent.SetMain -> edit { it.copy(mainIngredientId = event.ingredientId.takeIf { event.isMain }) }
-            is RecipeEditorEvent.OpenEntry -> mutableDraft.update { it.copy(openEntryId = event.id) }
+            is RecipeEditorEvent.OpenEntry -> mutableDraft.update { it.withOpen(event.id) }
             is RecipeEditorEvent.MoveEntry -> edit { it.withMoved(event.id, event.isDown) }
             is RecipeEditorEvent.MoveEntryTo -> edit { it.withMoved(event.id, event.targetId) }
             is RecipeEditorEvent.RemoveEntry -> remove(event.id)
@@ -83,6 +85,12 @@ internal class RecipeEditorViewModel(
                 removed?.let { entry -> edit { it.withRestored(entry) } }
                 removed = null
             }
+            is RecipeEditorEvent.Paste -> paste(event.text.orEmpty(), event.format)
+            RecipeEditorEvent.UndoPaste -> {
+                beforePaste?.let { mutableDraft.value = it }
+                beforePaste = null
+            }
+            RecipeEditorEvent.ShowUnclear -> showUnclear()
             RecipeEditorEvent.Save -> save()
         }
     }
@@ -108,13 +116,34 @@ internal class RecipeEditorViewModel(
         effectChannel.trySend(RecipeEditorEffect.OfferUndo)
     }
 
+    private fun paste(text: String, format: NumberFormat) {
+        val before = mutableDraft.value
+        // A second tap can come before the button is gone.
+        if (!before.isWaitingForPaste) return
+        val recipe = RecipeTextReader.read(text)
+        if (recipe == null) {
+            mutableDraft.value = before.copy(hasPasteFailed = true)
+            return
+        }
+        mutableDraft.value = recipe.toDraft(format)
+        if (!before.hasChanges) return
+        beforePaste = before
+        effectChannel.trySend(RecipeEditorEffect.OfferUndoPaste)
+    }
+
+    private fun showUnclear() {
+        val id = mutableDraft.value.nextUnclearId() ?: return
+        mutableDraft.update { it.withOpen(id) }
+        effectChannel.trySend(RecipeEditorEffect.ShowProblem(id))
+    }
+
     private fun save() {
         if (saving?.isActive == true) return
         val draft = mutableDraft.value
         val problems = draft.problems()
         if (!problems.isEmpty) {
             val entryId = if (problems.hasNoTitle || problems.hasWrongServings) null else problems.entries.keys.first()
-            mutableDraft.update { it.copy(showsProblems = true, openEntryId = entryId) }
+            mutableDraft.update { it.copy(showsProblems = true).withOpen(entryId) }
             effectChannel.trySend(RecipeEditorEffect.ShowProblem(entryId))
             return
         }

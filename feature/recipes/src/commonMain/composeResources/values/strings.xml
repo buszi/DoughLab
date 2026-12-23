@@ -89,4 +89,14 @@
     <string name="recipe_set">Set</string>
     <string name="recipe_size_wrong">Enter a number above 0</string>
     <string name="recipe_clear_ticks">Clear ticks</string>
+    <string name="recipe_add_in_editor">Create in editor</string>
+    <string name="recipe_add_from_clipboard">Create from clipboard</string>
+    <string name="recipe_add_close">Close menu</string>
+    <string name="paste_hint">Copy the recipe Gemini wrote, then come back and paste it here.</string>
+    <string name="paste_button">Paste from clipboard</string>
+    <string name="paste_no_recipe">There’s no recipe in the clipboard. Copy Gemini’s whole answer and try again.</string>
+    <string name="paste_done">Recipe pasted</string>
+    <string name="paste_show_unclear">Show</string>
+    <string name="editor_check">Check this</string>
+    <string name="editor_check_hint">Part of this line couldn’t be read, so it was kept as text. Compare it with Gemini’s answer.</string>
 </resources>

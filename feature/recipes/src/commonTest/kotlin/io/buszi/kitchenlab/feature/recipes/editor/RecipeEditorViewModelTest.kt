@@ -69,8 +69,12 @@ class RecipeEditorViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun test(recipeId: String?, block: suspend TestScope.(RecipeEditorViewModel) -> Unit) = runTest {
-        val viewModel = RecipeEditorViewModel(RecipeEditorRoute(recipeId), SavedStateHandle(), repository)
+    private fun test(
+        recipeId: String?,
+        isFromClipboard: Boolean = false,
+        block: suspend TestScope.(RecipeEditorViewModel) -> Unit,
+    ) = runTest {
+        val viewModel = RecipeEditorViewModel(RecipeEditorRoute(recipeId, isFromClipboard), SavedStateHandle(), repository)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.collect { effects += it } }
         viewModel.load(polish)
@@ -215,5 +219,81 @@ class RecipeEditorViewModelTest {
         viewModel.onEvent(RecipeEditorEvent.ChangeEntry(pasta.copy(to = "2")))
         viewModel.onEvent(RecipeEditorEvent.Save)
         assertNull(repository.recipes.value.single().recipe!!.mainIngredientId)
+    }
+
+    private fun pasting(block: suspend TestScope.(RecipeEditorViewModel) -> Unit) = test(null, isFromClipboard = true, block)
+
+    private fun RecipeEditorViewModel.paste(text: String?) = onEvent(RecipeEditorEvent.Paste(text, polish))
+
+    private val pasted = """
+        # Pea soup
+        servings: 4
+        ## Ingredients
+        - Peas | 1.5 kg | about {200 g} of pods | main
+        ### To serve
+        - Oil | 2 glugs
+        - Salt | to taste
+        ## Steps
+        1. Boil | Boil {1 l} of water in a 3 l pot.
+        2. Finish | Add {some} oil.
+    """.trimIndent()
+
+    @Test
+    fun waitsForARecipeToPaste() = pasting { viewModel ->
+        for (text in listOf(null, "", "Sure! Shall I write the recipe down?")) {
+            viewModel.paste(text)
+            assertTrue(viewModel.draft.isWaitingForPaste && viewModel.draft.hasPasteFailed)
+            assertFalse(viewModel.draft.hasChanges)
+        }
+        viewModel.paste(pasted)
+        assertFalse(viewModel.draft.isWaitingForPaste || viewModel.draft.hasPasteFailed)
+        assertTrue(viewModel.draft.hasChanges)
+        assertEquals(1, repository.recipes.value.size)
+        assertEquals(emptyList(), effects)
+
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        val recipe = repository.recipes.value.first { it.recipe != lasagna }.recipe!!
+        val (peas, oil, salt) = recipe.ingredients
+        assertEquals("Pea soup" to 4.0, recipe.title to recipe.servings)
+        assertEquals(Quantity.Amount(1500.0, unit = RecipeUnit.GRAM), peas.quantity)
+        assertEquals(recognize("about 200 g of pods"), peas.note)
+        assertEquals(peas.id, recipe.mainIngredientId)
+        assertEquals(listOf<Quantity>(Quantity.TextOnly("2 glugs"), Quantity.TextOnly("to taste")), listOf(oil.quantity, salt.quantity))
+        assertEquals(listOf(null, "To serve"), recipe.ingredientSections.map { it.title })
+        assertEquals(recognize("Boil 1 l of water in a 3 l pot.").withScaling(3, false), recipe.stepSections.single().steps.first().text)
+    }
+
+    @Test
+    fun leadsThroughUnclearLines() = pasting { viewModel ->
+        viewModel.paste(pasted)
+        val oil = viewModel.draft.ingredients[2].id
+        val finish = viewModel.draft.steps[1].id
+        assertEquals("1,5", (viewModel.draft.ingredients[0] as DraftEntry.Ingredient).from)
+        assertEquals(setOf(oil, finish), viewModel.draft.unclearIds)
+
+        viewModel.onEvent(RecipeEditorEvent.ShowUnclear)
+        assertEquals(oil, viewModel.draft.openEntryId)
+        assertEquals(RecipeEditorEffect.ShowProblem(oil), effects.last())
+        assertEquals(setOf(oil, finish), viewModel.draft.unclearIds)
+        viewModel.onEvent(RecipeEditorEvent.ShowUnclear)
+        assertEquals(finish, viewModel.draft.openEntryId)
+        assertEquals(setOf(finish), viewModel.draft.unclearIds)
+        viewModel.onEvent(RecipeEditorEvent.ShowUnclear)
+        assertEquals(finish, viewModel.draft.openEntryId)
+        viewModel.onEvent(RecipeEditorEvent.OpenEntry(null))
+        assertEquals(emptySet(), viewModel.draft.unclearIds)
+    }
+
+    @Test
+    fun pastingOverTypedTextCanBeUndone() = pasting { viewModel ->
+        viewModel.onEvent(RecipeEditorEvent.ChangeTitle("My soup"))
+        val typed = viewModel.draft
+        viewModel.paste(pasted)
+        assertEquals("Pea soup", viewModel.draft.title)
+        assertEquals(RecipeEditorEffect.OfferUndoPaste, effects.last())
+        // A second tap on the button that is about to go away.
+        viewModel.paste(pasted)
+        viewModel.onEvent(RecipeEditorEvent.UndoPaste)
+        assertEquals(typed, viewModel.draft)
     }
 }

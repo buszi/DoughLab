@@ -132,6 +132,7 @@ class MvpSmokeTest(unittest.TestCase):
         app.start_fresh(locale)
         app.tap("section_recipes")
         app.tap("btn_add_recipe")
+        app.tap("menu_create_in_editor")
         self.fill("input_recipe_title", "Barley with squash")
         self.fill("input_servings", "8")
 
@@ -211,6 +212,7 @@ class MvpSmokeTest(unittest.TestCase):
         app.start_fresh()
         app.tap("section_recipes")
         app.tap("btn_add_recipe")
+        app.tap("menu_create_in_editor")
         self.fill("input_recipe_title", "Tomato soup")
         self.fill("input_servings", "4")
         self.add_ingredient("Tomatoes", "800")
@@ -239,6 +241,99 @@ class MvpSmokeTest(unittest.TestCase):
         app.tap("btn_clear_ticks")
         app.wait_until(lambda: ticks() == ["false"] * 3, "the ticks to clear")
         app.wait_until_gone("btn_clear_ticks")
+
+    def test_recipe_is_pasted_in_english(self):
+        self.check_pasted_recipe("en-US", """Here is your recipe:
+```
+# Pea soup
+servings: 4
+
+## Ingredients
+- Peas | 1.5 kg | about {200 g} of pods | main
+- Garlic | 4-5 cloves
+### To serve
+- Oil | 2 glugs
+
+## Steps
+1. Boil | Boil {1.5 l} of water in a 3 l pot.
+### To serve
+2. Finish | Add the oil.
+```""", title="Pea soup", unclear="2 glugs", amounts=["1.5 kg", "4–5 cloves"], doubled=["3 kg", "8–10 cloves", "Boil 3 l of water in a 3 l pot."])
+
+    def test_recipe_is_pasted_in_polish(self):
+        self.check_pasted_recipe("pl-PL", """# Zupa z groszku
+servings: 4
+
+## Ingredients
+- Groszek | 1.5 kg | około {200 g} strąków | main
+- Czosnek | 4-5 cloves
+### Do podania
+- Oliwa | 2 chlusty
+
+## Steps
+1. Ugotuj | Zagotuj {1,5 l} wody w garnku 3 l.
+### Do podania
+2. Podaj | Dodaj oliwę.""", title="Zupa z groszku", unclear="2 chlusty", amounts=["1,5 kg", "4–5 ząbków"],
+                                 doubled=["3 kg", "8–10 ząbków", "Zagotuj 3 l wody w garnku 3 l."])
+
+    def check_pasted_recipe(self, locale: str, text: str, title: str, unclear: str, amounts: list[str], doubled: list[str]):
+        """Copies an invented recipe outside the app while the editor waits for it."""
+        app = self.app
+        app.start_fresh(locale)
+        app.tap("section_recipes")
+        app.tap("btn_add_recipe")
+        app.wait_for("menu_create_in_editor")
+        app.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        app.wait_until_gone("menu_create_in_editor")
+        app.tap("btn_add_recipe")
+        app.tap("menu_create_in_editor")
+        app.wait_for("input_recipe_title")
+        self.assertFalse(app.is_shown("btn_paste_recipe"))
+        app.tap("btn_close_editor")
+
+        app.copy("Shall I write the recipe down?")
+        app.tap("btn_add_recipe")
+        app.tap("menu_create_from_clipboard")
+        app.wait_for("btn_paste_recipe")
+        self.assertFalse(app.is_shown("error_paste"))
+        app.tap("btn_paste_recipe")
+        app.wait_for("error_paste")
+        self.assertEqual("", app.text("input_recipe_title").replace(app.attribute("input_recipe_title", "hint") or "", ""))
+
+        app.leave_until_process_death()
+        app.copy(text)
+        app.come_back()
+        app.tap("btn_paste_recipe")
+        app.expect_text("input_recipe_title", title)
+        app.wait_until_gone("btn_paste_recipe")
+        app.expect_text("input_servings", "4")
+        count = app.text("unclear_count")
+        self.assertIn("1", count)
+
+        app.return_after_process_death()
+        app.expect_text("input_recipe_title", title)
+        app.expect_text("unclear_count", count)
+        app.tap("btn_show_unclear")
+        self.find("hint_unclear")
+        self.find("input_words")
+        self.assertEqual(unclear, app.text("input_words"))
+        self.press("ingredient_3")
+        app.wait_until_gone("hint_unclear")
+        self.find("input_recipe_title")
+        self.assertFalse(app.is_shown("unclear_count"))
+
+        app.tap("btn_save_recipe")
+        app.expect_text("recipe_title", title)
+        app.tap("recipe_card")
+        app.expect_text("size_servings_value", "4")
+        self.assertEqual(amounts, [app.text(f"recipe_ingredient_{index}_amount") for index in range(2)])
+        app.tap("size_servings_value")
+        app.replace_text("input_size", "8")
+        app.tap("btn_set_size")
+        app.expect_text("size_main_value", doubled[0])
+        app.expect_text("recipe_ingredient_1_amount", doubled[1])
+        app.scroll_in("recipe_content", "recipe_step_1_text")
+        self.assertEqual(doubled[2], app.text("recipe_step_1_text"))
 
     def check_scaling(self, stock: str, scaled: dict[str, str]):
         app = self.app

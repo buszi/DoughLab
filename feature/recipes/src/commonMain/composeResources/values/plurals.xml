@@ -13,4 +13,8 @@
     <plurals name="unit_tablespoons">
         <item quantity="other">%1$s tbsp</item>
     </plurals>
+    <plurals name="paste_unclear">
+        <item quantity="one">%1$d line needs checking</item>
+        <item quantity="other">%1$d lines need checking</item>
+    </plurals>
 </resources>

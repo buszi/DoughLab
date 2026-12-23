@@ -1,5 +1,7 @@
 package io.buszi.kitchenlab.feature.recipes.editor
 
+import io.buszi.kitchenlab.core.recipe.imported.ImportedLine
+import io.buszi.kitchenlab.core.recipe.imported.ImportedRecipe
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
 import io.buszi.kitchenlab.core.recipe.model.Quantity
 import io.buszi.kitchenlab.core.recipe.model.Recipe
@@ -30,6 +32,28 @@ internal fun Recipe.toDraft(format: NumberFormat) = RecipeDraft(
     },
     mainIngredientId = mainIngredientId,
 )
+
+/** Nothing is left out. What can't be saved yet is a [problem][RecipeDraft.problems] of the draft. */
+internal fun ImportedRecipe.toDraft(format: NumberFormat): RecipeDraft {
+    val converted = (ingredients + steps).associateWith { it.toEntry(format) }
+    val marked = ingredients.filter { it is ImportedLine.Ingredient && it.isMain }.map { converted.getValue(it) as DraftEntry.Ingredient }
+    return RecipeDraft(
+        isLoaded = true,
+        hasChanges = true,
+        title = title,
+        servings = servings,
+        ingredients = ingredients.map(converted::getValue),
+        steps = steps.map(converted::getValue),
+        mainIngredientId = (marked.firstOrNull { it.canBeMain } ?: marked.firstOrNull())?.id,
+        unclearIds = converted.filterKeys { it.isUnclear }.values.mapTo(mutableSetOf()) { it.id },
+    )
+}
+
+private fun ImportedLine.toEntry(format: NumberFormat): DraftEntry = when (this) {
+    is ImportedLine.Heading -> title.toHeading()
+    is ImportedLine.Ingredient -> RecipeIngredient(newEntryId(), name, quantity, note).toEntry(format)
+    is ImportedLine.Step -> DraftEntry.Step(newEntryId(), title, text)
+}
 
 /** Leaves out blank entries. Only for a draft without [problems][RecipeDraft.problems]. */
 internal fun RecipeDraft.toRecipe() = Recipe(

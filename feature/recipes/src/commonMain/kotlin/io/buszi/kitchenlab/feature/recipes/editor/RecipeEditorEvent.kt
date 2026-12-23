@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.recipes.editor
 
+import io.buszi.kitchenlab.core.ui.format.NumberFormat
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
 
 internal sealed interface RecipeEditorEvent {
@@ -20,5 +21,15 @@ internal sealed interface RecipeEditorEvent {
     data class MoveEntryTo(val id: String, val targetId: String) : RecipeEditorEvent
     data class RemoveEntry(val id: String) : RecipeEditorEvent
     data object UndoRemove : RecipeEditorEvent
+
+    /**
+     * @property text null if the clipboard is empty.
+     * @property format for the numbers in text fields.
+     */
+    data class Paste(val text: String?, val format: NumberFormat) : RecipeEditorEvent
+    data object UndoPaste : RecipeEditorEvent
+
+    /** Opens the next pasted entry that should be checked. */
+    data object ShowUnclear : RecipeEditorEvent
     data object Save : RecipeEditorEvent
 }

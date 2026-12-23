@@ -32,6 +32,8 @@ import io.buszi.kitchenlab.feature.recipes.component.WontScaleLabel
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
 import io.buszi.kitchenlab.feature.recipes.format.amountText
 import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.editor_check
+import io.buszi.kitchenlab.feature.recipes.resources.editor_check_hint
 import io.buszi.kitchenlab.feature.recipes.resources.editor_main
 import io.buszi.kitchenlab.feature.recipes.resources.editor_move_down
 import io.buszi.kitchenlab.feature.recipes.resources.editor_move_up
@@ -53,6 +55,7 @@ import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 /**
  * An ingredient, step or section. Shows one or two lines, and the [fields] when it is open.
  *
+ * @param isUnclear whether it was pasted and not fully understood, so the user should check it.
  * @param dragModifier goes on the handle.
  * @param testTag tag of the row that opens and closes the card.
  */
@@ -62,6 +65,7 @@ internal fun EntryCard(
     isOpen: Boolean,
     isMain: Boolean,
     hasProblems: Boolean,
+    isUnclear: Boolean,
     onToggle: () -> Unit,
     onMove: (isDown: Boolean) -> Unit,
     onRemove: () -> Unit,
@@ -75,7 +79,14 @@ internal fun EntryCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = if (entry is DraftEntry.Heading) colors.surfaceContainerLow else colors.surfaceContainerLowest,
-        border = BorderStroke(1.dp, if (hasProblems) colors.error else colors.outlineVariant),
+        border = BorderStroke(
+            width = 1.dp,
+            color = when {
+                hasProblems -> colors.error
+                isUnclear -> colors.tertiary
+                else -> colors.outlineVariant
+            },
+        ),
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -86,6 +97,7 @@ internal fun EntryCard(
                     entry = entry,
                     isMain = isMain,
                     hasProblems = hasProblems,
+                    isUnclear = isUnclear,
                     isShort = isOpen,
                     modifier = Modifier
                         .weight(1f)
@@ -100,7 +112,19 @@ internal fun EntryCard(
                     CardButton(CoreRes.drawable.ic_delete, Res.string.editor_remove, "btn_remove_entry", onRemove)
                 }
             }
-            if (isOpen) Box(Modifier.padding(start = Spacing.cardPadding, end = Spacing.cardPadding, bottom = Spacing.cardPadding)) { fields() }
+            if (isOpen) {
+                Column(Modifier.padding(start = Spacing.cardPadding, end = Spacing.cardPadding, bottom = Spacing.cardPadding)) {
+                    if (isUnclear) {
+                        Text(
+                            text = stringResource(Res.string.editor_check_hint),
+                            modifier = Modifier.padding(bottom = 12.dp).testTag("hint_unclear"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
+                    fields()
+                }
+            }
         }
     }
 }
@@ -114,7 +138,14 @@ private fun CardButton(icon: DrawableResource, description: StringResource, test
 
 /** @param isShort only the first line, because the fields below say the rest. */
 @Composable
-private fun Summary(entry: DraftEntry, isMain: Boolean, hasProblems: Boolean, isShort: Boolean, modifier: Modifier = Modifier) {
+private fun Summary(
+    entry: DraftEntry,
+    isMain: Boolean,
+    hasProblems: Boolean,
+    isUnclear: Boolean,
+    isShort: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier, verticalArrangement = Arrangement.Center) {
         val (title, details) = when (entry) {
             is DraftEntry.Heading -> entry.title.ifBlank { stringResource(Res.string.editor_new_section) } to ""
@@ -152,6 +183,14 @@ private fun Summary(entry: DraftEntry, isMain: Boolean, hasProblems: Boolean, is
             )
         }
         if (entry is DraftEntry.Ingredient && entry.isTextOnly) WontScaleLabel(Modifier.padding(top = 4.dp))
+        if (isUnclear) {
+            Text(
+                text = stringResource(Res.string.editor_check),
+                modifier = Modifier.testTag("label_unclear"),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+        }
         if (hasProblems) {
             Text(
                 text = stringResource(Res.string.editor_needs_correction),
@@ -180,8 +219,8 @@ private fun EntryCardPreview() {
     )
     PreviewSurface {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (entry in entries) EntryCard(entry, false, entry.id == "2", entry.id == "4", {}, {}, {}, "a") {}
-            EntryCard(entries[0], true, false, false, {}, {}, {}, "a") { HeadingFields(DraftEntry.Heading("1", "Béchamel"), {}) }
+            for (entry in entries) EntryCard(entry, false, entry.id == "2", entry.id == "4", entry.id == "3", {}, {}, {}, "a") {}
+            EntryCard(entries[0], true, false, false, true, {}, {}, {}, "a") { HeadingFields(DraftEntry.Heading("1", "Béchamel"), {}) }
         }
     }
 }

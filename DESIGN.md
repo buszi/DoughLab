@@ -167,7 +167,7 @@
 
 **Bottom Bar:** Material 3 `NavigationBar` with `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height.
 
-1. **Recipe List:** `KitchenLabSearchBar`, compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), each with a menu to duplicate or delete the recipe, and a floating `"+ Add recipe"` button. Deleting asks first. An `EmptyState` when there are no recipes or no matches.
+1. **Recipe List:** `KitchenLabSearchBar`, compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), each with a menu to duplicate or delete the recipe, and a floating `+` button that expands into the ways to add one. Deleting asks first. An `EmptyState` when there are no recipes or no matches.
 2. **Recipe Screen:**
    * Title, and an edit action in the top bar.
    * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it, always in grams or milliliters and never in kilograms or liters. The number the user chose is shown as it is, and only what is calculated from it is rounded. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.
@@ -178,12 +178,12 @@
    * Only one card is open at a time. The others show one or two lines, so a long recipe stays easy to follow. A card removed by mistake can be brought back with `Undo`.
    * Each ingredient has a segmented choice between `Amount` (one number or two for a range, and unit) and `Text only`. The second shows `Won't scale` under the field while typing, and a label on the closed card.
    * Recognised amounts in steps and notes are highlighted in `primaryContainer` while they scale. Each is also a chip under the field, and tapping that turns its scaling off or on. A tap in the text itself only moves the cursor.
-4. **Recipe From the Clipboard** (Phase 13, not built yet):
-   * The `+` button of the list expands into `Create in editor` and `Create from clipboard`. The second opens the editor with a `Paste from clipboard` button at the top, which waits while the user copies the recipe in another app.
-   * After pasting, a preview shows what the app understood: title, servings, main ingredient, ingredients with `Won't scale` labels, and steps with the scaling amounts in bold. Problems are listed above it, each with its line and what is wrong.
-   * Actions: `Copy problems for Gemini`, `Paste from clipboard` for a corrected text, and `Continue in editor`.
    * One ingredient with a single amount can be marked as the main one.
    * Mistakes are pointed out only after the first attempt to save, which also opens the first one.
+4. **Recipe From the Clipboard:**
+   * The `+` button of the list expands into `Create in editor` and `Create from clipboard`. The second opens the editor with a card at the top that says to copy the recipe Gemini wrote, and has a `Paste from clipboard` button. It waits while the user copies the recipe in another app. If there is no recipe in the clipboard, the card says so and stays.
+   * After pasting, lines that couldn't be fully read have a `tertiary` border and a `Check this` label, and a card at the top counts them and opens them one by one. A line counts as checked once its card has been closed. If something was typed before pasting, `Undo` brings it back.
+   * **Not built yet (Task 13.4):** after pasting, a preview shows what the app understood: title, servings, main ingredient, ingredients with `Won't scale` labels, and steps with the scaling amounts in bold. Problems are listed above it, each with its line and what is wrong. Actions: `Copy problems for Gemini`, `Paste from clipboard` for a corrected text, and `Continue in editor`.
 
 ---
 

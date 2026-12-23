@@ -10,6 +10,9 @@ import kotlinx.serialization.Serializable
  * @property showsProblems whether the user has tried to save, so mistakes should be pointed out.
  * @property mainIngredientId counts only while that ingredient [can be the main one][DraftEntry.Ingredient.canBeMain].
  * @property openEntryId the only card that can be edited now. The others are shown in short.
+ * @property isWaitingForPaste whether the user is going to paste the recipe, which they may still have to copy.
+ * @property hasPasteFailed whether there was no recipe in what they last pasted.
+ * @property unclearIds pasted entries that weren't fully understood, until the user has opened and closed them.
  */
 @Serializable
 internal data class RecipeDraft(
@@ -22,6 +25,9 @@ internal data class RecipeDraft(
     val steps: List<DraftEntry> = emptyList(),
     val mainIngredientId: String? = null,
     val openEntryId: String? = null,
+    val isWaitingForPaste: Boolean = false,
+    val hasPasteFailed: Boolean = false,
+    val unclearIds: Set<String> = emptySet(),
 ) {
     val servingsNumber: Int? get() = servings.trim().toIntOrNull()?.takeIf { it > 0 }
 
@@ -36,9 +42,18 @@ internal data class RecipeDraft(
     )
 
     /** A new card isn't a mistake while it is being filled in, so problems are hidden until the next attempt to save. */
-    fun withIngredient(entry: DraftEntry) = copy(ingredients = ingredients + entry, openEntryId = entry.id, showsProblems = false)
+    fun withIngredient(entry: DraftEntry) = copy(ingredients = ingredients + entry, showsProblems = false).withOpen(entry.id)
 
-    fun withStep(entry: DraftEntry) = copy(steps = steps + entry, openEntryId = entry.id, showsProblems = false)
+    fun withStep(entry: DraftEntry) = copy(steps = steps + entry, showsProblems = false).withOpen(entry.id)
+
+    /** Closes the card that was open, which also counts as having checked it. */
+    fun withOpen(id: String?) = if (id == openEntryId) this else copy(openEntryId = id, unclearIds = unclearIds - setOfNotNull(openEntryId))
+
+    /** The first entry to check, in the order they are shown. The open one only if it is the last. */
+    fun nextUnclearId(): String? {
+        val unclear = (ingredients + steps).map { it.id }.filter { it in unclearIds }
+        return unclear.firstOrNull { it != openEntryId } ?: unclear.firstOrNull()
+    }
 
     fun withChanged(entry: DraftEntry) = editLists { entries -> entries.map { if (it.id == entry.id) entry else it } }
 
@@ -63,7 +78,7 @@ internal data class RecipeDraft(
         return entries.getOrNull(index)?.let { RemovedEntry(it, index, isInIngredients) }
     }
 
-    fun without(id: String) = editLists { entries -> entries.filterNot { it.id == id } }
+    fun without(id: String) = editLists { entries -> entries.filterNot { it.id == id } }.copy(unclearIds = unclearIds - id)
 
     fun withRestored(removed: RemovedEntry): RecipeDraft {
         fun List<DraftEntry>.restored() = toMutableList().apply { add(removed.index.coerceAtMost(size), removed.entry) }

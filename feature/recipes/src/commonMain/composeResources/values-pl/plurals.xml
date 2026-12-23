@@ -23,4 +23,10 @@
         <item quantity="many">%1$s łyżek</item>
         <item quantity="other">%1$s łyżki</item>
     </plurals>
+    <plurals name="paste_unclear">
+        <item quantity="one">%1$d linia do sprawdzenia</item>
+        <item quantity="few">%1$d linie do sprawdzenia</item>
+        <item quantity="many">%1$d linii do sprawdzenia</item>
+        <item quantity="other">%1$d linii do sprawdzenia</item>
+    </plurals>
 </resources>

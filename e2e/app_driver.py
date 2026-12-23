@@ -51,15 +51,26 @@ class AppDriver:
 
     def return_after_process_death(self):
         """Android ends the app in the background, and the user comes back to it from the launcher."""
+        self.leave_until_process_death()
+        self.come_back()
+
+    def leave_until_process_death(self):
         self.adb("shell", "input", "keyevent", "KEYCODE_HOME")
         # Only a stopped app has saved its state, and only then can it be ended like this.
         self.wait_until(self._is_ended_in_background, "the app to be ended in the background")
+
+    def come_back(self):
         self.adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER",
                  "-n", f"{PACKAGE}/.MainActivity")
 
     def _is_ended_in_background(self) -> bool:
         self.adb("shell", "am", "kill", PACKAGE)
         return not self.adb("shell", "pidof", PACKAGE, check=False)
+
+    def copy(self, text: str):
+        """Puts text in the clipboard, as if it was copied in another app."""
+        content = base64.b64encode(text.encode()).decode()
+        self._call("POST", f"{self.session}/execute/sync", {"script": "mobile: setClipboard", "args": [{"content": content}]})
 
     def notifications(self) -> str:
         """The app's part of the notification dump."""

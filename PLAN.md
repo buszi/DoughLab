@@ -390,7 +390,7 @@ The user talks a recipe through with Gemini, a skill writes it in a fixed format
 
 ### Task 13.3: Paste Recipe (`:feature:recipes`)
 
-* \[ \] **Task 13.3 Complete**
+* \[x\] **Task 13.3 Complete**
 * **Scope:**
   * The `+` button on the Recipes screen expands into `Create in editor` and `Create from clipboard`.
   * `Create from clipboard` opens the editor with a `Paste from clipboard` button. The clipboard is read only when it is tapped, so the user can go to Gemini and copy the text first.

@@ -8,4 +8,7 @@ internal sealed interface RecipeEditorEffect {
     data class ShowProblem(val entryId: String?) : RecipeEditorEffect
 
     data object OfferUndo : RecipeEditorEffect
+
+    /** The pasted recipe took the place of something the user had typed. */
+    data object OfferUndoPaste : RecipeEditorEffect
 }

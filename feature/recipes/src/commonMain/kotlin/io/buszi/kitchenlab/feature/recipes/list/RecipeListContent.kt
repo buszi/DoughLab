@@ -18,17 +18,12 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -38,15 +33,14 @@ import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
 import io.buszi.kitchenlab.core.ui.component.EmptyState
 import io.buszi.kitchenlab.core.ui.component.KitchenLabSearchBar
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
-import io.buszi.kitchenlab.core.ui.resources.ic_add
 import io.buszi.kitchenlab.core.ui.resources.ic_search
 import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.feature.recipes.list.component.AddRecipeMenu
 import io.buszi.kitchenlab.feature.recipes.list.component.RecipeCard
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeCardUi
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListUiState
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.ic_recipes
-import io.buszi.kitchenlab.feature.recipes.resources.recipe_add
 import io.buszi.kitchenlab.feature.recipes.resources.recipes_empty
 import io.buszi.kitchenlab.feature.recipes.resources.recipes_empty_hint
 import io.buszi.kitchenlab.feature.recipes.resources.recipes_no_results
@@ -61,24 +55,25 @@ internal fun RecipeListContent(
     uiState: RecipeListUiState,
     searchState: TextFieldState,
     onOpen: (recipeId: String) -> Unit,
-    onAdd: () -> Unit,
+    onAdd: (isFromClipboard: Boolean) -> Unit,
     onDuplicate: (RecipeCardUi) -> Unit,
     onDelete: (RecipeCardUi) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var isAdding by rememberSaveable { mutableStateOf(false) }
     Box(modifier.fillMaxSize()) {
         ListWithSearch(uiState, searchState, onOpen, onDuplicate, onDelete)
-        ExtendedFloatingActionButton(
-            text = { Text(stringResource(Res.string.recipe_add)) },
-            icon = { Icon(painterResource(CoreRes.drawable.ic_add), contentDescription = null) },
-            onClick = onAdd,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                .padding(16.dp)
-                .testTag("btn_add_recipe"),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+        AddRecipeMenu(
+            isOpen = isAdding,
+            onOpenChange = { isAdding = it },
+            onCreateInEditor = {
+                isAdding = false
+                onAdd(false)
+            },
+            onCreateFromClipboard = {
+                isAdding = false
+                onAdd(true)
+            },
         )
     }
 }

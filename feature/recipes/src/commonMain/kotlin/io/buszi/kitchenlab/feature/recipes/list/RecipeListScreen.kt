@@ -18,7 +18,11 @@ import org.jetbrains.compose.resources.getString
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-internal fun RecipeListScreen(onOpen: (recipeId: String) -> Unit, onAdd: () -> Unit, viewModel: RecipeListViewModel = koinViewModel()) {
+internal fun RecipeListScreen(
+    onOpen: (recipeId: String) -> Unit,
+    onAdd: (isFromClipboard: Boolean) -> Unit,
+    viewModel: RecipeListViewModel = koinViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val searchState = rememberTextFieldState()
     var deletedId by rememberSaveable { mutableStateOf<String?>(null) }

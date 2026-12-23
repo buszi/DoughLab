@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,8 +48,10 @@ import io.buszi.kitchenlab.feature.recipes.editor.component.DraftTextField
 import io.buszi.kitchenlab.feature.recipes.editor.component.EntryCard
 import io.buszi.kitchenlab.feature.recipes.editor.component.HeadingFields
 import io.buszi.kitchenlab.feature.recipes.editor.component.IngredientFields
+import io.buszi.kitchenlab.feature.recipes.editor.component.PasteCard
 import io.buszi.kitchenlab.feature.recipes.editor.component.ReorderState
 import io.buszi.kitchenlab.feature.recipes.editor.component.StepFields
+import io.buszi.kitchenlab.feature.recipes.editor.component.UnclearCard
 import io.buszi.kitchenlab.feature.recipes.editor.component.dragHandle
 import io.buszi.kitchenlab.feature.recipes.editor.component.rememberReorderState
 import io.buszi.kitchenlab.feature.recipes.editor.component.reorderable
@@ -80,6 +83,7 @@ internal fun RecipeEditorContent(
     uiState: RecipeEditorUiState,
     onEvent: (RecipeEditorEvent) -> Unit,
     onClose: () -> Unit,
+    onPaste: () -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     snackbars: SnackbarHostState = remember { SnackbarHostState() },
@@ -105,13 +109,18 @@ internal fun RecipeEditorContent(
     ) { insets ->
         if (!uiState.draft.isLoaded) return@Scaffold
         Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding(), contentAlignment = Alignment.TopCenter) {
-            EditorList(uiState, onEvent, listState)
+            EditorList(uiState, onEvent, onPaste, listState)
         }
     }
 }
 
 @Composable
-private fun EditorList(uiState: RecipeEditorUiState, onEvent: (RecipeEditorEvent) -> Unit, listState: LazyListState) {
+private fun EditorList(
+    uiState: RecipeEditorUiState,
+    onEvent: (RecipeEditorEvent) -> Unit,
+    onPaste: () -> Unit,
+    listState: LazyListState,
+) {
     val draft = uiState.draft
     val reorderState = rememberReorderState(listState) { id, targetId -> onEvent(RecipeEditorEvent.MoveEntryTo(id, targetId)) }
     LazyColumn(
@@ -121,7 +130,7 @@ private fun EditorList(uiState: RecipeEditorUiState, onEvent: (RecipeEditorEvent
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // [itemIndexOf] depends on the order of these.
-        item(key = "basics") { BasicFields(draft, uiState.problems, onEvent) }
+        item(key = "basics") { BasicFields(draft, uiState.problems, onEvent, onPaste) }
         item(key = "ingredients_title") { ListTitle(stringResource(Res.string.editor_ingredients)) }
         entries(draft.ingredients, "ingredient", uiState, reorderState, onEvent)
         item(key = "ingredients_add") {
@@ -157,25 +166,30 @@ internal fun RecipeDraft.itemIndexOf(entryId: String?): Int {
 }
 
 @Composable
-private fun BasicFields(draft: RecipeDraft, problems: DraftProblems, onEvent: (RecipeEditorEvent) -> Unit) {
+private fun BasicFields(draft: RecipeDraft, problems: DraftProblems, onEvent: (RecipeEditorEvent) -> Unit, onPaste: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        DraftTextField(
-            text = draft.title,
-            onTextChange = { onEvent(RecipeEditorEvent.ChangeTitle(it)) },
-            label = stringResource(Res.string.editor_title),
-            testTag = "input_recipe_title",
-            modifier = Modifier.fillMaxWidth(),
-            error = stringResource(Res.string.editor_title_missing).takeIf { problems.hasNoTitle },
-        )
-        DraftTextField(
-            text = draft.servings,
-            onTextChange = { onEvent(RecipeEditorEvent.ChangeServings(it)) },
-            label = stringResource(Res.string.editor_servings),
-            testTag = "input_servings",
-            modifier = Modifier.fillMaxWidth(),
-            error = stringResource(Res.string.editor_servings_wrong).takeIf { problems.hasWrongServings },
-            keyboardType = KeyboardType.Number,
-        )
+        if (draft.isWaitingForPaste) PasteCard(draft.hasPasteFailed, onPaste)
+        if (draft.unclearIds.isNotEmpty()) UnclearCard(draft.unclearIds.size, onShow = { onEvent(RecipeEditorEvent.ShowUnclear) })
+        // A field keeps its own text, so pasting and undoing it need new fields.
+        key(draft.isWaitingForPaste) {
+            DraftTextField(
+                text = draft.title,
+                onTextChange = { onEvent(RecipeEditorEvent.ChangeTitle(it)) },
+                label = stringResource(Res.string.editor_title),
+                testTag = "input_recipe_title",
+                modifier = Modifier.fillMaxWidth(),
+                error = stringResource(Res.string.editor_title_missing).takeIf { problems.hasNoTitle },
+            )
+            DraftTextField(
+                text = draft.servings,
+                onTextChange = { onEvent(RecipeEditorEvent.ChangeServings(it)) },
+                label = stringResource(Res.string.editor_servings),
+                testTag = "input_servings",
+                modifier = Modifier.fillMaxWidth(),
+                error = stringResource(Res.string.editor_servings_wrong).takeIf { problems.hasWrongServings },
+                keyboardType = KeyboardType.Number,
+            )
+        }
     }
 }
 
@@ -213,6 +227,7 @@ private fun LazyListScope.entries(
             isOpen = isOpen,
             isMain = entry.id == uiState.draft.validMainIngredientId,
             hasProblems = problems.isNotEmpty(),
+            isUnclear = entry.id in uiState.draft.unclearIds,
             onToggle = { onEvent(RecipeEditorEvent.OpenEntry(entry.id.takeIf { !isOpen })) },
             onMove = { onEvent(RecipeEditorEvent.MoveEntry(entry.id, isDown = it)) },
             onRemove = { onEvent(RecipeEditorEvent.RemoveEntry(entry.id)) },
@@ -250,11 +265,30 @@ private fun RecipeEditorPreview() {
         steps = listOf(DraftEntry.Step("3", "Stock", recognize("Bring 1.3 l of stock to a boil."))),
         mainIngredientId = "1",
     )
-    PreviewSurface { RecipeEditorContent(RecipeEditorUiState(isNew = false, draft), {}, {}) }
+    PreviewSurface { RecipeEditorContent(RecipeEditorUiState(isNew = false, draft), {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NewRecipePreview() {
-    PreviewSurface { RecipeEditorContent(RecipeEditorUiState(isNew = true, RecipeDraft(isLoaded = true), DraftProblems(hasNoTitle = true)), {}, {}) }
+    PreviewSurface { RecipeEditorContent(RecipeEditorUiState(isNew = true, RecipeDraft(isLoaded = true), DraftProblems(hasNoTitle = true)), {}, {}, {}) }
+}
+
+@PreviewLightDark
+@Composable
+private fun WaitingForPastePreview() {
+    PreviewSurface { RecipeEditorContent(RecipeEditorUiState(isNew = true, RecipeDraft(isLoaded = true, isWaitingForPaste = true)), {}, {}, {}) }
+}
+
+@PreviewLightDark
+@Composable
+private fun PastedRecipePreview() {
+    val draft = RecipeDraft(
+        isLoaded = true,
+        title = "Barley with squash",
+        servings = "8",
+        ingredients = listOf(DraftEntry.Ingredient("1", "Pearl barley", from = "500"), DraftEntry.Ingredient("2", "Oil", isTextOnly = true, words = "2 glugs")),
+        unclearIds = setOf("2"),
+    )
+    PreviewSurface { RecipeEditorContent(RecipeEditorUiState(isNew = true, draft), {}, {}, {}) }
 }
