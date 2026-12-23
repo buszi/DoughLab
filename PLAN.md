@@ -569,13 +569,14 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 ### Task 15.7: Tags in the Gemini Skill (`gemini/kitchenlab-recipe`)
 
-* \[ \] **Task 15.7 Complete**
+* \[x\] **Task 15.7 Complete**
 * **Scope:**
   * Add the `description:` line, the `tags:` line, the built-in keys and when to use each, and update both examples.
   * The user uploads it only after updating the app, since versions up to 2.2.0 read both lines as unclear steps.
 * **Acceptance Criteria:**
   * The skill's examples are read without problems, and a test compares its keys with the app's.
   * A recipe written by Gemini with the new skill is imported with its tags on the user's phone.
+  * Tried with a rosół: Gemini wrote six tags, all of them right (`dinner, soup, chicken, beef, polish, slow_cooked`). In the editor, the phone's AI also suggested `Makaron`, `Warzywa` and `Dla gości`, which the user found more or less right.
 
 ### Task 15.8: Copying Logs from the Test App (`:androidApp`)
 
