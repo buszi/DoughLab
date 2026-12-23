@@ -28,6 +28,8 @@ import io.buszi.kitchenlab.feature.home.homeEntries
 import io.buszi.kitchenlab.feature.home.homeRoutes
 import io.buszi.kitchenlab.feature.pizza.pizzaEntries
 import io.buszi.kitchenlab.feature.pizza.pizzaRoutes
+import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
+import io.buszi.kitchenlab.feature.recipes.SharedRecipeInbox
 import io.buszi.kitchenlab.feature.recipes.recipesEntries
 import io.buszi.kitchenlab.feature.recipes.recipesRoutes
 import kotlinx.coroutines.flow.Flow
@@ -42,8 +44,10 @@ private val savedStateConfiguration = SavedStateConfiguration { serializersModul
 @Composable
 internal fun AppNavigation(
     planRequests: Flow<PlanRequest>,
+    sharedTexts: Flow<String>,
     modifier: Modifier = Modifier,
     plannerRegistry: PlannerRegistry = koinInject(),
+    sharedRecipes: SharedRecipeInbox = koinInject(),
 ) {
     val section = rememberSaveable { mutableStateOf(AppSection.DOUGH) }
     val backStacks = AppSection.entries.associateWith { rememberNavBackStack(savedStateConfiguration, it.root) }
@@ -53,6 +57,15 @@ internal fun AppNavigation(
         planRequests.collect { request ->
             val planner = plannerRegistry.planners.find { it.id == request.plannerId } ?: return@collect
             navigator.openFromRoot(AppSection.DOUGH, planner.planRoute(request.planId, showTimeline = true))
+        }
+    }
+
+    LaunchedEffect(sharedTexts) {
+        sharedTexts.collect { text ->
+            sharedRecipes.put(text)
+            navigator.switchTo(AppSection.RECIPES)
+            // An open editor takes it, or asks for another one if it is in use.
+            if (navigator.current !is RecipeEditorRoute) navigator.open(RecipeEditorRoute.forShared())
         }
     }
 

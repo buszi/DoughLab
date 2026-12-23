@@ -94,7 +94,7 @@
     <string name="recipe_add_close">Close menu</string>
     <string name="paste_hint">Copy the recipe Gemini wrote, then come back and paste it here.</string>
     <string name="paste_button">Paste from clipboard</string>
-    <string name="paste_no_recipe">There’s no recipe in the clipboard. Copy Gemini’s whole answer and try again.</string>
+    <string name="paste_no_recipe">No recipe found. Copy Gemini’s whole answer and try again.</string>
     <string name="paste_done">Recipe pasted</string>
     <string name="paste_show_unclear">Show</string>
     <string name="editor_check">Check this</string>

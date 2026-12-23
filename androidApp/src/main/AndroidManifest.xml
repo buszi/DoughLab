@@ -28,6 +28,22 @@
             </intent-filter>
         </activity>
 
+        <!-- Has no task affinity, so that it never joins the task of the app it opens. -->
+        <activity
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:name=".share.ShareActivity"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- The tools of the in-app assistant. Generated from BaseKitchenLabAppFunctionService. -->
         <service
             android:name=".appfunction.KitchenLabAppFunctionService"

@@ -17,6 +17,8 @@ internal class AppNavigator(section: MutableState<AppSection>, private val backS
 
     private val backStack get() = backStacks.getValue(section)
 
+    val current: NavKey get() = backStack.last()
+
     val isAtRoot: Boolean get() = backStack.size == 1
 
     fun switchTo(section: AppSection) {

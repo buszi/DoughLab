@@ -413,7 +413,7 @@ The user talks a recipe through with Gemini, a skill writes it in a fixed format
 
 ### Task 13.5: Share to KitchenLab (`:androidApp`)
 
-* \[ \] **Task 13.5 Complete**
+* \[x\] **Task 13.5 Complete**
 * **Scope:**
   * Optional, depending on what 13.1 finds. The app appears in Android's share menu for text and opens the same editor.
 * **Acceptance Criteria:**

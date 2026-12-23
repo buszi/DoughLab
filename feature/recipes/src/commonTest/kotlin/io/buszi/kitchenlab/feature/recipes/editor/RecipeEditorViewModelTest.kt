@@ -15,6 +15,7 @@ import io.buszi.kitchenlab.core.recipe.text.withScaling
 import io.buszi.kitchenlab.core.ui.format.NumberFormat
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
+import io.buszi.kitchenlab.feature.recipes.SharedRecipeInbox
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftProblems
 import io.buszi.kitchenlab.feature.recipes.editor.model.EntryProblem
@@ -62,6 +63,7 @@ class RecipeEditorViewModelTest {
         mainIngredientId = "pasta",
     )
     private val repository = FakeRecipeRepository(listOf(FakeRecipeRepository.saved("lasagna", lasagna)))
+    private val inbox = SharedRecipeInbox()
     private val effects = mutableListOf<RecipeEditorEffect>()
 
     @BeforeTest
@@ -75,7 +77,7 @@ class RecipeEditorViewModelTest {
         isFromClipboard: Boolean = false,
         block: suspend TestScope.(RecipeEditorViewModel) -> Unit,
     ) = runTest {
-        val viewModel = RecipeEditorViewModel(RecipeEditorRoute(recipeId, isFromClipboard), SavedStateHandle(), repository)
+        val viewModel = RecipeEditorViewModel(RecipeEditorRoute(recipeId, isFromClipboard), SavedStateHandle(), repository, inbox)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.collect { effects += it } }
         viewModel.load(polish)
@@ -289,6 +291,35 @@ class RecipeEditorViewModelTest {
         viewModel.onEvent(RecipeEditorEvent.ClosePreview)
         assertNull(viewModel.uiState.value.preview)
         assertEquals(typed, viewModel.draft)
+    }
+
+    private fun TestScope.show(viewModel: RecipeEditorViewModel) =
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.receiveShared() }
+
+    @Test
+    fun takesSharedRecipesWhileWaiting() = pasting { viewModel ->
+        inbox.put("Hello")
+        show(viewModel)
+        assertTrue(viewModel.draft.hasPasteFailed)
+        // The corrected recipe takes the place of the first one.
+        for (text in listOf(pasted, pasted.replace("Pea", "Bean"))) {
+            inbox.put(text)
+            assertEquals(text.lines().first(), "# " + viewModel.uiState.value.preview?.title)
+            assertNull(inbox.text.value)
+        }
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun aSharedRecipeReplacesNothingBeingEdited() = test("lasagna") { viewModel ->
+        show(viewModel)
+        viewModel.onEvent(RecipeEditorEvent.ChangeTitle("Best lasagna"))
+        val edited = viewModel.draft
+        inbox.put(pasted)
+        assertEquals(edited, viewModel.draft)
+        assertEquals(listOf<RecipeEditorEffect>(RecipeEditorEffect.OpenShared), effects)
+        // It waits for the editor that is about to open.
+        assertEquals(pasted, inbox.text.value)
     }
 
     @Test

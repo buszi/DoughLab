@@ -11,4 +11,7 @@ internal sealed interface RecipeEditorEffect {
 
     /** The pasted recipe took the place of something the user had typed. */
     data object OfferUndoPaste : RecipeEditorEffect
+
+    /** A recipe was shared, but this editor holds another one, so it needs an editor of its own. */
+    data object OpenShared : RecipeEditorEffect
 }

@@ -8,6 +8,7 @@ import io.buszi.kitchenlab.core.recipe.imported.RecipeTextReader
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import io.buszi.kitchenlab.core.ui.format.NumberFormat
 import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
+import io.buszi.kitchenlab.feature.recipes.SharedRecipeInbox
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftProblems
 import io.buszi.kitchenlab.feature.recipes.editor.model.RecipeDraft
@@ -20,6 +21,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -34,6 +36,7 @@ internal class RecipeEditorViewModel(
     @InjectedParam private val route: RecipeEditorRoute,
     savedStateHandle: SavedStateHandle,
     private val recipeRepository: RecipeRepository,
+    private val sharedRecipes: SharedRecipeInbox,
 ) : ViewModel() {
 
     private val mutableDraft = savedStateHandle.respawnMutableStateFlow(init = { RecipeDraft() })
@@ -64,6 +67,22 @@ internal class RecipeEditorViewModel(
             }
             val recipe = recipeRepository.observeRecipe(route.recipeId).first()?.recipe
             if (recipe == null) effectChannel.send(RecipeEditorEffect.Close) else mutableDraft.value = recipe.toDraft(format)
+        }
+    }
+
+    /**
+     * Takes shared recipes as if they were pasted here, but only while the editor waits for one or shows a preview.
+     * Call it only while the editor is on the screen, since others may be open below it.
+     */
+    suspend fun receiveShared() {
+        mutableDraft.first { it.isLoaded }
+        sharedRecipes.text.filterNotNull().collect { text ->
+            if (mutableDraft.value.isWaitingForPaste) {
+                sharedRecipes.clear()
+                paste(text)
+            } else {
+                effectChannel.send(RecipeEditorEffect.OpenShared)
+            }
         }
     }
 

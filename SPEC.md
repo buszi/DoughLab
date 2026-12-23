@@ -241,6 +241,7 @@ A skill the user imports into the Gemini app (`gemini/kitchenlab-recipe/SKILL.md
 * **Language:** the markers and the units in the amount field are never translated. Everything else is in the language of the conversation.
 * **Reading:** tolerant of small deviations. List marks, `#` and the code block can be missing. What can't be read is kept as text and pointed out, never dropped, except for the chat before the title or outside the code block, and nothing is saved before the user has seen it in the editor.
 * **Problems:** the reader returns all of them at once (`ImportedRecipe.problems`), with line numbers. The app shows them above a preview and copies them as a message in the app's language. The skill corrects them and writes the whole recipe again.
+* **Sharing:** KitchenLab is in Android's share menu for plain text, which goes the same way as pasted text. `ShareActivity` passes it to the only `MainActivity`, so the app never runs as a second copy inside another app's task.
 
 ---
 

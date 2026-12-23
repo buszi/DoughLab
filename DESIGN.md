@@ -185,6 +185,7 @@
    * After pasting, a preview shows what the app understood: title, servings, main ingredient, ingredients with `Won't scale` labels, and steps with the scaling amounts in bold. `Continue in editor` is always at the bottom, also with problems left. Going back leads to the waiting editor, with anything typed there before.
    * Problems are listed above it in a `tertiaryContainer` card, each with its line, the text of that line and what is wrong. `Copy problems for Gemini` copies them as a message for the chat, and `Paste from clipboard` takes the corrected recipe. If there is no recipe in the clipboard, the preview stays and says so.
    * In the editor, lines that couldn't be fully read have a `tertiary` border and a `Check this` label, and a card at the top counts them and opens them one by one. A line counts as checked once its card has been closed. If something was typed before pasting, `Undo` brings it back.
+   * Sharing text to KitchenLab from another app shows the same preview. A waiting editor or an open preview takes the shared recipe, so a corrected one replaces the first. Over a recipe being edited it opens on top, and closing or saving it leads back to that recipe.
 
 ---
 

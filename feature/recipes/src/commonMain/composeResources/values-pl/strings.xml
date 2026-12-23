@@ -94,7 +94,7 @@
     <string name="recipe_add_close">Zamknij menu</string>
     <string name="paste_hint">Skopiuj przepis zapisany przez Gemini, a potem wróć i wklej go tutaj.</string>
     <string name="paste_button">Wklej ze schowka</string>
-    <string name="paste_no_recipe">W schowku nie ma przepisu. Skopiuj całą odpowiedź Gemini i spróbuj ponownie.</string>
+    <string name="paste_no_recipe">Nie znaleziono przepisu. Skopiuj całą odpowiedź Gemini i spróbuj ponownie.</string>
     <string name="paste_done">Wklejono przepis</string>
     <string name="paste_show_unclear">Pokaż</string>
     <string name="editor_check">Sprawdź</string>

@@ -2,6 +2,7 @@
 
 import base64
 import json
+import shlex
 import subprocess
 import time
 import urllib.error
@@ -71,6 +72,11 @@ class AppDriver:
         """Puts text in the clipboard, as if it was copied in another app."""
         content = base64.b64encode(text.encode()).decode()
         self._call("POST", f"{self.session}/execute/sync", {"script": "mobile: setClipboard", "args": [{"content": content}]})
+
+    def share(self, text: str):
+        """Shares text to the app, as if it was picked in the share menu of another app."""
+        self.adb("shell", "am", "start", "-W", "-a", "android.intent.action.SEND", "-t", "text/plain", "-p", PACKAGE,
+                 "--es", "android.intent.extra.TEXT", shlex.quote(text))
 
     def copied_text(self) -> str:
         return base64.b64decode(self._call("POST", f"{self.session}/execute/sync", {"script": "mobile: getClipboard", "args": [{}]})).decode()

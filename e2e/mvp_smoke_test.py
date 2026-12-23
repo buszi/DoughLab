@@ -5,6 +5,7 @@ Every test starts without any app data, so they can run alone and in any order.
 """
 
 import argparse
+import re
 import subprocess
 import sys
 import unittest
@@ -336,6 +337,51 @@ servings: 4
         app.expect_text("recipe_ingredient_1_amount", doubled[1])
         app.scroll_in("recipe_content", "recipe_step_1_text")
         self.assertEqual(doubled[2], app.text("recipe_step_1_text"))
+
+    def test_recipe_is_shared_from_another_app(self):
+        app = self.app
+        def recipe(title: str) -> str:
+            return f"# {title}\nservings: 4\n## Ingredients\n- Beans | 500 g | main\n## Steps\n1. Boil | Boil 'em in {{1.5 l}} of water."
+
+        app.start_fresh()
+        app.adb("shell", "am", "force-stop", PACKAGE)
+        app.share(recipe("First").replace("| main", ""))
+        app.wait_for("problem_count", seconds=20)
+        self.assertEqual("First", app.text("preview_title"))
+        # The corrected recipe takes its place, also after the app was ended.
+        app.leave_until_process_death()
+        app.share(recipe("Second"))
+        app.wait_until(lambda: app.is_shown("preview_title") and app.text("preview_title") == "Second", "the second recipe")
+        self.assertFalse(app.is_shown("problem_count"))
+        app.tap("btn_continue_in_editor")
+        app.expect_text("input_recipe_title", "Second")
+        app.replace_text("input_recipe_title", "Edited")
+
+        # Another one opens on top of the recipe being edited, even from the other section and twice in a row.
+        app.share(recipe("Third"))
+        app.wait_for("preview_title")
+        self.assertEqual("Third", app.text("preview_title"))
+        app.share(recipe("Third"))
+        app.wait_for("preview_title")
+        app.tap("btn_continue_in_editor")
+        app.expect_text("input_recipe_title", "Third")
+        app.return_after_process_death()
+        app.expect_text("input_recipe_title", "Third")
+        app.tap("btn_save_recipe")
+        app.expect_text("input_recipe_title", "Edited")
+        app.tap("btn_save_recipe")
+        app.wait_for("recipe_card")
+
+        app.tap("section_dough")
+        app.tap(NAPOLETANA)
+        app.wait_for("result_total_dough_weight")
+        app.share("Just a message")
+        app.wait_for("error_paste")
+        app.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        app.wait_for("recipe_card")
+        # There is only one copy of the app.
+        activities = app.adb("shell", "dumpsys", "activity", "activities")
+        self.assertEqual(1, len(set(re.findall(r"Hist +#\d+: ActivityRecord\{(\S+) .*?MainActivity", activities))))
 
     def test_problems_are_corrected_in_english(self):
         self.check_corrections("en-US", """# Bean stew

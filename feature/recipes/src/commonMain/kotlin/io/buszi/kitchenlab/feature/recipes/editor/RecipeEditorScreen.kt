@@ -36,12 +36,14 @@ import org.koin.core.parameter.parametersOf
 @Composable
 internal fun RecipeEditorScreen(
     route: RecipeEditorRoute,
+    onOpenShared: () -> Unit,
     onClose: () -> Unit,
     viewModel: RecipeEditorViewModel = koinViewModel { parametersOf(route) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val numberFormat = rememberNumberFormat()
     val currentOnClose by rememberUpdatedState(onClose)
+    val currentOnOpenShared by rememberUpdatedState(onOpenShared)
     val listState = rememberLazyListState()
     val snackbars = remember { SnackbarHostState() }
     val removedText by rememberUpdatedState(stringResource(Res.string.editor_removed))
@@ -58,10 +60,12 @@ internal fun RecipeEditorScreen(
     }
 
     LaunchedEffect(viewModel) { viewModel.load(numberFormat) }
+    LaunchedEffect(viewModel) { viewModel.receiveShared() }
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 RecipeEditorEffect.Close -> currentOnClose()
+                RecipeEditorEffect.OpenShared -> currentOnOpenShared()
                 is RecipeEditorEffect.ShowProblem -> launch { listState.animateScrollToItem(viewModel.uiState.value.draft.itemIndexOf(effect.entryId)) }
                 RecipeEditorEffect.OfferUndo -> launch { offerUndo(removedText, RecipeEditorEvent.UndoRemove) }
                 RecipeEditorEffect.OfferUndoPaste -> launch { offerUndo(pastedText, RecipeEditorEvent.UndoPaste) }

@@ -15,17 +15,19 @@ import org.koin.android.ext.android.inject
 class MainActivity : ComponentActivity() {
     private val updater: GitHubAppUpdater by inject()
     private val planRequests = Channel<PlanRequest>(Channel.CONFLATED)
+    private val sharedTexts = Channel<String>(Channel.CONFLATED)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // Recreating the activity, or reopening it from recents, delivers the old intent again.
         val isOldIntent = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (!isOldIntent) requestPlan(intent)
+        if (!isOldIntent) read(intent)
 
         val requests = planRequests.receiveAsFlow()
+        val texts = sharedTexts.receiveAsFlow()
         setContent {
-            App(requests)
+            App(requests, texts)
         }
     }
 
@@ -36,7 +38,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        read(intent)
+    }
+
+    private fun read(intent: Intent) {
         requestPlan(intent)
+        intent.getStringExtra(EXTRA_SHARED_TEXT)?.let { sharedTexts.trySend(it) }
     }
 
     private fun requestPlan(intent: Intent) {
@@ -48,10 +55,17 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val EXTRA_PLANNER_ID = "planner_id"
         private const val EXTRA_PLAN_ID = "plan_id"
+        private const val EXTRA_SHARED_TEXT = "shared_text"
 
         fun openPlanIntent(context: Context, plannerId: String, planId: String): Intent =
             Intent(context, MainActivity::class.java)
                 .putExtra(EXTRA_PLANNER_ID, plannerId)
                 .putExtra(EXTRA_PLAN_ID, planId)
+
+        /** Brings the app to the front as it is, if it is already open. */
+        fun openSharedIntent(context: Context, text: String): Intent =
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_SHARED_TEXT, text)
     }
 }
