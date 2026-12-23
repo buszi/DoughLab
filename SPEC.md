@@ -239,9 +239,10 @@ A section of its own for dishes written from start to end, such as an orzotto or
 
 A skill the user imports into the Gemini app (`gemini/kitchenlab-recipe/SKILL.md`) writes a recipe agreed on in a conversation as text, which KitchenLab reads from the clipboard. The skill and the reader must stay in step: change the format in both.
 
-* **Format:** `# title`, `servings:`, optionally `description:` and `tags:`, `## Ingredients` with lines `- name | amount | note | main`, and `## Steps` with lines `1. title | text`. `###` starts a section. The note and `main` are optional.
+* **Format:** `# title`, `servings:`, `description:` and `tags:` (recipes without these two are read as well), `## Ingredients` with lines `- name | amount | note | main`, and `## Steps` with lines `1. title | text`. `###` starts a section. The note and `main` are optional.
 * **Amounts:** the amount field takes a number or range with one of the units `g`, `kg`, `ml`, `l`, `pcs`, `cloves`, `tsp`, `tbsp` or none, or else words. In notes and steps, only amounts in `{ }` scale, whatever `AmountRecognizer` would decide. They are written as in the conversation (`{2 łyżki}`).
-* **Tags:** a list with commas of `BuiltInTag` keys, such as `tags: dinner, slow_cooked`. The skill doesn't write this line or `description:` yet (Phase 15.7).
+* **Tags:** a list with commas of `BuiltInTag` keys, such as `tags: dinner, slow_cooked`. The skill explains when to use each, and `SkillExamplesTest` compares its list with the app's.
+  * Versions up to 2.2.0 read `description:` and `tags:` as unclear steps, so the skill is uploaded only after updating the app.
   * Other tags are compared with the user's own and with the names of built-in ones, ignoring case and diacritics. What is still unknown is offered in the preview as a new tag of the user's own, chosen unless they leave it out, and is added only when the recipe is saved.
 * **Language:** the markers, the tag keys and the units in the amount field are never translated. Everything else is in the language of the conversation.
 * **Reading:** tolerant of small deviations. List marks, `#` and the code block can be missing. What can't be read is kept as text and pointed out, never dropped, except for the chat before the title or outside the code block, and nothing is saved before the user has seen it in the editor.
