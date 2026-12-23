@@ -21,4 +21,8 @@
         <item quantity="one">%1$d problem found</item>
         <item quantity="other">%1$d problems found</item>
     </plurals>
+    <plurals name="tag_recipes">
+        <item quantity="one">%1$d recipe</item>
+        <item quantity="other">%1$d recipes</item>
+    </plurals>
 </resources>

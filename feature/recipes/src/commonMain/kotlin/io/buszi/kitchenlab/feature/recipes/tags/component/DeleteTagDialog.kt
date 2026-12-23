@@ -1,0 +1,47 @@
+package io.buszi.kitchenlab.feature.recipes.tags.component
+
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.testing.exposeTestTags
+import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.dialog_cancel
+import io.buszi.kitchenlab.feature.recipes.resources.recipe_delete
+import io.buszi.kitchenlab.feature.recipes.resources.tag_delete_message
+import io.buszi.kitchenlab.feature.recipes.resources.tag_delete_title
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun DeleteTagDialog(name: String, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.exposeTestTags(),
+        title = { Text(stringResource(Res.string.tag_delete_title)) },
+        text = { Text(stringResource(Res.string.tag_delete_message, name)) },
+        confirmButton = {
+            TextButton(
+                onClick = onDelete,
+                modifier = Modifier.testTag("btn_confirm_delete"),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(stringResource(Res.string.recipe_delete))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("btn_cancel")) { Text(stringResource(Res.string.dialog_cancel)) }
+        },
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun DeleteTagDialogPreview() {
+    PreviewSurface { DeleteTagDialog("For work", {}, {}) }
+}

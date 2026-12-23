@@ -3,6 +3,7 @@ package io.buszi.kitchenlab.feature.recipes.list
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -19,6 +21,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -48,8 +54,11 @@ import io.buszi.kitchenlab.feature.recipes.list.model.RecipeCardUi
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListTab
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListUiState
 import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.ic_tag
 import io.buszi.kitchenlab.feature.recipes.resources.recipes_search_placeholder
+import io.buszi.kitchenlab.feature.recipes.resources.tags_manage
 import kotlin.time.Instant
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The search, tabs and tags stay in place, and only the chosen list scrolls. */
@@ -63,6 +72,7 @@ internal fun RecipeListContent(
     onOpen: (recipeId: String) -> Unit,
     onOpenPlanned: (plannedRecipeId: String) -> Unit,
     onAdd: (isFromClipboard: Boolean) -> Unit,
+    onManageTags: () -> Unit,
     onDuplicate: (RecipeCardUi) -> Unit,
     onDelete: (RecipeCardUi) -> Unit,
     modifier: Modifier = Modifier,
@@ -72,7 +82,7 @@ internal fun RecipeListContent(
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            SearchAndTabs(uiState, searchState, onTabSelect)
+            SearchAndTabs(uiState, searchState, onTabSelect, onManageTags)
             if (uiState.selectedTab == RecipeListTab.RECIPES && uiState.tags.isNotEmpty()) {
                 TagFilter(
                     tags = uiState.tags,
@@ -101,19 +111,29 @@ internal fun RecipeListContent(
 }
 
 @Composable
-private fun SearchAndTabs(uiState: RecipeListUiState, searchState: TextFieldState, onTabSelect: (RecipeListTab) -> Unit) {
+private fun SearchAndTabs(
+    uiState: RecipeListUiState,
+    searchState: TextFieldState,
+    onTabSelect: (RecipeListTab) -> Unit,
+    onManageTags: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
             .padding(top = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        KitchenLabSearchBar(
-            state = searchState,
-            placeholder = stringResource(Res.string.recipes_search_placeholder),
-            testTag = "recipe_search_bar",
-            modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
-        )
+        Row(Modifier.padding(start = Spacing.screenHorizontal, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            KitchenLabSearchBar(
+                state = searchState,
+                placeholder = stringResource(Res.string.recipes_search_placeholder),
+                testTag = "recipe_search_bar",
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onManageTags, Modifier.padding(start = 4.dp).size(Spacing.minTouchTarget).testTag("btn_manage_tags")) {
+                Icon(painterResource(Res.drawable.ic_tag), stringResource(Res.string.tags_manage), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         if (!uiState.isLoading) RecipeTabs(uiState.selectedTab, uiState::countIn, onTabSelect)
     }
 }
@@ -204,17 +224,17 @@ private val previewState = RecipeListUiState(
 @PreviewLightDark
 @Composable
 private fun RecipesPreview() {
-    PreviewSurface { RecipeListContent(previewState, rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}) }
+    PreviewSurface { RecipeListContent(previewState, rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun PlannedPreview() {
-    PreviewSurface { RecipeListContent(previewState.copy(selectedTab = RecipeListTab.PLANNED), rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}) }
+    PreviewSurface { RecipeListContent(previewState.copy(selectedTab = RecipeListTab.PLANNED), rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NoRecipesPreview() {
-    PreviewSurface { RecipeListContent(RecipeListUiState(isLoading = false), rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}) }
+    PreviewSurface { RecipeListContent(RecipeListUiState(isLoading = false), rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}) }
 }

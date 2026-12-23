@@ -35,4 +35,10 @@
         <item quantity="many">Znaleziono %1$d problemów</item>
         <item quantity="other">Znaleziono %1$d problemu</item>
     </plurals>
+    <plurals name="tag_recipes">
+        <item quantity="one">%1$d przepis</item>
+        <item quantity="few">%1$d przepisy</item>
+        <item quantity="many">%1$d przepisów</item>
+        <item quantity="other">%1$d przepisu</item>
+    </plurals>
 </resources>

@@ -544,7 +544,7 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 ### Task 15.5: Managing Tags (`:feature:recipes`)
 
-* \[ \] **Task 15.5 Complete**
+* \[x\] **Task 15.5 Complete**
 * **Scope:**
   * A `Tags` screen, opened from the `Recipes` screen, lists all tags with their number of recipes.
   * The user can add, rename and delete their own, and open any tag to choose its recipes. Built-in tags can't be renamed or deleted.

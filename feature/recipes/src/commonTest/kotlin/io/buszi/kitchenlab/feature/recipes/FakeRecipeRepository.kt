@@ -30,6 +30,13 @@ internal class FakeRecipeRepository(initial: List<SavedRecipe> = emptyList()) : 
         recipes.value = recipes.value.filterNot { it.id == recipeId }
     }
 
+    fun setTag(tagId: String, recipeIds: Set<String>) {
+        recipes.value = recipes.value.map { saved ->
+            val others = saved.tags.filterNot { it.id == tagId }
+            saved.copy(tags = if (saved.id in recipeIds) others + tags(setOf(tagId)) else others)
+        }
+    }
+
     companion object {
         fun saved(id: String, recipe: Recipe, tagIds: Set<String> = emptySet()) =
             SavedRecipe(id, recipe.title, recipe, Instant.DISTANT_PAST, Instant.DISTANT_PAST, tags(tagIds))

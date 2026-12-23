@@ -408,6 +408,85 @@ tags: dinner, soup, Do pracy, Jesień
             app.expect_text("recipe_title", "Sunday roast")
             expect_recipes(1)
 
+    def test_tags_are_managed_in_english(self):
+        self.check_tag_management("en-US", taken=" SOUP", own="For work", renamed="Lunch box", counts=["1 recipe", "2 recipes"])
+
+    def test_tags_are_managed_in_polish(self):
+        self.check_tag_management("pl-PL", taken="zupa", own="Do pracy", renamed="Na wynos", counts=["1 przepis", "2 przepisy"])
+
+    def check_tag_management(self, locale: str, taken: str, own: str, renamed: str, counts: list[str]):
+        """Adds a tag, gives it to recipes, renames and deletes it, with the app ended in between."""
+        app = self.app
+
+        def open_tags():
+            app.tap("btn_manage_tags")
+            app.wait_for("tag_list")
+
+        app.start_fresh(locale)
+        for title, details in (("Pea bowl", "tags: soup\n"), ("Sunday roast", "")):
+            app.share(f"# {title}\nservings: 4\n{details}## Ingredients\n- Butter | 100 g | main\n## Steps\n1. Bake | Bake it.")
+            app.wait_for("preview_content")
+            app.tap("btn_continue_in_editor")
+            app.tap("btn_save_recipe")
+            app.wait_for("recipe_card")
+
+        open_tags()
+        app.tap("btn_add_tag")
+        app.type("input_tag_name", taken)
+        app.wait_for("error_tag_name")
+        self.assertEqual("false", app.attribute("btn_save_tag_name", "enabled"))
+        app.replace_text("input_tag_name", own)
+        app.wait_until_gone("error_tag_name")
+        app.tap("btn_save_tag_name")
+        app.expect_text("tag_heading", own)
+        app.tap("tag_recipe_1")
+        app.return_after_process_death()
+        app.expect_text("tag_heading", own)
+        self.assertEqual(["false", "true"], [app.attribute(f"tag_recipe_{index}", "checked") for index in range(2)])
+        app.tap("btn_save_tag")
+        app.expect_text("tag_row_own_0_count", counts[0])
+
+        app.restart()
+        app.tap("section_recipes")
+        app.tap("filter_tag_own_0")
+        app.expect_text("recipe_title", "Sunday roast")
+        app.tap("btn_clear_tags")
+        open_tags()
+        app.expect_text("tag_row_own_0_name", own)
+        app.tap("tag_row_own_0")
+        app.tap("btn_rename_tag")
+        app.replace_text("input_tag_name", renamed)
+        app.tap("btn_save_tag_name")
+        app.expect_text("tag_heading", renamed)
+        app.tap("tag_recipe_0")
+        app.tap("btn_back")
+        app.tap("btn_discard")
+        app.expect_text("tag_row_own_0_name", renamed)
+        app.expect_text("tag_row_own_0_count", counts[0])
+
+        # Built-in tags have recipes too, but can't be renamed or deleted.
+        app.scroll_in("tag_list", "tag_row_soup")
+        app.tap("tag_row_soup")
+        app.wait_for("tag_recipe_1")
+        self.assertFalse(app.is_shown("btn_rename_tag") or app.is_shown("btn_delete_tag"))
+        app.tap("tag_recipe_1")
+        app.tap("btn_save_tag")
+        app.wait_for("tag_list")
+        app.scroll_in("tag_list", "tag_row_soup_count")
+        app.expect_text("tag_row_soup_count", counts[1])
+
+        app.scroll_in("tag_list", "tag_row_own_0")
+        app.tap("tag_row_own_0")
+        app.tap("btn_delete_tag")
+        app.tap("btn_confirm_delete")
+        app.wait_for("btn_add_tag")
+        app.wait_until_gone("tag_row_own_0")
+        app.restart()
+        app.tap("section_recipes")
+        app.expect_text("recipe_tab_recipes_count", "2")
+        app.wait_for("filter_tag_soup")
+        self.assertFalse(app.is_shown("filter_tag_own_0"))
+
     def test_recipe_is_shared_from_another_app(self):
         app = self.app
         def recipe(title: str) -> str:

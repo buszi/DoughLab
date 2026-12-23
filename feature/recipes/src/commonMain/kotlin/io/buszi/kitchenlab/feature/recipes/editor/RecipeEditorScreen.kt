@@ -22,7 +22,7 @@ import io.buszi.kitchenlab.core.ui.clipboard.readText
 import io.buszi.kitchenlab.core.ui.clipboard.writeText
 import io.buszi.kitchenlab.core.ui.format.rememberNumberFormat
 import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
-import io.buszi.kitchenlab.feature.recipes.editor.component.DiscardDialog
+import io.buszi.kitchenlab.feature.recipes.component.DiscardDialog
 import io.buszi.kitchenlab.feature.recipes.editor.model.RecipeEditorEffect
 import io.buszi.kitchenlab.feature.recipes.format.builtInTagNames
 import io.buszi.kitchenlab.feature.recipes.resources.Res

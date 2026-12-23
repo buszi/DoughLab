@@ -1,5 +1,5 @@
 <resources>
-    <string name="recipes_search_placeholder">Szukaj przepisów, składników lub tagów</string>
+    <string name="recipes_search_placeholder">Przepis, składnik lub tag</string>
     <string name="recipes_empty">Brak przepisów</string>
     <string name="recipes_empty_hint">Tutaj pojawią się Twoje przepisy.</string>
     <string name="recipes_no_results">Nic nie znaleziono</string>
@@ -65,7 +65,7 @@
     <string name="editor_undo">Cofnij</string>
     <string name="editor_needs_correction">Wymaga poprawy</string>
     <string name="editor_discard_title">Odrzucić zmiany?</string>
-    <string name="editor_discard_message">Niezapisane zmiany w przepisie przepadną.</string>
+    <string name="editor_discard_message">Niezapisane zmiany przepadną.</string>
     <string name="editor_discard">Odrzuć</string>
     <string name="editor_keep">Edytuj dalej</string>
     <string name="unit_name_grams">g</string>
@@ -212,4 +212,15 @@
     <string name="tag_festive">Świąteczne</string>
     <string name="recipes_no_results_tags_hint">Żaden przepis nie ma tego wszystkiego. Wybierz mniej tagów lub zmień wyszukiwanie.</string>
     <string name="recipes_clear_tags">Odznacz wybrane tagi</string>
+    <string name="tags_manage">Zarządzaj tagami</string>
+    <string name="tags_add">Dodaj tag</string>
+    <string name="tags_own_empty">Tutaj pojawią się dodane przez Ciebie tagi.</string>
+    <string name="tag_name">Nazwa</string>
+    <string name="tag_name_taken">Istnieje już tag o tej nazwie</string>
+    <string name="tag_rename">Zmień nazwę tagu</string>
+    <string name="tag_delete">Usuń tag</string>
+    <string name="tag_delete_title">Usunąć tag?</string>
+    <string name="tag_delete_message">„%1$s” zniknie ze wszystkich przepisów. Same przepisy zostaną.</string>
+    <string name="tag_choose_recipes">Zaznacz przepisy z tym tagiem.</string>
+    <string name="tag_no_recipes">Nie ma jeszcze przepisów do wyboru.</string>
 </resources>

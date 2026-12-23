@@ -1,4 +1,4 @@
-package io.buszi.kitchenlab.feature.recipes.editor.component
+package io.buszi.kitchenlab.feature.recipes.component
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
