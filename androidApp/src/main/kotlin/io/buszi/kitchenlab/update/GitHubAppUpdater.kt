@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
@@ -38,9 +38,9 @@ class GitHubAppUpdater(
     private val mutableAvailableUpdate = MutableStateFlow<AppUpdate?>(null)
     override val availableUpdate: StateFlow<AppUpdate?> = mutableAvailableUpdate.asStateFlow()
 
-    /** Looks for a newer version, at most once an hour. */
+    /** Looks for a newer version, at most every 10 minutes. */
     fun check() {
-        val isRecent = checkedAt?.let { timeCalculator.now() - it < 1.hours } ?: false
+        val isRecent = checkedAt?.let { timeCalculator.now() - it < 10.minutes } ?: false
         if (!isEnabled || isRecent || checkJob?.isActive == true || installJob?.isActive == true) return
         checkJob = scope.launch {
             val release = client.latestRelease() ?: return@launch
@@ -50,7 +50,7 @@ class GitHubAppUpdater(
                 // The APK this version was installed from isn't needed anymore.
                 withContext(Dispatchers.IO) { downloader.clear() }
             } else if (installJob?.isActive != true) {
-                apk = release.apk ?: return@launch
+                apk = release.apk
                 mutableAvailableUpdate.value = AppUpdate(release.versionName)
             }
         }

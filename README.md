@@ -28,7 +28,7 @@ Built with Kotlin Multiplatform and Compose Multiplatform. Android 17 (API 37) i
 
 [The workflow](.github/workflows/release.yml) tests the app, builds a signed APK and publishes it as a [GitHub release](https://github.com/buszi/KitchenLab/releases). It stops if that version is already released. Nothing runs on ordinary pushes.
 
-The installed app looks for a newer release when it is opened, at most once an hour, and offers it on the Home screen.
+The installed app looks for a newer release when it is opened, at most every 10 minutes, and offers it on the Home screen.
 
 The APK is signed with the key in the repository's `SIGNING_KEYSTORE_BASE64` and `SIGNING_PASSWORD` secrets. A version signed with another key can't update the installed app.
 

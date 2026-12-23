@@ -1,28 +1,29 @@
 package io.buszi.kitchenlab.update
 
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class GitHubReleaseTest {
-    private val json = Json { ignoreUnknownKeys = true }
+    @Test
+    fun readsVersionAndApkFromRedirect() {
+        val release = GitHubRelease.fromPageUrl("https://github.com/buszi/KitchenLab/releases/tag/v2.1.0")!!
+
+        assertEquals("2.1.0", release.versionName)
+        assertEquals(20_100, release.versionCode)
+        assertEquals(
+            GitHubAsset(
+                name = "KitchenLab-2.1.0.apk",
+                downloadUrl = "https://github.com/buszi/KitchenLab/releases/download/v2.1.0/KitchenLab-2.1.0.apk",
+            ),
+            release.apk,
+        )
+    }
 
     @Test
-    fun readsVersionAndApkFromGitHubResponse() {
-        val release = json.decodeFromString(
-            GitHubRelease.serializer(),
-            """
-            {"id": 1, "tag_name": "v1.0.42", "draft": false, "assets": [
-              {"name": "notes.txt", "size": 5, "browser_download_url": "https://example.com/notes.txt"},
-              {"name": "KitchenLab-1.0.42.apk", "size": 1234, "browser_download_url": "https://example.com/app.apk"}
-            ]}
-            """,
-        )
-
-        assertEquals("1.0.42", release.versionName)
-        assertEquals(10_042, release.versionCode)
-        assertEquals(GitHubAsset("KitchenLab-1.0.42.apk", "https://example.com/app.apk"), release.apk)
+    fun findsNothingWithoutRelease() {
+        // GitHub redirects here if nothing has been released.
+        assertNull(GitHubRelease.fromPageUrl("https://github.com/buszi/KitchenLab/releases"))
     }
 
     @Test
@@ -37,6 +38,5 @@ class GitHubReleaseTest {
     fun ignoresTagsMadeByHand() {
         assertNull(GitHubRelease("v2").versionCode)
         assertNull(GitHubRelease("v1.0.42-beta").versionCode)
-        assertNull(GitHubRelease("v1.0.42").apk)
     }
 }
