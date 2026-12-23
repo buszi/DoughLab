@@ -431,7 +431,7 @@ The user talks a recipe through with Gemini, a skill writes it in a fixed format
 
 ### Task 13.7: Planning a Recipe (`:feature:recipes`)
 
-* \[ \] **Task 13.7 Complete**
+* \[x\] **Task 13.7 Complete**
 * **Scope:**
   * The recipe is always shown in its original size, with a `Plan` button. Its sheet asks for the size, by the main ingredient or the servings, and for the day and time to eat.
   * The planned recipe has its date, progress, checkboxes, `Clear ticks`, steps and the size, which can still be changed. `Finish` asks first and archives it, `Delete` removes one planned by mistake.

@@ -1,0 +1,106 @@
+package io.buszi.kitchenlab.feature.recipes.planned
+
+import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
+import io.buszi.kitchenlab.core.recipe.model.ChosenSize
+import io.buszi.kitchenlab.core.recipe.model.IngredientSection
+import io.buszi.kitchenlab.core.recipe.model.Quantity
+import io.buszi.kitchenlab.core.recipe.model.Recipe
+import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
+import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
+import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
+import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
+import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
+import io.buszi.kitchenlab.feature.recipes.planned.model.PlannedRecipeUiState
+import io.buszi.kitchenlab.feature.recipes.scaling.SizeEvent
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PlannedRecipeViewModelTest {
+
+    private val barley = RecipeIngredient("barley", "Pearl barley", Quantity.Amount(500.0, unit = RecipeUnit.GRAM))
+    private val squash = RecipeIngredient("squash", "Squash", Quantity.Amount(170.0, unit = RecipeUnit.GRAM))
+    private val recipe = Recipe("Barley", 8.0, listOf(IngredientSection(ingredients = listOf(barley, squash))), mainIngredientId = "barley")
+    private val dinner = Instant.parse("2026-12-26T18:00:00Z")
+    private val size = ChosenSize(800.0, "barley", RecipeUnit.GRAM)
+    private val first = PlannedRecipe("1", "recipe", recipe.title, recipe, size, dinner, emptySet(), Instant.DISTANT_PAST, finishedAt = null)
+    private val repository = FakePlannedRecipeRepository(FakeRecipeRepository(), listOf(first, first.copy(id = "2")))
+    private val viewModel by lazy { PlannedRecipeViewModel(PlannedRecipeRoute("1"), repository) }
+    private val state get() = viewModel.uiState.value as PlannedRecipeUiState.Ready
+    private val saved get() = repository.planned.value.first()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun test(block: suspend TestScope.() -> Unit) = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        block()
+    }
+
+    @Test
+    fun showsTheDateAndTheChosenSize() = test {
+        assertEquals(dinner, state.plannedFor)
+        assertEquals(1.6, state.scaled.factor, 1e-9)
+        assertEquals(emptySet(), state.tickedIds)
+    }
+
+    @Test
+    fun ticksIngredientsAndClearsThem() = test {
+        viewModel.onEvent(PlannedRecipeEvent.TickIngredient("barley", isTicked = true))
+        viewModel.onEvent(PlannedRecipeEvent.TickIngredient("squash", isTicked = true))
+        viewModel.onEvent(PlannedRecipeEvent.TickIngredient("barley", isTicked = false))
+        assertEquals(setOf("squash"), state.tickedIds)
+        viewModel.onEvent(PlannedRecipeEvent.ClearTicks)
+        assertEquals(emptySet(), state.tickedIds)
+    }
+
+    @Test
+    fun savesAnotherSizeAndKeepsTheTicks() = test {
+        viewModel.onEvent(PlannedRecipeEvent.TickIngredient("squash", isTicked = true))
+        viewModel.onEvent(PlannedRecipeEvent.ChangeSize(SizeEvent.StepMainAmount(isUp = true)))
+        viewModel.onEvent(PlannedRecipeEvent.ChangeSize(SizeEvent.StepMainAmount(isUp = true)))
+        assertEquals(1.8, state.scaled.factor, 1e-9)
+        assertEquals(size.copy(amount = 900.0), saved.size)
+        assertEquals(setOf("squash"), state.tickedIds)
+        assertEquals(size, repository.planned.value.last().size)
+    }
+
+    @Test
+    fun finishingArchivesIt() = test {
+        viewModel.onEvent(PlannedRecipeEvent.TickIngredient("squash", isTicked = true))
+        viewModel.onEvent(PlannedRecipeEvent.Finish)
+        assertEquals(PlannedRecipeUiState.Closed, viewModel.uiState.value)
+        assertNotNull(saved.finishedAt)
+        assertEquals(setOf("squash"), saved.checkedIngredientIds)
+    }
+
+    @Test
+    fun deletingRemovesOnlyThisOne() = test {
+        viewModel.onEvent(PlannedRecipeEvent.Delete)
+        assertEquals(PlannedRecipeUiState.Closed, viewModel.uiState.value)
+        assertEquals(listOf("2"), repository.planned.value.map { it.id })
+    }
+
+    @Test
+    fun oneThatCannotBeReadCanBeDeleted() = test {
+        repository.planned.value = listOf(first.copy(recipe = null))
+        assertEquals(PlannedRecipeUiState.Unreadable("Barley"), viewModel.uiState.value)
+        viewModel.onEvent(PlannedRecipeEvent.Delete)
+        assertEquals(PlannedRecipeUiState.Closed, viewModel.uiState.value)
+    }
+}

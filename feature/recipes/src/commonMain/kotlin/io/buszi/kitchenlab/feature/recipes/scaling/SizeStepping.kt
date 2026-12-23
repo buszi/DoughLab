@@ -1,4 +1,4 @@
-package io.buszi.kitchenlab.feature.recipes.recipe
+package io.buszi.kitchenlab.feature.recipes.scaling
 
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import kotlin.math.ceil

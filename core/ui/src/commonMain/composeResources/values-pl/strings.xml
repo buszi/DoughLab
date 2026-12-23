@@ -39,4 +39,6 @@
         <item>lis</item>
         <item>gru</item>
     </string-array>
+    <string name="date_day">Dzień</string>
+    <string name="date_time">Godzina</string>
 </resources>

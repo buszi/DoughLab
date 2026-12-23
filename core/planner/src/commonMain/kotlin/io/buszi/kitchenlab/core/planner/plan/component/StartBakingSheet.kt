@@ -2,7 +2,6 @@ package io.buszi.kitchenlab.core.planner.plan.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -25,22 +24,19 @@ import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.planner.plan.PlanDetailEvent
 import io.buszi.kitchenlab.core.planner.plan.model.BakeScheduleUi
 import io.buszi.kitchenlab.core.planner.resources.Res
-import io.buszi.kitchenlab.core.planner.resources.bake_day
-import io.buszi.kitchenlab.core.planner.resources.bake_hour
 import io.buszi.kitchenlab.core.planner.resources.bake_schedule_hint
 import io.buszi.kitchenlab.core.planner.resources.bake_schedule_start
 import io.buszi.kitchenlab.core.planner.resources.bake_start
 import io.buszi.kitchenlab.core.planner.resources.bake_time
 import io.buszi.kitchenlab.core.planner.resources.schedule_bake_in_past
 import io.buszi.kitchenlab.core.planner.resources.schedule_start_in_past
-import io.buszi.kitchenlab.core.ui.component.TactileStepperCard
+import io.buszi.kitchenlab.core.ui.component.DayAndTimeSteppers
 import io.buszi.kitchenlab.core.ui.format.durationText
 import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.testing.exposeTestTags
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -86,8 +82,18 @@ private fun StartBakingSheetContent(
             style = MaterialTheme.typography.bodyMedium.tabular(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        DayAndTime(Res.string.bake_schedule_start, schedule.startAt, onEvent, testTag = "stepper_start")
-        DayAndTime(Res.string.bake_time, schedule.bakeAt, onEvent, testTag = "stepper_bake")
+        for ((title, instant, testTag) in listOf(
+            Triple(Res.string.bake_schedule_start, schedule.startAt, "stepper_start"),
+            Triple(Res.string.bake_time, schedule.bakeAt, "stepper_bake"),
+        )) {
+            DayAndTimeSteppers(
+                title = stringResource(title),
+                instant = instant,
+                onMoveDay = { onEvent(PlanDetailEvent.MoveBakeDay(it)) },
+                onMoveTime = { onEvent(PlanDetailEvent.MoveBakeTime(it)) },
+                testTag = testTag,
+            )
+        }
         if (schedule.isStartInPast) {
             Text(
                 text = if (schedule.isBakeInPast) {
@@ -107,30 +113,6 @@ private fun StartBakingSheetContent(
         ) {
             Text(stringResource(Res.string.bake_start))
         }
-    }
-}
-
-@Composable
-private fun DayAndTime(title: StringResource, instant: Instant, onEvent: (PlanDetailEvent) -> Unit, testTag: String) {
-    val dates = rememberDateFormat()
-    Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TactileStepperCard(
-            label = stringResource(Res.string.bake_day),
-            value = dates.day(instant),
-            onDecrease = { onEvent(PlanDetailEvent.MoveBakeDay(-1)) },
-            onIncrease = { onEvent(PlanDetailEvent.MoveBakeDay(1)) },
-            testTag = "${testTag}_day",
-            modifier = Modifier.weight(1f),
-        )
-        TactileStepperCard(
-            label = stringResource(Res.string.bake_hour),
-            value = dates.time(instant),
-            onDecrease = { onEvent(PlanDetailEvent.MoveBakeTime(-30)) },
-            onIncrease = { onEvent(PlanDetailEvent.MoveBakeTime(30)) },
-            testTag = "${testTag}_hour",
-            modifier = Modifier.weight(1f),
-        )
     }
 }
 

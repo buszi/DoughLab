@@ -127,4 +127,17 @@
     <string name="problem_brace">Jeden z nawiasów { } nie ma pary.</string>
     <string name="problem_brace_content">W nawiasach { } może być tylko waga, objętość lub liczba łyżek albo łyżeczek.</string>
     <string name="problem_unexpected">To nie wygląda na składnik ani krok.</string>
+    <string name="recipe_plan">Zaplanuj</string>
+    <string name="plan_title">Zaplanuj przepis</string>
+    <string name="plan_size">Ile</string>
+    <string name="plan_time">Pora posiłku</string>
+    <string name="plan_in_past">Ta pora już minęła.</string>
+    <string name="planned_for">%1$s, %2$s</string>
+    <string name="planned_progress">Gotowe %1$d/%2$d</string>
+    <string name="planned_finish">Zakończ</string>
+    <string name="planned_finish_title">Zakończyć ten przepis?</string>
+    <string name="planned_finish_message">Trafi do archiwum i zniknie z zaplanowanych. Sam przepis się nie zmieni.</string>
+    <string name="planned_delete">Usuń plan</string>
+    <string name="planned_delete_title">Usunąć ten plan?</string>
+    <string name="planned_delete_message">Plan i jego lista składników znikną na zawsze. Sam przepis się nie zmieni.</string>
 </resources>

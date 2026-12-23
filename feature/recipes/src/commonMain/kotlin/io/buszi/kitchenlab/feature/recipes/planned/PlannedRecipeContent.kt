@@ -1,0 +1,195 @@
+package io.buszi.kitchenlab.feature.recipes.planned
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.buszi.kitchenlab.core.recipe.model.ChosenSize
+import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
+import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
+import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
+import io.buszi.kitchenlab.core.ui.resources.ic_delete
+import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.core.ui.theme.tabular
+import io.buszi.kitchenlab.feature.recipes.component.ProgressPill
+import io.buszi.kitchenlab.feature.recipes.component.recipeIngredients
+import io.buszi.kitchenlab.feature.recipes.component.recipeSteps
+import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
+import io.buszi.kitchenlab.feature.recipes.planned.component.DeletePlannedDialog
+import io.buszi.kitchenlab.feature.recipes.planned.component.FinishDialog
+import io.buszi.kitchenlab.feature.recipes.planned.model.PlannedRecipeUiState
+import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.planned_delete
+import io.buszi.kitchenlab.feature.recipes.resources.planned_finish
+import io.buszi.kitchenlab.feature.recipes.resources.planned_for
+import io.buszi.kitchenlab.feature.recipes.resources.recipe_back
+import io.buszi.kitchenlab.feature.recipes.resources.recipe_clear_ticks
+import io.buszi.kitchenlab.feature.recipes.resources.recipe_unreadable
+import io.buszi.kitchenlab.feature.recipes.scaling.component.ScalingCard
+import io.buszi.kitchenlab.feature.recipes.scaling.inSize
+import kotlin.time.Instant
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PlannedRecipeContent(
+    uiState: PlannedRecipeUiState,
+    onEvent: (PlannedRecipeEvent) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isFinishing by rememberSaveable { mutableStateOf(false) }
+    var isDeleting by rememberSaveable { mutableStateOf(false) }
+    val isReady = uiState is PlannedRecipeUiState.Ready
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onBack, Modifier.testTag("btn_back")) {
+                        Icon(painterResource(CoreRes.drawable.ic_arrow_back), stringResource(Res.string.recipe_back))
+                    }
+                },
+                actions = {
+                    TextButton({ isFinishing = true }, Modifier.testTag("btn_finish_planned"), enabled = isReady) {
+                        Text(stringResource(Res.string.planned_finish))
+                    }
+                    IconButton(
+                        onClick = { isDeleting = true },
+                        modifier = Modifier.testTag("btn_delete_planned"),
+                        enabled = isReady || uiState is PlannedRecipeUiState.Unreadable,
+                    ) {
+                        Icon(painterResource(CoreRes.drawable.ic_delete), stringResource(Res.string.planned_delete))
+                    }
+                },
+            )
+        },
+    ) { insets ->
+        Box(Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()).consumeWindowInsets(insets), contentAlignment = Alignment.TopCenter) {
+            when (uiState) {
+                is PlannedRecipeUiState.Ready -> PlannedRecipeList(uiState, onEvent, bottomPadding = insets.calculateBottomPadding() + 32.dp)
+                is PlannedRecipeUiState.Unreadable -> Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = Spacing.screenHorizontal)) {
+                    PlannedTitle(uiState.title)
+                    Text(stringResource(Res.string.recipe_unreadable), style = MaterialTheme.typography.bodyLarge)
+                }
+                PlannedRecipeUiState.Loading, PlannedRecipeUiState.Closed -> Unit
+            }
+        }
+    }
+    if (isFinishing) {
+        FinishDialog(
+            onConfirm = {
+                isFinishing = false
+                onEvent(PlannedRecipeEvent.Finish)
+            },
+            onDismiss = { isFinishing = false },
+        )
+    }
+    if (isDeleting) {
+        DeletePlannedDialog(
+            onConfirm = {
+                isDeleting = false
+                onEvent(PlannedRecipeEvent.Delete)
+            },
+            onDismiss = { isDeleting = false },
+        )
+    }
+}
+
+@Composable
+private fun PlannedRecipeList(state: PlannedRecipeUiState.Ready, onEvent: (PlannedRecipeEvent) -> Unit, bottomPadding: Dp) {
+    LazyColumn(
+        modifier = Modifier.widthIn(max = 640.dp).fillMaxSize().testTag("recipe_content"),
+        contentPadding = PaddingValues(start = Spacing.screenHorizontal, end = Spacing.screenHorizontal, bottom = bottomPadding),
+    ) {
+        item(key = "title") {
+            PlannedTitle(state.scaled.recipe.title)
+            DateAndProgress(state)
+        }
+        item(key = "scaling") { ScalingCard(state.scaled, onEvent = { onEvent(PlannedRecipeEvent.ChangeSize(it)) }) }
+        recipeIngredients(
+            scaled = state.scaled,
+            tickedIds = state.tickedIds,
+            onTick = { id, isTicked -> onEvent(PlannedRecipeEvent.TickIngredient(id, isTicked)) },
+            titleAction = {
+                if (state.tickedIds.isNotEmpty()) {
+                    TextButton({ onEvent(PlannedRecipeEvent.ClearTicks) }, Modifier.alignByBaseline().testTag("btn_clear_ticks")) {
+                        Text(stringResource(Res.string.recipe_clear_ticks))
+                    }
+                }
+            },
+        )
+        recipeSteps(state.scaled.recipe.stepSections)
+    }
+}
+
+@Composable
+private fun PlannedTitle(title: String) {
+    Text(
+        text = title,
+        modifier = Modifier.padding(bottom = 4.dp).semantics { heading() }.testTag("recipe_heading"),
+        style = MaterialTheme.typography.headlineMedium,
+    )
+}
+
+@Composable
+private fun DateAndProgress(state: PlannedRecipeUiState.Ready) {
+    val dates = rememberDateFormat()
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(Res.string.planned_for, dates.day(state.plannedFor), dates.time(state.plannedFor)),
+            modifier = Modifier.weight(1f).testTag("planned_time"),
+            style = MaterialTheme.typography.labelLarge.tabular(),
+        )
+        ProgressPill(state.tickedIds.size, state.scaled.recipe.ingredients.size)
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun PlannedRecipePreview() {
+    val scaled = sampleRecipe.inSize(ChosenSize(800.0, "1", RecipeUnit.GRAM))
+    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Ready(scaled, Instant.parse("2026-12-26T18:00:00Z"), setOf("2")), {}, {}) }
+}
+
+@PreviewLightDark
+@Composable
+private fun UnreadablePlannedRecipePreview() {
+    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Unreadable("From a newer version"), {}, {}) }
+}

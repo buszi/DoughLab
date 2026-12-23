@@ -1,4 +1,4 @@
-package io.buszi.kitchenlab.feature.recipes.recipe.component
+package io.buszi.kitchenlab.feature.recipes.scaling.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions

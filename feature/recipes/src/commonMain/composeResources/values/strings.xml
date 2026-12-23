@@ -127,4 +127,17 @@
     <string name="problem_brace">One of the braces { } has no pair.</string>
     <string name="problem_brace_content">The braces { } should hold only a weight, a volume or a number of spoons.</string>
     <string name="problem_unexpected">This doesn’t look like an ingredient or a step.</string>
+    <string name="recipe_plan">Plan</string>
+    <string name="plan_title">Plan this recipe</string>
+    <string name="plan_size">How much</string>
+    <string name="plan_time">When to eat</string>
+    <string name="plan_in_past">This time has already passed.</string>
+    <string name="planned_for">%1$s, %2$s</string>
+    <string name="planned_progress">%1$d/%2$d prepped</string>
+    <string name="planned_finish">Finish</string>
+    <string name="planned_finish_title">Finish this recipe?</string>
+    <string name="planned_finish_message">It will be archived and no longer shown as planned. The recipe itself stays as it is.</string>
+    <string name="planned_delete">Delete plan</string>
+    <string name="planned_delete_title">Delete this plan?</string>
+    <string name="planned_delete_message">The plan and its checklist will be gone for good. The recipe itself stays as it is.</string>
 </resources>

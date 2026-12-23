@@ -27,8 +27,6 @@
     <string name="schedule_start_in_past">Za późno: trzeba było zacząć %1$s</string>
     <string name="temperature">Temperatura</string>
     <string name="bake_time">Pora pieczenia</string>
-    <string name="bake_day">Dzień</string>
-    <string name="bake_hour">Godzina</string>
     <string name="result_total">Całe ciasto</string>
     <string name="result_show_biga">Pokaż bigę i ciasto właściwe</string>
     <string name="result_hide_biga">Ukryj bigę i ciasto właściwe</string>

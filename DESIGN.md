@@ -167,20 +167,26 @@
 
 **Bottom Bar:** Material 3 `NavigationBar` with `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height.
 
-1. **Recipe List:** `KitchenLabSearchBar`, compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), each with a menu to duplicate or delete the recipe, and a floating `+` button that expands into the ways to add one. Deleting asks first. An `EmptyState` when there are no recipes or no matches.
+1. **Recipe List:** `KitchenLabSearchBar`, compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), each with a menu to duplicate or delete the recipe, and a floating `+` button that expands into the ways to add one. Deleting asks first. Planned recipes are above them, the next one first, with the date and progress. An `EmptyState` when there are no recipes or no matches.
 2. **Recipe Screen:**
    * Title, and an edit action in the top bar.
+   * The servings and a `Plan` button under the title. A recipe is a template, always shown in its original size.
+   * **Plan sheet:** the scaling card, which starts at the original size, and day and time steppers (30 min) for when to eat. Opens on the next 19:00 at least an hour away. A time in the past shows a warning in `error` and disables the button. Planning leads to the planned recipe, which takes the recipe's place in the back stack.
    * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it, always in grams or milliliters and never in kilograms or liters. The number the user chose is shown as it is, and only what is calculated from it is rounded. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.
-   * Ingredients as `IngredientRow`s with the scaled amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label. No checkboxes, since a recipe is a template.
+   * Ingredients as `IngredientRow`s with the amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label. No checkboxes, since there is nothing to tick until it is planned.
    * Steps, numbered, with a bold title and large, easily readable text. Scaled amounts in it are bold and use tabular numerals.
-3. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.
+3. **Planned Recipe Screen:**
+   * The title, when to eat it (`Sat 26 Dec, 19:00`) and a progress pill (`3/8 prepped`). `Finish` in the top bar asks first and archives it. The delete button next to it, for one planned by mistake, also asks.
+   * The same scaling card. A changed size is saved and the ticks stay.
+   * Ingredients with checkboxes, and `Clear ticks` next to their heading once something is ticked. Steps as on the recipe screen.
+4. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.
    * Title and servings, then ingredients, then steps. Both lists can be reordered, also with buttons and not only by dragging, and can have section headings.
    * Only one card is open at a time. The others show one or two lines, so a long recipe stays easy to follow. A card removed by mistake can be brought back with `Undo`.
    * Each ingredient has a segmented choice between `Amount` (one number or two for a range, and unit) and `Text only`. The second shows `Won't scale` under the field while typing, and a label on the closed card.
    * Recognised amounts in steps and notes are highlighted in `primaryContainer` while they scale. Each is also a chip under the field, and tapping that turns its scaling off or on. A tap in the text itself only moves the cursor.
    * One ingredient with a single amount can be marked as the main one.
    * Mistakes are pointed out only after the first attempt to save, which also opens the first one.
-4. **Recipe From the Clipboard:**
+5. **Recipe From the Clipboard:**
    * The `+` button of the list expands into `Create in editor` and `Create from clipboard`. The second opens the editor with a card at the top that says to copy the recipe Gemini wrote, and has a `Paste from clipboard` button. It waits while the user copies the recipe in another app. If there is no recipe in the clipboard, the card says so and stays.
    * After pasting, a preview shows what the app understood: title, servings, main ingredient, ingredients with `Won't scale` labels, and steps with the scaling amounts in bold. `Continue in editor` is always at the bottom, also with problems left. Going back leads to the waiting editor, with anything typed there before.
    * Problems are listed above it in a `tertiaryContainer` card, each with its line, the text of that line and what is wrong. `Copy problems for Gemini` copies them as a message for the chat, and `Paste from clipboard` takes the corrected recipe. If there is no recipe in the clipboard, the preview stays and says so.

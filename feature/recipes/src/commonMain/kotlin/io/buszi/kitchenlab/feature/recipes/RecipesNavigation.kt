@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import io.buszi.kitchenlab.feature.recipes.editor.RecipeEditorScreen
 import io.buszi.kitchenlab.feature.recipes.list.RecipeListScreen
+import io.buszi.kitchenlab.feature.recipes.planned.PlannedRecipeScreen
 import io.buszi.kitchenlab.feature.recipes.recipe.RecipeScreen
 import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
@@ -16,6 +17,9 @@ data object RecipeListRoute : NavKey
 
 @Serializable
 data class RecipeRoute(val recipeId: String) : NavKey
+
+@Serializable
+data class PlannedRecipeRoute(val plannedRecipeId: String) : NavKey
 
 /**
  * @property recipeId null to write a new recipe.
@@ -35,17 +39,27 @@ val recipesRoutes = SerializersModule {
     polymorphic(NavKey::class) {
         subclass(RecipeListRoute::class)
         subclass(RecipeRoute::class)
+        subclass(PlannedRecipeRoute::class)
         subclass(RecipeEditorRoute::class)
     }
 }
 
-fun EntryProviderScope<NavKey>.recipesEntries(onOpen: (NavKey) -> Unit, onBack: () -> Unit) {
+fun EntryProviderScope<NavKey>.recipesEntries(onOpen: (NavKey) -> Unit, onBack: () -> Unit, onReplace: (NavKey) -> Unit) {
     entry<RecipeListRoute> {
         RecipeListScreen(
             onOpen = { onOpen(RecipeRoute(it)) },
+            onOpenPlanned = { onOpen(PlannedRecipeRoute(it)) },
             onAdd = { isFromClipboard -> onOpen(RecipeEditorRoute(isFromClipboard = isFromClipboard)) },
         )
     }
-    entry<RecipeRoute> { route -> RecipeScreen(route, onEdit = { onOpen(RecipeEditorRoute(route.recipeId)) }, onBack = onBack) }
+    entry<RecipeRoute> { route ->
+        RecipeScreen(
+            route = route,
+            onEdit = { onOpen(RecipeEditorRoute(route.recipeId)) },
+            onPlanned = { onReplace(PlannedRecipeRoute(it)) },
+            onBack = onBack,
+        )
+    }
+    entry<PlannedRecipeRoute> { PlannedRecipeScreen(it, onBack = onBack) }
     entry<RecipeEditorRoute> { RecipeEditorScreen(it, onOpenShared = { onOpen(RecipeEditorRoute.forShared()) }, onClose = onBack) }
 }

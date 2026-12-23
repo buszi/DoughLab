@@ -1,0 +1,141 @@
+package io.buszi.kitchenlab.feature.recipes.component
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import io.buszi.kitchenlab.core.recipe.model.ChosenSize
+import io.buszi.kitchenlab.core.recipe.model.IngredientSection
+import io.buszi.kitchenlab.core.recipe.model.Quantity
+import io.buszi.kitchenlab.core.recipe.model.Recipe
+import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
+import io.buszi.kitchenlab.core.recipe.model.RecipeStep
+import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
+import io.buszi.kitchenlab.core.recipe.model.StepSection
+import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
+import io.buszi.kitchenlab.core.ui.component.IngredientRow
+import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.feature.recipes.format.approximateText
+import io.buszi.kitchenlab.feature.recipes.format.plainText
+import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.recipe_ingredients
+import io.buszi.kitchenlab.feature.recipes.resources.recipe_steps
+import io.buszi.kitchenlab.feature.recipes.scaling.ScaledRecipe
+import io.buszi.kitchenlab.feature.recipes.scaling.inSize
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * @param tickedIds null if there is nothing to tick, as in a recipe that isn't planned.
+ * @param titleAction shown next to the heading.
+ */
+internal fun LazyListScope.recipeIngredients(
+    scaled: ScaledRecipe,
+    tickedIds: Set<String>? = null,
+    onTick: (ingredientId: String, isTicked: Boolean) -> Unit = { _, _ -> },
+    titleAction: @Composable RowScope.() -> Unit = {},
+) {
+    if (scaled.recipe.ingredients.isEmpty()) return
+    item {
+        // Leaves space for a button on the title's baseline, so that the list doesn't jump when one shows.
+        Row(Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget + 12.dp)) {
+            PartTitle(stringResource(Res.string.recipe_ingredients), Modifier.weight(1f).alignByBaseline())
+            titleAction()
+        }
+    }
+    var index = 0
+    for (section in scaled.recipe.ingredientSections) {
+        section.title?.let { title -> item { SectionTitle(title) } }
+        val first = index
+        itemsIndexed(section.ingredients, key = { _, ingredient -> ingredient.id }) { offset, ingredient ->
+            IngredientItem(
+                scaled = scaled,
+                ingredient = ingredient,
+                isTicked = tickedIds?.let { ingredient.id in it },
+                onTick = { onTick(ingredient.id, it) },
+                testTag = "recipe_ingredient_${first + offset}",
+            )
+        }
+        index += section.ingredients.size
+    }
+}
+
+@Composable
+private fun IngredientItem(
+    scaled: ScaledRecipe,
+    ingredient: RecipeIngredient,
+    isTicked: Boolean?,
+    onTick: (Boolean) -> Unit,
+    testTag: String,
+) {
+    val quantity = ingredient.quantity
+    IngredientRow(
+        name = ingredient.name,
+        amount = when (quantity) {
+            is Quantity.Amount -> approximateText(scaled.displayAmount(ingredient, quantity))
+            is Quantity.TextOnly -> quantity.text
+        },
+        checked = isTicked == true,
+        onCheckedChange = onTick.takeIf { isTicked != null },
+        modifier = Modifier.testTag(testTag),
+        supportingText = plainText(ingredient.note).ifBlank { null },
+        amountModifier = Modifier.testTag("${testTag}_amount"),
+        label = if (quantity is Quantity.TextOnly) {
+            { WontScaleLabel(Modifier.padding(top = 4.dp)) }
+        } else {
+            null
+        },
+    )
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+internal fun LazyListScope.recipeSteps(sections: List<StepSection>) {
+    if (sections.all { it.steps.isEmpty() }) return
+    item { PartTitle(stringResource(Res.string.recipe_steps)) }
+    var number = 1
+    for (section in sections) {
+        section.title?.let { title -> item { SectionTitle(title) } }
+        val first = number
+        itemsIndexed(section.steps) { offset, step -> StepItem(first + offset, step, Modifier.padding(vertical = 10.dp)) }
+        number += section.steps.size
+    }
+}
+
+/** For previews. */
+internal val sampleRecipe = Recipe(
+    title = "Barley with squash",
+    servings = 8.0,
+    ingredientSections = listOf(
+        IngredientSection(
+            ingredients = listOf(
+                RecipeIngredient("1", "Pearl barley", Quantity.Amount(500.0, unit = RecipeUnit.GRAM)),
+                RecipeIngredient("2", "Garlic", Quantity.Amount(4.0, 5.0, RecipeUnit.CLOVE), recognize("about 20 g, sliced")),
+            ),
+        ),
+        IngredientSection("To serve", listOf(RecipeIngredient("3", "Thyme", Quantity.TextOnly("a few sprigs")))),
+    ),
+    stepSections = listOf(StepSection(steps = listOf(RecipeStep("Stock", recognize("Bring 1.3 l of stock to a boil."))))),
+    mainIngredientId = "1",
+)
+
+@PreviewLightDark
+@Composable
+private fun RecipeListsPreview() {
+    PreviewSurface {
+        LazyColumn {
+            recipeIngredients(sampleRecipe.inSize(ChosenSize(13.0)), tickedIds = setOf("2"))
+            recipeSteps(sampleRecipe.stepSections)
+        }
+    }
+}

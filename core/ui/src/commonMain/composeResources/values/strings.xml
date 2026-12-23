@@ -39,4 +39,6 @@
         <item>Nov</item>
         <item>Dec</item>
     </string-array>
+    <string name="date_day">Day</string>
+    <string name="date_time">Time</string>
 </resources>

@@ -27,8 +27,6 @@
     <string name="schedule_start_in_past">Too late: you'd have had to start %1$s</string>
     <string name="temperature">Temperature</string>
     <string name="bake_time">Bake time</string>
-    <string name="bake_day">Day</string>
-    <string name="bake_hour">Time</string>
     <string name="result_total">Total dough</string>
     <string name="result_show_biga">Show biga and final dough</string>
     <string name="result_hide_biga">Hide biga and final dough</string>

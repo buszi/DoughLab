@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.feature.recipes.list
 
 import io.buszi.kitchenlab.core.database.repository.SavedRecipe
+import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
 import io.buszi.kitchenlab.core.recipe.model.Quantity
 import io.buszi.kitchenlab.core.recipe.model.Recipe
@@ -8,7 +9,9 @@ import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import io.buszi.kitchenlab.core.recipe.scaling.DisplayAmount
 import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
+import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
+import io.buszi.kitchenlab.feature.recipes.list.model.PlannedRecipeCardUi
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeCardUi
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -34,7 +37,8 @@ class RecipeListViewModelTest {
     private val repository = FakeRecipeRepository(
         listOf(saved("1", squash.title, squash), saved("2", "Żurek", Recipe("Żurek", 4.0)), saved("3", "Damaged", null)),
     )
-    private val viewModel by lazy { RecipeListViewModel(repository) }
+    private val plannedRepository = FakePlannedRecipeRepository(repository)
+    private val viewModel by lazy { RecipeListViewModel(repository, plannedRepository) }
 
     private fun saved(id: String, title: String, recipe: Recipe?) =
         SavedRecipe(id, title, recipe, Instant.DISTANT_PAST, Instant.DISTANT_PAST)
@@ -84,6 +88,28 @@ class RecipeListViewModelTest {
         assertEquals(4, titles().size)
         viewModel.delete("1")
         assertEquals(listOf("Barley with squash (copy)", "Żurek", "Damaged"), titles())
+    }
+
+    @Test
+    fun showsPlannedRecipesWithTheirProgress() = test {
+        val sunday = Instant.parse("2026-12-27T18:00:00Z")
+        val saturday = Instant.parse("2026-12-26T18:00:00Z")
+        val later = plannedRepository.planRecipe("1", ChosenSize(), sunday)!!
+        val next = plannedRepository.planRecipe("2", ChosenSize(), saturday)!!
+        plannedRepository.setIngredientChecked(later, "barley", checked = true)
+        assertEquals(
+            listOf(
+                PlannedRecipeCardUi(next, "Żurek", saturday, checkedCount = 0, ingredientCount = 0),
+                PlannedRecipeCardUi(later, "Barley with squash", sunday, checkedCount = 1, ingredientCount = 1),
+            ),
+            viewModel.uiState.value.planned,
+        )
+
+        viewModel.onQueryChange("jeczmienna")
+        assertEquals(listOf(later), viewModel.uiState.value.planned.map { it.id })
+        viewModel.onQueryChange("")
+        plannedRepository.finish(next)
+        assertEquals(listOf(later), viewModel.uiState.value.planned.map { it.id })
     }
 
     @Test

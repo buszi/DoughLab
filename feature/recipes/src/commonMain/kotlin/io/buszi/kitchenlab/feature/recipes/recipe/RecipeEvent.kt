@@ -1,11 +1,12 @@
 package io.buszi.kitchenlab.feature.recipes.recipe
 
-internal sealed interface RecipeEvent {
-    data class StepMainAmount(val isUp: Boolean) : RecipeEvent
-    data class StepServings(val isUp: Boolean) : RecipeEvent
+import io.buszi.kitchenlab.feature.recipes.scaling.SizeEvent
 
-    /** @property amount in the unit the main ingredient is saved in. */
-    data class SetMainAmount(val amount: Double) : RecipeEvent
-    data class SetServings(val servings: Double) : RecipeEvent
-    data object ShowOriginal : RecipeEvent
+internal sealed interface RecipeEvent {
+    data object StartPlanning : RecipeEvent
+    data class ChangeSize(val change: SizeEvent) : RecipeEvent
+    data class MoveDay(val days: Int) : RecipeEvent
+    data class MoveTime(val minutes: Int) : RecipeEvent
+    data object DismissPlan : RecipeEvent
+    data object ConfirmPlan : RecipeEvent
 }

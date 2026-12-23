@@ -1,4 +1,4 @@
-package io.buszi.kitchenlab.feature.recipes.recipe.component
+package io.buszi.kitchenlab.feature.recipes.scaling.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,8 +33,8 @@ import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.recipes.format.approximateText
-import io.buszi.kitchenlab.feature.recipes.recipe.RecipeEvent
-import io.buszi.kitchenlab.feature.recipes.recipe.model.RecipeUiState
+import io.buszi.kitchenlab.feature.recipes.scaling.SizeEvent
+import io.buszi.kitchenlab.feature.recipes.scaling.ScaledRecipe
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_factor
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_original
@@ -44,7 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Sets how much to make, by the main ingredient if there is one, or by servings. The two move together. */
 @Composable
-internal fun ScalingCard(state: RecipeUiState.Ready, onEvent: (RecipeEvent) -> Unit, modifier: Modifier = Modifier) {
+internal fun ScalingCard(state: ScaledRecipe, onEvent: (SizeEvent) -> Unit, modifier: Modifier = Modifier) {
     var typing by rememberSaveable { mutableStateOf<SizeKind?>(null) }
     val main = state.mainIngredient
     val servingsLabel = stringResource(Res.string.recipe_servings)
@@ -55,8 +55,8 @@ internal fun ScalingCard(state: RecipeUiState.Ready, onEvent: (RecipeEvent) -> U
                 TactileStepperCard(
                     label = main.name,
                     value = approximateText(state.mainAmount),
-                    onDecrease = { onEvent(RecipeEvent.StepMainAmount(isUp = false)) },
-                    onIncrease = { onEvent(RecipeEvent.StepMainAmount(isUp = true)) },
+                    onDecrease = { onEvent(SizeEvent.StepMainAmount(isUp = false)) },
+                    onIncrease = { onEvent(SizeEvent.StepMainAmount(isUp = true)) },
                     testTag = "size_main",
                     modifier = Modifier.weight(1f),
                     onValueClick = { typing = SizeKind.MAIN_AMOUNT },
@@ -65,8 +65,8 @@ internal fun ScalingCard(state: RecipeUiState.Ready, onEvent: (RecipeEvent) -> U
             TactileStepperCard(
                 label = servingsLabel,
                 value = approximateText(state.servings),
-                onDecrease = { onEvent(RecipeEvent.StepServings(isUp = false)) },
-                onIncrease = { onEvent(RecipeEvent.StepServings(isUp = true)) },
+                onDecrease = { onEvent(SizeEvent.StepServings(isUp = false)) },
+                onIncrease = { onEvent(SizeEvent.StepServings(isUp = true)) },
                 testTag = "size_servings",
                 modifier = Modifier.weight(1f),
                 decreaseEnabled = state.recipe.servings > 1,
@@ -86,7 +86,7 @@ internal fun ScalingCard(state: RecipeUiState.Ready, onEvent: (RecipeEvent) -> U
                 color = if (state.isScaled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (state.isScaled) {
-                TextButton({ onEvent(RecipeEvent.ShowOriginal) }, Modifier.testTag("btn_original_size")) {
+                TextButton({ onEvent(SizeEvent.ShowOriginal) }, Modifier.testTag("btn_original_size")) {
                     Text(stringResource(Res.string.recipe_original))
                 }
             }
@@ -102,7 +102,7 @@ internal fun ScalingCard(state: RecipeUiState.Ready, onEvent: (RecipeEvent) -> U
                 initial = amount.from,
                 unit = amount.unit.baseUnit(),
                 onSet = {
-                    onEvent(RecipeEvent.SetMainAmount(it))
+                    onEvent(SizeEvent.SetMainAmount(it))
                     typing = null
                 },
                 onDismiss = { typing = null },
@@ -113,7 +113,7 @@ internal fun ScalingCard(state: RecipeUiState.Ready, onEvent: (RecipeEvent) -> U
             initial = state.servings.from,
             unit = null,
             onSet = {
-                onEvent(RecipeEvent.SetServings(it))
+                onEvent(SizeEvent.SetServings(it))
                 typing = null
             },
             onDismiss = { typing = null },
@@ -131,8 +131,8 @@ private fun RecipeUnit.baseUnit(): DisplayUnit = Quantity.Amount(1.0, unit = thi
 private fun ScalingCardPreview() {
     val barley = RecipeIngredient("1", "Pearl barley", Quantity.Amount(500.0, unit = RecipeUnit.GRAM))
     val recipe = Recipe("Barley", 8.0, listOf(IngredientSection(ingredients = listOf(barley))), mainIngredientId = "1")
-    val scaled = RecipeUiState.Ready(recipe.scaled(1.6), 1.6, true, DisplayAmount(800.0, null, DisplayUnit.GRAM), DisplayAmount(13.0, null, DisplayUnit.NONE, true))
-    val withoutMain = RecipeUiState.Ready(recipe.copy(mainIngredientId = null), 1.0, false, null, DisplayAmount(8.0, null, DisplayUnit.NONE))
+    val scaled = ScaledRecipe(recipe.scaled(1.6), 1.6, true, DisplayAmount(800.0, null, DisplayUnit.GRAM), DisplayAmount(13.0, null, DisplayUnit.NONE, true))
+    val withoutMain = ScaledRecipe(recipe.copy(mainIngredientId = null), 1.0, false, null, DisplayAmount(8.0, null, DisplayUnit.NONE))
     PreviewSurface {
         Column(Modifier.padding(16.dp)) {
             ScalingCard(scaled, {})

@@ -1,0 +1,57 @@
+package io.buszi.kitchenlab.feature.recipes.planned
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
+import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
+import io.buszi.kitchenlab.core.recipe.model.ChosenSize
+import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
+import io.buszi.kitchenlab.feature.recipes.planned.model.PlannedRecipeUiState
+import io.buszi.kitchenlab.feature.recipes.scaling.inSize
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import org.koin.android.annotation.KoinViewModel
+import org.koin.core.annotation.InjectedParam
+
+@KoinViewModel
+internal class PlannedRecipeViewModel(
+    @InjectedParam private val route: PlannedRecipeRoute,
+    private val repository: PlannedRecipeRepository,
+) : ViewModel() {
+
+    /** Shown before it is saved, so that quick taps on a stepper all count. Null until the user changes the size here. */
+    private val chosenSize = MutableStateFlow<ChosenSize?>(null)
+
+    val uiState: StateFlow<PlannedRecipeUiState> =
+        combine(repository.observePlannedRecipe(route.plannedRecipeId), chosenSize, ::createState)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlannedRecipeUiState.Loading)
+
+    init {
+        viewModelScope.launch {
+            chosenSize.filterNotNull().collect { repository.setSize(route.plannedRecipeId, it) }
+        }
+    }
+
+    fun onEvent(event: PlannedRecipeEvent) {
+        val id = route.plannedRecipeId
+        when (event) {
+            is PlannedRecipeEvent.ChangeSize ->
+                chosenSize.value = (uiState.value as? PlannedRecipeUiState.Ready)?.scaled?.sizeAfter(event.change) ?: return
+            is PlannedRecipeEvent.TickIngredient -> viewModelScope.launch { repository.setIngredientChecked(id, event.ingredientId, event.isTicked) }
+            PlannedRecipeEvent.ClearTicks -> viewModelScope.launch { repository.clearChecks(id) }
+            PlannedRecipeEvent.Finish -> viewModelScope.launch { repository.finish(id) }
+            PlannedRecipeEvent.Delete -> viewModelScope.launch { repository.delete(id) }
+        }
+    }
+
+    private fun createState(planned: PlannedRecipe?, chosen: ChosenSize?): PlannedRecipeUiState {
+        if (planned == null || planned.finishedAt != null) return PlannedRecipeUiState.Closed
+        val recipe = planned.recipe ?: return PlannedRecipeUiState.Unreadable(planned.title)
+        return PlannedRecipeUiState.Ready(recipe.inSize(chosen ?: planned.size), planned.plannedFor, planned.checkedIngredientIds)
+    }
+}

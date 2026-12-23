@@ -1,16 +1,18 @@
 package io.buszi.kitchenlab.feature.recipes.recipe
 
 import androidx.lifecycle.SavedStateHandle
+import io.buszi.kitchenlab.core.model.time.TimeCalculator
+import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
 import io.buszi.kitchenlab.core.recipe.model.Quantity
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
-import io.buszi.kitchenlab.core.recipe.scaling.DisplayAmount
-import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
+import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.RecipeRoute
 import io.buszi.kitchenlab.feature.recipes.recipe.model.RecipeUiState
+import io.buszi.kitchenlab.feature.recipes.scaling.SizeEvent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -18,23 +20,34 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZoneContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecipeViewModelTest {
 
     private val barley = RecipeIngredient("barley", "Pearl barley", Quantity.Amount(500.0, unit = RecipeUnit.GRAM))
-    private val squash = RecipeIngredient("squash", "Squash", Quantity.Amount(170.0, unit = RecipeUnit.GRAM))
-    private val recipe = Recipe("Barley", 8.0, listOf(IngredientSection(ingredients = listOf(barley, squash))), mainIngredientId = "barley")
+    private val recipe = Recipe("Barley", 8.0, listOf(IngredientSection(ingredients = listOf(barley))), mainIngredientId = "barley")
     private val repository = FakeRecipeRepository(listOf(FakeRecipeRepository.saved("1", recipe)))
-    private val viewModel by lazy { RecipeViewModel(RecipeRoute("1"), SavedStateHandle(), repository) }
+    private val plannedRepository = FakePlannedRecipeRepository(repository)
+    // An hour ahead of UTC, and the clocks go back on 25 October.
+    private var now = Instant.parse("2026-10-24T10:00:00Z")
+    private val timeCalculator = TimeCalculator(
+        clock = object : Clock { override fun now() = now },
+        timeZoneProvider = { TimeZoneContext.System.get("Europe/London") },
+    )
+    private val viewModel by lazy { RecipeViewModel(RecipeRoute("1"), SavedStateHandle(), repository, plannedRepository, timeCalculator) }
     private val state get() = viewModel.uiState.value as RecipeUiState.Ready
 
     @BeforeTest
@@ -48,81 +61,68 @@ class RecipeViewModelTest {
         block()
     }
 
-    private fun grams(amount: Double) = DisplayAmount(amount, null, DisplayUnit.GRAM)
-    private fun servings(count: Double, isApproximate: Boolean = false) = DisplayAmount(count, null, DisplayUnit.NONE, isApproximate)
-    private fun squashAmount() = state.displayAmount(squash, state.recipe.ingredients.last().quantity as Quantity.Amount)
+    @Test
+    fun suggestsTheNextDinnerInTheOriginalSize() = test {
+        assertNull(state.newPlan)
+        viewModel.onEvent(RecipeEvent.StartPlanning)
+        assertEquals(Instant.parse("2026-10-24T18:00:00Z"), state.newPlan?.plannedFor)
+        assertEquals(false, state.newPlan?.scaled?.isScaled)
+
+        // Too late to cook for 19:00.
+        now = Instant.parse("2026-10-24T17:30:00Z")
+        viewModel.onEvent(RecipeEvent.StartPlanning)
+        assertEquals(Instant.parse("2026-10-25T19:00:00Z"), state.newPlan?.plannedFor)
+    }
 
     @Test
-    fun scalesByTheMainIngredientAndBack() = test {
-        assertFalse(state.isScaled)
-        assertEquals(grams(500.0) to servings(8.0), state.mainAmount to state.servings)
-
-        viewModel.onEvent(RecipeEvent.SetMainAmount(800.0))
-        assertTrue(state.isScaled)
-        assertEquals(1.6, state.factor, 1e-9)
-        assertEquals(grams(800.0) to servings(13.0, isApproximate = true), state.mainAmount to state.servings)
-        assertEquals(grams(270.0), squashAmount())
-
-        viewModel.onEvent(RecipeEvent.ShowOriginal)
+    fun plansACopyInTheChosenSizeAndTime() = test {
+        viewModel.onEvent(RecipeEvent.StartPlanning)
+        viewModel.onEvent(RecipeEvent.ChangeSize(SizeEvent.SetMainAmount(800.0)))
+        viewModel.onEvent(RecipeEvent.MoveDay(1))
+        viewModel.onEvent(RecipeEvent.MoveTime(-30))
         assertEquals(recipe, state.recipe)
-        assertFalse(state.isScaled)
+        assertEquals(1.6, state.newPlan!!.scaled.factor, 1e-9)
+
+        viewModel.onEvent(RecipeEvent.ConfirmPlan)
+        viewModel.onEvent(RecipeEvent.ConfirmPlan)
+        val planned = plannedRepository.planned.value.single()
+        assertEquals(planned.id, viewModel.plannedIds.first())
+        assertEquals(ChosenSize(800.0, "barley", RecipeUnit.GRAM), planned.size)
+        // Still 18:30 on the clock after the change of time.
+        assertEquals(Instant.parse("2026-10-25T18:30:00Z"), planned.plannedFor)
         assertEquals(recipe, repository.recipes.value.single().recipe)
+        assertNull(state.newPlan)
     }
 
     @Test
-    fun scalesByServings() = test {
-        viewModel.onEvent(RecipeEvent.SetServings(11.0))
-        // 687.5 g, rounded because it was calculated.
-        assertEquals(grams(690.0) to servings(11.0), state.mainAmount to state.servings)
-        viewModel.onEvent(RecipeEvent.StepServings(isUp = true))
-        assertEquals(grams(750.0) to servings(12.0), state.mainAmount to state.servings)
-        viewModel.onEvent(RecipeEvent.SetServings(8.0))
-        assertFalse(state.isScaled)
+    fun doesNotPlanForThePast() = test {
+        viewModel.onEvent(RecipeEvent.StartPlanning)
+        viewModel.onEvent(RecipeEvent.MoveDay(-1))
+        assertTrue(state.newPlan!!.isInPast)
+        viewModel.onEvent(RecipeEvent.ConfirmPlan)
+        assertEquals(emptyList(), plannedRepository.planned.value)
+
+        viewModel.onEvent(RecipeEvent.MoveDay(1))
+        assertFalse(state.newPlan!!.isInPast)
+        // The sheet was left open for long.
+        now += 24.hours
+        viewModel.onEvent(RecipeEvent.ConfirmPlan)
+        assertEquals(emptyList(), plannedRepository.planned.value)
     }
 
     @Test
-    fun showsTheChosenAmountAsItWasTyped() = test {
-        viewModel.onEvent(RecipeEvent.SetMainAmount(812.0))
-        assertEquals(grams(812.0), state.mainAmount)
-        assertEquals(grams(812.0), state.displayAmount(barley, state.recipe.mainAmount!!))
-        viewModel.onEvent(RecipeEvent.StepMainAmount(isUp = true))
-        assertEquals(grams(850.0), state.mainAmount)
-        // From 13.6 servings to the next whole one.
-        viewModel.onEvent(RecipeEvent.StepServings(isUp = true))
-        assertEquals(servings(14.0), state.servings)
-    }
-
-    @Test
-    fun keepsTheChoiceWhenTheRecipeIsEdited() = test {
-        viewModel.onEvent(RecipeEvent.SetMainAmount(800.0))
-        val bigger = recipe.copy(ingredientSections = listOf(IngredientSection(ingredients = listOf(barley.copy(quantity = Quantity.Amount(400.0, unit = RecipeUnit.GRAM)), squash))))
-        repository.updateRecipe("1", bigger)
-        assertEquals(2.0, state.factor, 1e-9)
-
-        // 800 g of barley says nothing about squash.
-        repository.updateRecipe("1", recipe.copy(mainIngredientId = "squash"))
-        assertFalse(state.isScaled)
-        repository.updateRecipe("1", recipe.copy(mainIngredientId = null))
-        assertNull(state.mainAmount)
-        assertFalse(state.isScaled)
+    fun forgetsTheChoiceWhenDismissed() = test {
+        viewModel.onEvent(RecipeEvent.StartPlanning)
+        viewModel.onEvent(RecipeEvent.ChangeSize(SizeEvent.StepServings(isUp = true)))
+        viewModel.onEvent(RecipeEvent.DismissPlan)
+        assertNull(state.newPlan)
+        viewModel.onEvent(RecipeEvent.StartPlanning)
+        assertFalse(state.newPlan!!.scaled.isScaled)
     }
 
     @Test
     fun noticesThatTheRecipeIsGone() = test {
         repository.deleteRecipe("1")
         assertEquals(RecipeUiState.Missing, viewModel.uiState.value)
-    }
-
-    @Test
-    fun stepsThroughRoundNumbers() {
-        fun steps(from: Double, unit: RecipeUnit) = stepAmount(from, unit, isUp = false) to stepAmount(from, unit, isUp = true)
-        assertEquals(450.0 to 550.0, steps(500.0, RecipeUnit.GRAM))
-        assertEquals(500.0 to 550.0, steps(520.0, RecipeUnit.GRAM))
-        assertEquals(950.0 to 1100.0, steps(1000.0, RecipeUnit.MILLILITER))
-        assertEquals(90.0 to 150.0, steps(100.0, RecipeUnit.GRAM))
-        assertEquals(10.0 to 20.0, steps(10.0, RecipeUnit.GRAM))
-        assertEquals(0.5 to 1.5, steps(1.0, RecipeUnit.TEASPOON))
-        assertEquals(1.0 to 2.0, steps(1.0, RecipeUnit.PIECE))
-        assertEquals(12.0 to 13.0, steps(12.8, RecipeUnit.NONE))
     }
 }

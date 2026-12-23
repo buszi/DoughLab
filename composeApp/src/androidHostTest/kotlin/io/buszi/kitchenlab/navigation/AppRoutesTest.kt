@@ -5,6 +5,7 @@ import io.buszi.kitchenlab.core.model.ModelKoinModule
 import io.buszi.kitchenlab.core.model.planner.PlannerRegistry
 import io.buszi.kitchenlab.feature.focaccia.FocacciaKoinModule
 import io.buszi.kitchenlab.feature.pizza.PizzaKoinModule
+import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
 import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
 import io.buszi.kitchenlab.feature.recipes.RecipeRoute
 import kotlin.test.Test
@@ -26,7 +27,7 @@ class AppRoutesTest {
             .koin.get<PlannerRegistry>().planners
         assertTrue(planners.isNotEmpty())
 
-        for (route in planners.flatMap { listOf(it.route, it.planRoute("1"), it.planRoute("1", showTimeline = true)) } + AppSection.entries.map { it.root } + RecipeRoute("1") + RecipeEditorRoute("1") + RecipeEditorRoute.forShared()) {
+        for (route in planners.flatMap { listOf(it.route, it.planRoute("1"), it.planRoute("1", showTimeline = true)) } + AppSection.entries.map { it.root } + RecipeRoute("1") + PlannedRecipeRoute("1") + RecipeEditorRoute("1") + RecipeEditorRoute.forShared()) {
             assertEquals(route, json.decodeFromString(serializer, json.encodeToString(serializer, route)))
         }
     }

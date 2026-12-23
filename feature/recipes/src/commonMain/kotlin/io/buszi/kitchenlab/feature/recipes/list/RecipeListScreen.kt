@@ -20,6 +20,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 internal fun RecipeListScreen(
     onOpen: (recipeId: String) -> Unit,
+    onOpenPlanned: (plannedRecipeId: String) -> Unit,
     onAdd: (isFromClipboard: Boolean) -> Unit,
     viewModel: RecipeListViewModel = koinViewModel(),
 ) {
@@ -36,6 +37,7 @@ internal fun RecipeListScreen(
         uiState = uiState,
         searchState = searchState,
         onOpen = onOpen,
+        onOpenPlanned = onOpenPlanned,
         onAdd = onAdd,
         onDuplicate = { recipe -> scope.launch { viewModel.duplicate(recipe.id, getString(Res.string.recipe_copy_title, recipe.title)) } },
         onDelete = { deletedId = it.id },

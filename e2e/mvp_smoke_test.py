@@ -117,18 +117,18 @@ class MvpSmokeTest(unittest.TestCase):
         app.adb("shell", "input", "keyevent", "KEYCODE_BACK")
         app.wait_for("home_search_bar")
 
-    def test_recipe_is_written_and_scaled_in_english(self):
+    def test_recipe_is_written_and_planned_in_english(self):
         self.check_recipe_editor("en-US", decimal="1.5", stock="Bring 1.3 l of stock to a boil in a 3 l pot.", copy="Barley with squash (copy)",
                                  scaled={"servings": "about 13", "factor": "× 1.6", "squash": "2.4 kg", "garlic": "about 6–8 cloves",
-                                         "stock": "Bring 2.1 l of stock to a boil in a 3 l pot."})
+                                         "stock": "Bring 2.1 l of stock to a boil in a 3 l pot.", "progress": "{}/9 prepped"})
 
-    def test_recipe_is_written_and_scaled_in_polish(self):
+    def test_recipe_is_written_and_planned_in_polish(self):
         self.check_recipe_editor("pl-PL", decimal="1,5", stock="Zagotuj 1,3 l bulionu w garnku 3 l.", copy="Barley with squash (kopia)",
                                  scaled={"servings": "ok. 13", "factor": "× 1,6", "squash": "2,4 kg", "garlic": "ok. 6–8 ząbków",
-                                         "stock": "Zagotuj 2,1 l bulionu w garnku 3 l."})
+                                         "stock": "Zagotuj 2,1 l bulionu w garnku 3 l.", "progress": "Gotowe {}/9"})
 
     def check_recipe_editor(self, locale: str, decimal: str, stock: str, copy: str, scaled: dict[str, str]):
-        """Writes an invented recipe with every kind of quantity, a note and six steps, and makes it from 800 g."""
+        """Writes an invented recipe with every kind of quantity, a note and six steps, and plans it from 800 g."""
         app = self.app
         app.start_fresh(locale)
         app.tap("section_recipes")
@@ -176,7 +176,7 @@ class MvpSmokeTest(unittest.TestCase):
         self.assertIn("8", summary)
 
         app.tap("recipe_card")
-        self.check_scaling(stock, scaled)
+        self.check_planning(stock, scaled)
         app.tap("btn_back")
         self.assertEqual(summary, app.text("recipe_summary"))
 
@@ -203,7 +203,7 @@ class MvpSmokeTest(unittest.TestCase):
         app.expect_text("input_servings", "6")
         app.tap("btn_close_editor")
         app.tap("btn_discard")
-        app.expect_text("size_servings_value", "8")
+        app.expect_text("recipe_servings", summary.split(" · ")[-1])
         app.tap("btn_back")
         app.wait_for("recipe_card")
         self.assertEqual(summary, app.text("recipe_summary"))
@@ -293,16 +293,28 @@ servings: 4
         app.tap("btn_save_recipe")
         app.expect_text("recipe_title", title)
         app.tap("recipe_card")
-        app.expect_text("size_servings_value", "4")
+        app.wait_for("recipe_servings")
+        self.assertIn("4", app.text("recipe_servings"))
         self.assertEqual(amounts, [app.text(f"recipe_ingredient_{index}_amount") for index in range(2)])
         self.assertEqual("false", app.attribute("recipe_ingredient_0", "checkable"), "Only planned recipes have something to tick")
+        app.tap("btn_plan_recipe")
         app.tap("size_servings_value")
         app.replace_text("input_size", "8")
         app.tap("btn_set_size")
         app.expect_text("size_main_value", doubled[0])
+        app.tap("btn_confirm_plan")
+        app.wait_for("btn_finish_planned")
+        app.expect_text("size_main_value", doubled[0])
+        app.scroll_in("recipe_content", "recipe_ingredient_1_amount")
         app.expect_text("recipe_ingredient_1_amount", doubled[1])
         app.scroll_in("recipe_content", "recipe_step_1_text")
         self.assertEqual(doubled[2], app.text("recipe_step_1_text"))
+
+        # Planned by mistake.
+        app.tap("btn_delete_planned")
+        app.tap("btn_confirm_delete")
+        app.wait_for("recipe_card")
+        self.assertFalse(app.is_shown("planned_recipe_card"))
 
     def test_recipe_is_shared_from_another_app(self):
         app = self.app
@@ -430,9 +442,10 @@ servings: 4
         app.tap("btn_save_recipe")
         app.expect_text("recipe_title", title)
 
-    def check_scaling(self, stock: str, scaled: dict[str, str]):
+    def check_planning(self, stock: str, scaled: dict[str, str]):
+        """Plans the open recipe from 800 g, ticks two ingredients and finishes it. Ends on the recipe, which hasn't changed."""
         app = self.app
-        app.wait_for("recipe_factor")
+        app.wait_for("btn_plan_recipe")
         # The squash, the garlic and the step with the stock.
         tags = ("recipe_ingredient_1_amount", "recipe_ingredient_4_amount", "recipe_step_1_text")
 
@@ -441,30 +454,85 @@ servings: 4
             for tag in tags:
                 app.scroll_in("recipe_content", tag)
                 found.append(app.text(tag))
-            app.scroll_in("recipe_content", "size_main_value")
+            app.scroll_in("recipe_content", "recipe_heading")
             return found
 
         original = texts()
         self.assertEqual(stock, original[-1])
+        self.assertFalse(app.is_shown("size_main"), "A recipe is a template, so its size is chosen while planning")
+        self.assertEqual("false", app.attribute("recipe_ingredient_0", "checkable"), "Only planned recipes have something to tick")
+
+        app.tap("btn_plan_recipe")
+        app.expect_text("size_main_value", "500 g")
+        app.tap("size_servings_plus")
+        app.expect_text("size_servings_value", "9")
+        app.tap("btn_original_size")
+        app.wait_until_gone("btn_original_size")
+        app.expect_text("size_servings_value", "8")
         app.tap("size_main_value")
         app.replace_text("input_size", "800")
         app.tap("btn_set_size")
         app.expect_text("size_main_value", "800 g")
-        for _ in range(2):
-            app.expect_text("size_servings_value", scaled["servings"])
-            app.expect_text("recipe_factor", scaled["factor"])
-            self.assertEqual([scaled["squash"], scaled["garlic"], scaled["stock"]], texts())
-            app.return_after_process_death()
-            app.expect_text("size_main_value", "800 g")
+        app.expect_text("size_servings_value", scaled["servings"])
+        app.expect_text("recipe_factor", scaled["factor"])
+        app.expect_text("stepper_plan_hour_value", "19:00")
+        app.tap("stepper_plan_hour_minus")
+        app.expect_text("stepper_plan_hour_value", "18:30")
+        app.tap("stepper_plan_day_minus")
+        app.tap("stepper_plan_day_minus")
+        app.wait_for("plan_warning")
+        self.assertEqual("false", app.attribute("btn_confirm_plan", "enabled"))
+        for _ in range(3):
+            app.tap("stepper_plan_day_plus")
+        app.wait_until_gone("plan_warning")
+        day = app.text("stepper_plan_day_value")
+        app.return_after_process_death()
+        app.expect_text("size_main_value", "800 g")
+        app.expect_text("stepper_plan_day_value", day)
+        app.tap("btn_confirm_plan")
 
-        app.tap("btn_original_size")
-        app.wait_until_gone("btn_original_size")
-        app.expect_text("size_servings_value", "8")
+        app.wait_for("btn_finish_planned")
+        time = f"{day}, 18:30"
+        app.expect_text("planned_time", time)
+        app.expect_text("planned_progress", scaled["progress"].format(0))
+        self.assertEqual([scaled["squash"], scaled["garlic"], scaled["stock"]], texts())
+        for index, count in ((0, 1), (1, 2)):
+            app.scroll_in("recipe_content", f"recipe_ingredient_{index}")
+            app.tap(f"recipe_ingredient_{index}")
+            app.wait_until(lambda: app.attribute(f"recipe_ingredient_{index}", "checked") == "true", f"ingredient {index} to be ticked")
+            app.scroll_in("recipe_content", "recipe_heading")
+            app.expect_text("planned_progress", scaled["progress"].format(count))
+
+        app.restart()
+        app.tap("section_recipes")
+        app.expect_text("planned_time", time)
+        app.expect_text("planned_progress", scaled["progress"].format(2))
+        app.tap("planned_recipe_card")
+        app.expect_text("size_main_value", "800 g")
+        self.assertEqual("true", app.attribute("recipe_ingredient_0", "checked"))
+
+        # Another size is saved, and the ticks stay.
+        app.tap("size_main_plus")
+        app.expect_text("size_main_value", "850 g")
+        app.expect_text("planned_progress", scaled["progress"].format(2))
+        app.tap("btn_back")
+        app.tap("planned_recipe_card")
+        app.expect_text("size_main_value", "850 g")
+        app.scroll_in("recipe_content", "btn_clear_ticks")
+        app.tap("btn_clear_ticks")
+        app.wait_until_gone("btn_clear_ticks")
+        app.scroll_in("recipe_content", "recipe_heading")
+        app.expect_text("planned_progress", scaled["progress"].format(0))
+
+        app.tap("btn_finish_planned")
+        app.tap("btn_cancel")
+        app.tap("btn_finish_planned")
+        app.tap("btn_confirm_finish")
+        app.wait_for("recipe_card")
+        self.assertFalse(app.is_shown("planned_recipe_card"))
+        app.tap("recipe_card")
+        app.wait_for("btn_plan_recipe")
         self.assertEqual(original, texts())
-        app.tap("size_servings_plus")
-        app.expect_text("size_servings_value", "9")
-        app.tap("size_servings_minus")
-        app.wait_until_gone("btn_original_size")
 
     def fill(self, tag: str, text: str):
         self.find(tag)
