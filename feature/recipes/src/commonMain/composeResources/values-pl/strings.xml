@@ -232,6 +232,8 @@
     <string name="tag_fit_maybe">Być może</string>
     <string name="tag_fit_has_tag">Już z tym tagiem</string>
     <string name="tag_fit_other">Pozostałe przepisy</string>
-    <string name="editor_tags_checking">Sprawdzam Twoje tagi…</string>
+    <string name="editor_tags_checking">Sprawdzam, które tagi pasują…</string>
     <string name="editor_tags_suggested">Proponowane</string>
+    <string name="editor_tags_none_fit">Żaden inny tag raczej nie pasuje</string>
+    <string name="editor_tags_names">AI w telefonie nie sprawdziło wszystkich tagów, więc porównane zostały ich nazwy.</string>
 </resources>

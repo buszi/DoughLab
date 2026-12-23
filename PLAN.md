@@ -560,7 +560,8 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
   * Recipes from 80% are ticked. Those from 50% follow as `Maybe`, and then the rest, both unticked and the likeliest first. Nothing is assigned before the user confirms. `Check recipes again` does the same for any tag.
   * The check runs only while the app is open and can be cancelled.
   * Without the phone's AI, recipes are ticked whose title or an ingredient contains the tag's name.
-  * A pasted recipe is checked against the user's own tags, which Gemini doesn't know, and the matches are suggested in the editor.
+  * A pasted recipe is checked against all tags, and so is a saved one when it is edited. The user's own from 50% and built-in ones from 80% are suggested in the editor, unticked, as soon as each is found.
+  * Tried with the user's five recipes and all built-in tags: from 80%, one of 34 was plainly wrong (`Napój` for a soup). Between 50% and 80% many were. The names as the user sees them did as well as with the group's name or in English. All tags take 14 to 20 seconds per recipe.
 * **Acceptance Criteria:**
   * `commonTest` covers the check with a fake AI, its fallback and cancelling.
   * End-to-end tests cover the fallback on a shrunk build, since emulators have no AI.

@@ -232,6 +232,8 @@
     <string name="tag_fit_maybe">Maybe</string>
     <string name="tag_fit_has_tag">Already tagged</string>
     <string name="tag_fit_other">Other recipes</string>
-    <string name="editor_tags_checking">Checking your tags…</string>
+    <string name="editor_tags_checking">Checking which tags fit…</string>
     <string name="editor_tags_suggested">Suggested</string>
+    <string name="editor_tags_none_fit">No other tags seem to fit</string>
+    <string name="editor_tags_names">The phone’s AI couldn’t check all tags, so their names were compared.</string>
 </resources>

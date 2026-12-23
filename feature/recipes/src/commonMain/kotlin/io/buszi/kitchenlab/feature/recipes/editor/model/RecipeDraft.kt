@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.recipes.editor.model
 
+import io.buszi.kitchenlab.core.ai.tagging.TagCheckMethod
 import kotlinx.serialization.Serializable
 
 /**
@@ -16,8 +17,9 @@ import kotlinx.serialization.Serializable
  * @property unclearIds pasted entries that weren't fully understood, until the user has opened and closed them.
  * @property newTags names of pasted tags that will be added to the user's own when the recipe is saved.
  * @property leftOutTags those of [newTags], or of the tags in [pastedText], that the user doesn't want.
- * @property isCheckingTags whether it is being found out which of the user's own tags fit this pasted recipe. Starts again if the app's process ends.
- * @property suggestedTagIds what was found out. The user still has to choose them.
+ * @property isCheckingTags whether it is being found out which tags fit this pasted or saved recipe. Starts again if the app's process ends.
+ * @property suggestedTagIds what was found out so far, in that order. The user still has to choose them.
+ * @property tagCheckMethod how it was found out, or null if there was nothing to check.
  */
 @Serializable
 internal data class RecipeDraft(
@@ -40,6 +42,7 @@ internal data class RecipeDraft(
     val leftOutTags: Set<String> = emptySet(),
     val isCheckingTags: Boolean = false,
     val suggestedTagIds: Set<String> = emptySet(),
+    val tagCheckMethod: TagCheckMethod? = null,
 ) {
     val servingsNumber: Int? get() = servings.trim().toIntOrNull()?.takeIf { it > 0 }
 

@@ -75,7 +75,7 @@ internal class RecipeEditorViewModel(
      */
     fun load(format: NumberFormat, tagNames: Map<BuiltInTag, String>) {
         builtInNames.value = tagNames
-        if (mutableDraft.value.isCheckingTags) checkTags()
+        if (mutableDraft.value.isCheckingTags && checkingTags == null) checkTags()
         if (mutableDraft.value.isLoaded || loading != null) return
         loading = viewModelScope.launch {
             if (route.recipeId == null) {
@@ -84,7 +84,12 @@ internal class RecipeEditorViewModel(
             }
             val saved = recipeRepository.observeRecipe(route.recipeId).first()
             val recipe = saved?.recipe
-            if (recipe == null) effectChannel.send(RecipeEditorEffect.Close) else mutableDraft.value = recipe.toDraft(format, saved.tags)
+            if (recipe == null) {
+                effectChannel.send(RecipeEditorEffect.Close)
+            } else {
+                mutableDraft.value = recipe.toDraft(format, saved.tags)
+                checkTags()
+            }
         }
     }
 
@@ -194,17 +199,19 @@ internal class RecipeEditorViewModel(
         effectChannel.trySend(RecipeEditorEffect.OfferUndoPaste)
     }
 
-    /** Gemini doesn't know the user's own tags, so they are checked here. */
+    /** Suggests tags that the recipe doesn't have yet. Not every recipe comes with tags, and Gemini doesn't know the user's own. */
     private fun checkTags() {
         checkingTags?.cancel()
-        mutableDraft.update { it.copy(isCheckingTags = true) }
+        mutableDraft.update { it.copy(isCheckingTags = true, suggestedTagIds = emptySet(), tagCheckMethod = null) }
         checkingTags = viewModelScope.launch {
             val draft = mutableDraft.value
-            val tags = tagRepository.observeTags().first().filterIsInstance<RecipeTag.Own>().filter { it.id !in draft.tagIds }
-            val fitting = suggestTags(draft.toUnfinishedRecipe(), tags.map { it.name })
-            mutableDraft.update { current ->
-                current.copy(isCheckingTags = false, suggestedTagIds = tags.filter { it.name in fitting }.map { it.id }.toSet())
+            val own = tagRepository.observeTags().first().filterIsInstance<RecipeTag.Own>().associate { it.name to it.id }
+            val builtIn = builtInNames.value.entries.sortedBy { it.key }.associate { (tag, name) -> name to tag.key }
+            val ids = (builtIn + own).filterValues { it !in draft.tagIds }
+            suggestTags(draft.toUnfinishedRecipe(), own.keys.filter { it in ids }, builtIn.keys.filter { it in ids }).collect { found ->
+                mutableDraft.update { it.copy(suggestedTagIds = found.tagNames.map(ids::getValue).toSet(), tagCheckMethod = found.method) }
             }
+            mutableDraft.update { it.copy(isCheckingTags = false) }
         }
     }
 

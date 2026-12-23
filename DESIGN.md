@@ -186,7 +186,7 @@
 4. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.
    * Title, servings and an optional description, then tags, ingredients and steps. Both lists can be reordered, also with buttons and not only by dragging, and can have section headings.
    * Only one card is open at a time. The others show one or two lines, so a long recipe stays easy to follow. A card removed by mistake can be brought back with `Undo`.
-   * Tags are a card like the others. Closed, it names the chosen ones. Open, it has a filter chip for each tag in groups, the user's own first. After pasting, the closed card also suggests the user's own tags that fit, as unselected chips.
+   * Tags are a card like the others. Closed, it names the chosen ones. Open, it has a filter chip for each tag in groups, the user's own first. After pasting, or when a saved recipe is opened, the closed card also suggests tags that could fit, as unselected chips. They appear one after another while the check runs, the user's own first. The card says so if none do, or if the AI couldn't be used.
    * Each ingredient has a segmented choice between `Amount` (one number or two for a range, and unit) and `Text only`. The second shows `Won't scale` under the field while typing, and a label on the closed card.
    * Recognised amounts in steps and notes are highlighted in `primaryContainer` while they scale. Each is also a chip under the field, and tapping that turns its scaling off or on. A tap in the text itself only moves the cursor.
    * One ingredient with a single amount can be marked as the main one.

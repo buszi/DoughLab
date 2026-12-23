@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.core.ai.usecase
 
 import io.buszi.kitchenlab.core.ai.FakeTagJudge
 import io.buszi.kitchenlab.core.ai.tagging.TagCheckMethod
+import io.buszi.kitchenlab.core.ai.tagging.TagSuggestions
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.database.repository.SavedRecipe
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
@@ -84,12 +85,22 @@ class TagCheckTest {
     }
 
     @Test
-    fun suggestsTagsThatFitInSmallGroups() = runTest {
-        val names = (1..7).map { "Tag $it" }
-        val judge = FakeTagJudge { _, name -> if (name == "Tag 2" || name == "Tag 7") 0.8f else 0.79f }
-        assertEquals(listOf("Tag 2", "Tag 7"), SuggestTagsUseCase(judge)(soup, names))
-        assertEquals(listOf(5, 2), judge.askedTags.map { it.size })
-        assertEquals(listOf("bulion"), SuggestTagsUseCase(FakeTagJudge(isAvailable = false))(soup, listOf("bulion", "Schab")))
+    fun suggestsOwnTagsFirstAndBuiltInOnesOnlyIfTheyFit() = runTest {
+        val own = (1..6).map { "Own $it" }
+        val judge = FakeTagJudge { _, name -> if (name == "Own 6" || name == "Makaron") 0.5f else if (name == "Zupa") 0.8f else 0.49f }
+        val found = SuggestTagsUseCase(judge)(soup, own, listOf("Makaron", "Zupa")).toList()
+        assertEquals(listOf(emptyList(), listOf("Own 6"), listOf("Own 6", "Zupa")), found.map { it.tagNames })
+        assertEquals(setOf<TagCheckMethod?>(TagCheckMethod.AI), found.map { it.method }.toSet())
+        assertEquals(listOf(own.take(5), listOf("Own 6"), listOf("Makaron", "Zupa")), judge.askedTags)
+        assertTrue(SuggestTagsUseCase(judge)(soup, emptyList(), emptyList()).toList().isEmpty())
+    }
+
+    @Test
+    fun suggestsTagsByNameWithoutAnswersFromTheAi() = runTest {
+        val withoutAi = SuggestTagsUseCase(FakeTagJudge(isAvailable = false))(soup, listOf("bulion", "Schab"), listOf("Dynia", "Zupa"))
+        assertEquals(TagSuggestions(listOf("bulion", "Dynia"), TagCheckMethod.NAMES), withoutAi.last())
+        val failing = FakeTagJudge { _, name -> if (name == "Dynia") null else 0f }
+        assertEquals(TagSuggestions(listOf("Dynia"), TagCheckMethod.PARTLY_AI), SuggestTagsUseCase(failing)(soup, listOf("bulion"), listOf("Dynia")).last())
     }
 
     private fun recipe(title: String, vararg ingredients: String) = Recipe(

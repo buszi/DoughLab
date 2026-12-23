@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.kitchenlab.core.ai.tagging.TagCheckMethod
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
@@ -30,7 +31,9 @@ import io.buszi.kitchenlab.feature.recipes.format.tagGroupName
 import io.buszi.kitchenlab.feature.recipes.format.tagName
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.editor_tags_checking
+import io.buszi.kitchenlab.feature.recipes.resources.editor_tags_names
 import io.buszi.kitchenlab.feature.recipes.resources.editor_tags_none
+import io.buszi.kitchenlab.feature.recipes.resources.editor_tags_none_fit
 import io.buszi.kitchenlab.feature.recipes.resources.editor_tags_suggested
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_tags
 import io.buszi.kitchenlab.feature.recipes.resources.tag_group_own
@@ -81,18 +84,33 @@ internal fun TagsCard(draft: RecipeDraft, ownTags: List<RecipeTag.Own>, onEvent:
 /** Not when the card is open, since it shows the same tags then. */
 @Composable
 private fun TagSuggestions(draft: RecipeDraft, ownTags: List<RecipeTag.Own>, onEvent: (RecipeEditorEvent) -> Unit) {
-    val suggested = ownTags.filter { it.id in draft.suggestedTagIds }
-    val isChecking = draft.isCheckingTags && ownTags.isNotEmpty()
-    if (suggested.isEmpty() && !isChecking) return
+    val tags = (BuiltInTag.entries.map { RecipeTag.BuiltIn(it) } + ownTags).associateBy { it.id }
+    val suggested = draft.suggestedTagIds.mapNotNull { tags[it] }
+    if (!draft.isCheckingTags && draft.tagCheckMethod == null) return
     Column(Modifier.padding(start = Spacing.cardPadding, end = Spacing.cardPadding, bottom = 8.dp)) {
         Text(
-            text = stringResource(if (isChecking) Res.string.editor_tags_checking else Res.string.editor_tags_suggested),
+            text = stringResource(
+                when {
+                    draft.isCheckingTags -> Res.string.editor_tags_checking
+                    suggested.isEmpty() -> Res.string.editor_tags_none_fit
+                    else -> Res.string.editor_tags_suggested
+                },
+            ),
+            modifier = Modifier.testTag("tag_suggestions_title"),
             style = MaterialTheme.typography.titleSmall,
         )
+        if (draft.tagCheckMethod != null && draft.tagCheckMethod != TagCheckMethod.AI) {
+            Text(
+                text = stringResource(Res.string.editor_tags_names),
+                modifier = Modifier.testTag("tag_suggestions_note"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             suggested.forEachIndexed { index, tag ->
                 TagChip(
-                    name = tag.name,
+                    name = tagName(tag),
                     isChosen = tag.id in draft.tagIds,
                     onChange = { onEvent(RecipeEditorEvent.ChangeTag(tag.id, it)) },
                     modifier = Modifier.testTag("tag_suggested_$index"),
@@ -143,8 +161,9 @@ private fun TagsCardPreview() {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             TagsCard(RecipeDraft(), emptyList(), {})
             TagsCard(draft, own, {})
-            TagsCard(RecipeDraft(suggestedTagIds = setOf("own")), own, {})
-            TagsCard(RecipeDraft(isCheckingTags = true), own, {})
+            TagsCard(RecipeDraft(suggestedTagIds = setOf("own", "italian"), tagCheckMethod = TagCheckMethod.AI), own, {})
+            TagsCard(RecipeDraft(isCheckingTags = true, suggestedTagIds = setOf("own"), tagCheckMethod = TagCheckMethod.AI), own, {})
+            TagsCard(RecipeDraft(tagCheckMethod = TagCheckMethod.NAMES), own, {})
             TagsCard(draft.copy(openEntryId = RecipeDraft.TAGS_ID), own, {})
         }
     }

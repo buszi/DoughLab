@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.feature.recipes.editor
 
 import androidx.lifecycle.SavedStateHandle
+import io.buszi.kitchenlab.core.ai.tagging.TagCheckMethod
 import io.buszi.kitchenlab.core.ai.usecase.SuggestTagsUseCase
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.recipe.imported.ImportProblemKind
@@ -330,13 +331,28 @@ class RecipeEditorViewModelTest {
     }
 
     @Test
-    fun suggestsTheUsersOwnTagsForAPastedRecipe() = pasting { viewModel ->
+    fun suggestsTagsForAPastedRecipe() = pasting { viewModel ->
         tags.addTag("For guests", tagNames)
-        judge.answer = { _, name -> if (name == "Family") 0.85f else 0.7f }
+        judge.answer = { _, name -> if (name == "Family") 0.55f else if (name == "Zupa") 0.85f else 0.4f }
         viewModel.pasteAndContinue(pasted)
-        assertEquals(setOf("Family"), viewModel.draft.suggestedTagIds)
+        assertEquals(listOf("Family", "soup"), viewModel.draft.suggestedTagIds.toList())
         assertFalse(viewModel.draft.isCheckingTags)
         assertTrue(viewModel.draft.tagIds.isEmpty())
+    }
+
+    @Test
+    fun suggestsTagsForASavedRecipe() {
+        tags.own.value += listOf(RecipeTag.Own("Pasta", "Pasta"), RecipeTag.Own("Work", "Work"))
+        val asked = mutableListOf<String>()
+        judge.answer = { _, name -> asked += name; if (name == "Pasta") 0.9f else 0.1f }
+        test("lasagna") { viewModel ->
+            // It has "Family" already.
+            assertEquals(listOf("Pasta", "Work", "Zupa", "Szybkie (do 30 min)"), asked)
+            assertEquals(setOf("Pasta"), viewModel.draft.suggestedTagIds)
+            assertEquals(TagCheckMethod.AI, viewModel.draft.tagCheckMethod)
+            assertEquals(setOf("dinner", "Family"), viewModel.draft.tagIds)
+            assertFalse(viewModel.draft.hasChanges)
+        }
     }
 
     @Test
