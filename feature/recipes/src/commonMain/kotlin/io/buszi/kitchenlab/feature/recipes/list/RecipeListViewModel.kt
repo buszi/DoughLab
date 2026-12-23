@@ -6,8 +6,11 @@ import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
+import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.database.repository.SavedRecipe
 import io.buszi.kitchenlab.core.model.text.SearchQuery
+import io.buszi.kitchenlab.core.model.text.withoutCaseAndDiacritics
+import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import io.buszi.kitchenlab.core.recipe.scaling.exact
 import io.buszi.kitchenlab.feature.recipes.list.model.PlannedRecipeCardUi
@@ -35,6 +38,7 @@ internal class RecipeListViewModel(
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
+    private val builtInNames = MutableStateFlow(emptyMap<BuiltInTag, String>())
     private val mutableSelection = savedStateHandle.respawnMutableStateFlow(init = { RecipeListSelection() })
 
     val uiState: StateFlow<RecipeListUiState> = combine(
@@ -42,16 +46,24 @@ internal class RecipeListViewModel(
         recipeRepository.observeRecipes(),
         plannedRecipeRepository.observePlannedRecipes(),
         mutableSelection,
-    ) { query, recipes, planned, selection ->
+        builtInNames,
+    ) { query, recipes, planned, selection, builtInNames ->
         val tab = selection.tab ?: return@combine RecipeListUiState()
         val search = SearchQuery(query)
+        val tags = recipes.tagsInUse()
+        // A tag that no recipe has any more has no chip to turn it off with.
+        val chosenTagIds = tags.map { it.id }.filter { it in selection.tagIds }.toSet()
         RecipeListUiState(
             isLoading = false,
             selectedTab = tab,
             planned = planned.filter { search.matches(it.title, it.recipe) }.map { it.toCard() },
-            recipes = recipes.filter { search.matches(it.title, it.recipe) }.map { it.toCard() },
+            recipes = recipes
+                .filter { recipe -> recipe.tags.map { it.id }.containsAll(chosenTagIds) && search.matches(recipe, builtInNames) }
+                .map { it.toCard() },
             hasPlanned = planned.isNotEmpty(),
             hasRecipes = recipes.isNotEmpty(),
+            tags = tags,
+            chosenTagIds = chosenTagIds,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeListUiState())
 
@@ -69,6 +81,16 @@ internal class RecipeListViewModel(
         query.value = text
     }
 
+    fun onTagChange(tagId: String, isChosen: Boolean) =
+        mutableSelection.update { it.copy(tagIds = if (isChosen) it.tagIds + tagId else it.tagIds - tagId) }
+
+    fun onTagsClear() = mutableSelection.update { it.copy(tagIds = emptySet()) }
+
+    /** @param names of the built-in tags as the user sees them, so that they can be searched for. */
+    fun onTagNamesChange(names: Map<BuiltInTag, String>) {
+        builtInNames.value = names
+    }
+
     /** @param title for the copy, so that the two can be told apart. */
     fun duplicate(recipeId: String, title: String) {
         viewModelScope.launch {
@@ -82,8 +104,24 @@ internal class RecipeListViewModel(
         viewModelScope.launch { recipeRepository.deleteRecipe(recipeId) }
     }
 
-    private fun SearchQuery.matches(title: String, recipe: Recipe?): Boolean =
-        matches(title, *recipe?.ingredients.orEmpty().map { it.name }.toTypedArray())
+    private fun List<SavedRecipe>.tagsInUse(): List<RecipeTag> {
+        val used = flatMap { it.tags }.distinctBy { it.id }
+        return used.filterIsInstance<RecipeTag.BuiltIn>().sortedBy { it.tag } +
+            used.filterIsInstance<RecipeTag.Own>().sortedBy { it.name.withoutCaseAndDiacritics() }
+    }
+
+    private fun SearchQuery.matches(saved: SavedRecipe, builtInNames: Map<BuiltInTag, String>): Boolean {
+        val tagNames = saved.tags.map { tag ->
+            when (tag) {
+                is RecipeTag.BuiltIn -> builtInNames[tag.tag].orEmpty()
+                is RecipeTag.Own -> tag.name
+            }
+        }
+        return matches(saved.title, saved.recipe, tagNames + saved.recipe?.description.orEmpty())
+    }
+
+    private fun SearchQuery.matches(title: String, recipe: Recipe?, others: List<String> = emptyList()): Boolean =
+        matches(title, *(recipe?.ingredients.orEmpty().map { it.name } + others).toTypedArray())
 
     private fun PlannedRecipe.toCard() = PlannedRecipeCardUi(
         id = id,

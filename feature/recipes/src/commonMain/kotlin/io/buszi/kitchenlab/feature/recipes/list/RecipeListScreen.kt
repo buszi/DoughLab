@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.buszi.kitchenlab.feature.recipes.format.builtInTagNames
 import io.buszi.kitchenlab.feature.recipes.list.component.DeleteRecipeDialog
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_copy_title
@@ -29,6 +30,8 @@ internal fun RecipeListScreen(
     var deletedId by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
+    val tagNames = builtInTagNames()
+    LaunchedEffect(tagNames) { viewModel.onTagNamesChange(tagNames) }
     LaunchedEffect(searchState) {
         snapshotFlow { searchState.text.toString() }.collect(viewModel::onQueryChange)
     }
@@ -37,6 +40,8 @@ internal fun RecipeListScreen(
         uiState = uiState,
         searchState = searchState,
         onTabSelect = viewModel::onTabSelect,
+        onTagChange = viewModel::onTagChange,
+        onTagsClear = viewModel::onTagsClear,
         onOpen = onOpen,
         onOpenPlanned = onOpenPlanned,
         onAdd = onAdd,

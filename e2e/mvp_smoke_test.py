@@ -354,6 +354,60 @@ tags: dinner, soup, Do pracy, Jesień
         app.wait_for("recipe_card")
         self.assertFalse(app.is_shown("planned_recipe_card"))
 
+    def test_recipes_are_found_by_tag_in_english(self):
+        self.check_tag_filter("en-US", own="For work", queries=["chicken", "slowly", "for work"])
+
+    def test_recipes_are_found_by_tag_in_polish(self):
+        self.check_tag_filter("pl-PL", own="Do pracy", queries=["kurczak", "slowly", "do pracy"])
+
+    def check_tag_filter(self, locale: str, own: str, queries: list[str]):
+        """Filters three invented recipes by their tags, and finds one by a tag or description that isn't in its title."""
+        app = self.app
+
+        def expect_recipes(count: int):
+            app.wait_until(lambda: app.is_shown("recipe_tab_recipes_count") and app.text("recipe_tab_recipes_count") == str(count), f"{count} recipes")
+
+        app.start_fresh(locale)
+        for title, details in (
+            ("Pea bowl", "tags: dinner, soup"),
+            ("Sunday roast", f"description: Baked slowly.\ntags: dinner, chicken, {own}"),
+            ("Apple tray", "tags: dessert"),
+        ):
+            app.share(f"# {title}\nservings: 4\n{details}\n## Ingredients\n- Butter | 100 g | main\n## Steps\n1. Bake | Bake it.")
+            app.wait_for("preview_content")
+            app.tap("btn_continue_in_editor")
+            app.tap("btn_save_recipe")
+            app.wait_for("recipe_card")
+        expect_recipes(3)
+        self.assertFalse(app.is_shown("btn_clear_tags") or app.is_shown("filter_tag_beef"))
+        app.tap("filter_tag_dinner")
+        expect_recipes(2)
+        app.wait_for("filter_tag_chicken")
+        app.tap("filter_tag_soup")
+        expect_recipes(1)
+        app.expect_text("recipe_title", "Pea bowl")
+
+        app.return_after_process_death()
+        app.wait_for("recipe_card")
+        expect_recipes(1)
+        for tag in ("dinner", "soup"):
+            self.assertEqual("true", app.attribute(f"filter_tag_{tag}", "checked"))
+        app.tap("recipe_tab_planned")
+        app.wait_until_gone("tag_filter")
+        app.tap("recipe_tab_recipes")
+        app.type("recipe_search_bar", "roast")
+        app.wait_for("recipes_no_results_tags")
+        app.tap("btn_clear_tags")
+        app.expect_text("recipe_title", "Sunday roast")
+        app.wait_until_gone("btn_clear_tags")
+
+        for query in queries:
+            app.replace_text("recipe_search_bar", "pea")
+            app.expect_text("recipe_title", "Pea bowl")
+            app.replace_text("recipe_search_bar", query)
+            app.expect_text("recipe_title", "Sunday roast")
+            expect_recipes(1)
+
     def test_recipe_is_shared_from_another_app(self):
         app = self.app
         def recipe(title: str) -> str:

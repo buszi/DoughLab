@@ -169,6 +169,7 @@
 
 1. **Recipe List:** `KitchenLabSearchBar` and the same tabs as in DoughLab fixed at the top, and below them the list of the selected tab. Search filters both tabs, and a tab without items shows an `EmptyState`, which says so if a search has matches in the other one.
    * Opens on `Planned` if something is planned, else on `Recipes`. Planning a recipe leads to `Planned`, and finishing the last one or saving a new recipe to `Recipes`.
+   * **Tags:** only on `Recipes`, a scrolling row of filter chips under the tabs for the tags in use. While any is chosen, a clear button stays at its start. If nothing matches, the `EmptyState` suggests choosing fewer.
    * **Planned:** compact cards with the title, when to eat it and a progress pill (`3/8 prepped`), the next one first.
    * **Recipes:** compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), each with a menu to duplicate or delete the recipe. Deleting asks first. Only this tab has the floating `+` button, which expands into the ways to add a recipe.
 2. **Recipe Screen:**

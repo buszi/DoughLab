@@ -1,5 +1,5 @@
 <resources>
-    <string name="recipes_search_placeholder">Search recipes or ingredients</string>
+    <string name="recipes_search_placeholder">Search recipes, ingredients or tags</string>
     <string name="recipes_empty">No recipes yet</string>
     <string name="recipes_empty_hint">Recipes you write will show up here.</string>
     <string name="recipes_no_results">Nothing found</string>
@@ -210,4 +210,6 @@
     <string name="tag_good_for_freezing">Good for freezing</string>
     <string name="tag_for_guests">For guests</string>
     <string name="tag_festive">Festive</string>
+    <string name="recipes_no_results_tags_hint">No recipe has all of this. Choose fewer tags or change the search.</string>
+    <string name="recipes_clear_tags">Clear chosen tags</string>
 </resources>

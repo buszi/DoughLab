@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.feature.recipes.list
 
 import androidx.lifecycle.SavedStateHandle
 import io.buszi.kitchenlab.core.database.repository.SavedRecipe
+import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
 import io.buszi.kitchenlab.core.recipe.model.Quantity
@@ -176,6 +177,57 @@ class RecipeListViewModelTest {
         assertTrue(state.hasPlanned)
     }
 
+    private suspend fun addTags() {
+        repository.updateRecipe("1", squash.copy(description = "Kremowe danie z pieca"), setOf("vegetarian", "dinner", "Żłobek"))
+        repository.updateRecipe("2", Recipe("Żurek", 4.0), setOf("dinner", "soup", "Do pracy"))
+        viewModel.onTagNamesChange(mapOf(BuiltInTag.SOUP to "Zupa", BuiltInTag.DINNER to "Obiad", BuiltInTag.VEGETARIAN to "Wegetariańskie"))
+    }
+
+    @Test
+    fun filtersByAllChosenTagsTogetherWithSearch() = test {
+        assertEquals(emptyList(), state.tags)
+        addTags()
+        // Only those in use, in the usual order.
+        assertEquals(listOf("dinner", "soup", "vegetarian", "Do pracy", "Żłobek"), state.tags.map { it.id })
+        viewModel.onTagChange("dinner", isChosen = true)
+        assertEquals(listOf("Barley with squash", "Żurek"), titles())
+        viewModel.onQueryChange("jeczmienna")
+        assertEquals(listOf("Barley with squash"), titles())
+        viewModel.onTagChange("soup", isChosen = true)
+        assertEquals(emptyList(), titles())
+        viewModel.onQueryChange("")
+        assertEquals(listOf("Żurek"), titles())
+        assertEquals(setOf("dinner", "soup"), state.chosenTagIds)
+        viewModel.onTagChange("dinner", isChosen = false)
+        assertEquals(setOf("soup"), state.chosenTagIds)
+        viewModel.onTagsClear()
+        assertEquals(3, titles().size)
+    }
+
+    @Test
+    fun searchesTagNamesAndDescriptionsOnlyInRecipes() = test {
+        addTags()
+        plannedRepository.planRecipe("1", ChosenSize(), saturday)
+        for (query in listOf("wegetarianskie", "ZLOBEK", "kremowe", "obiad piec")) {
+            viewModel.onQueryChange(query)
+            assertEquals(listOf("Barley with squash"), titles(), query)
+            assertEquals(emptyList(), state.planned, query)
+        }
+        viewModel.onQueryChange("zupa")
+        assertEquals(listOf("Żurek"), titles())
+    }
+
+    @Test
+    fun chosenTagsLeavePlannedRecipesAndStopCountingWhenUnused() = test {
+        addTags()
+        plannedRepository.planRecipe("1", ChosenSize(), saturday)
+        viewModel.onTagChange("soup", isChosen = true)
+        assertEquals(1 to listOf("Żurek"), state.planned.size to titles())
+        viewModel.delete("2")
+        assertEquals(emptySet(), state.chosenTagIds)
+        assertEquals(listOf("Barley with squash", "Damaged"), titles())
+    }
+
     @Test
     fun noticesWhatChangedWhileTheAppWasEnded() {
         val before = RecipeListSelection(RecipeListTab.RECIPES, plannedIds = emptySet(), recipeIds = setOf("1"))
@@ -183,5 +235,6 @@ class RecipeListViewModelTest {
         val planned = RecipeListSelection(RecipeListTab.PLANNED, plannedIds = setOf("planned"), recipeIds = setOf("1"))
         assertEquals(RecipeListTab.RECIPES, planned.follow(emptySet(), setOf("1")).tab)
         assertEquals(planned, planned.follow(setOf("planned"), setOf("1")))
+        assertEquals(setOf("dinner"), planned.copy(tagIds = setOf("dinner")).follow(emptySet(), setOf("1")).tagIds)
     }
 }

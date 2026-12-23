@@ -18,6 +18,7 @@ import io.buszi.kitchenlab.feature.recipes.resources.recipes_empty
 import io.buszi.kitchenlab.feature.recipes.resources.recipes_empty_hint
 import io.buszi.kitchenlab.feature.recipes.resources.recipes_no_results
 import io.buszi.kitchenlab.feature.recipes.resources.recipes_no_results_hint
+import io.buszi.kitchenlab.feature.recipes.resources.recipes_no_results_tags_hint
 import io.buszi.kitchenlab.feature.recipes.resources.recipes_results_in_other_tab
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -28,6 +29,13 @@ import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 internal fun EmptyRecipeTab(uiState: RecipeListUiState, modifier: Modifier = Modifier) {
     val isPlannedTab = uiState.selectedTab == RecipeListTab.PLANNED
     when {
+        // Planned recipes have no tags, so they aren't an answer to the chosen ones.
+        !isPlannedTab && uiState.chosenTagIds.isNotEmpty() -> EmptyState(
+            icon = painterResource(CoreRes.drawable.ic_search),
+            title = stringResource(Res.string.recipes_no_results),
+            modifier = modifier.testTag("recipes_no_results_tags"),
+            hint = stringResource(Res.string.recipes_no_results_tags_hint),
+        )
         if (isPlannedTab) uiState.hasPlanned else uiState.hasRecipes -> EmptyState(
             icon = painterResource(CoreRes.drawable.ic_search),
             title = stringResource(Res.string.recipes_no_results),
@@ -67,4 +75,10 @@ private fun NoRecipesPreview() {
 @Composable
 private fun NoMatchesPreview() {
     PreviewSurface { EmptyRecipeTab(RecipeListUiState(selectedTab = RecipeListTab.RECIPES, hasRecipes = true)) }
+}
+
+@PreviewLightDark
+@Composable
+private fun NoMatchesWithTagsPreview() {
+    PreviewSurface { EmptyRecipeTab(RecipeListUiState(selectedTab = RecipeListTab.RECIPES, hasRecipes = true, chosenTagIds = setOf("dinner"))) }
 }

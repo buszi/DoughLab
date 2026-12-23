@@ -36,11 +36,13 @@ import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
 import io.buszi.kitchenlab.core.ui.component.KitchenLabSearchBar
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.feature.recipes.component.sampleTags
 import io.buszi.kitchenlab.feature.recipes.list.component.AddRecipeMenu
 import io.buszi.kitchenlab.feature.recipes.list.component.EmptyRecipeTab
 import io.buszi.kitchenlab.feature.recipes.list.component.PlannedRecipeCard
 import io.buszi.kitchenlab.feature.recipes.list.component.RecipeCard
 import io.buszi.kitchenlab.feature.recipes.list.component.RecipeTabs
+import io.buszi.kitchenlab.feature.recipes.list.component.TagFilter
 import io.buszi.kitchenlab.feature.recipes.list.model.PlannedRecipeCardUi
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeCardUi
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListTab
@@ -50,12 +52,14 @@ import io.buszi.kitchenlab.feature.recipes.resources.recipes_search_placeholder
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
 
-/** The search and tabs stay in place, and only the chosen list scrolls. */
+/** The search, tabs and tags stay in place, and only the chosen list scrolls. */
 @Composable
 internal fun RecipeListContent(
     uiState: RecipeListUiState,
     searchState: TextFieldState,
     onTabSelect: (RecipeListTab) -> Unit,
+    onTagChange: (tagId: String, isChosen: Boolean) -> Unit,
+    onTagsClear: () -> Unit,
     onOpen: (recipeId: String) -> Unit,
     onOpenPlanned: (plannedRecipeId: String) -> Unit,
     onAdd: (isFromClipboard: Boolean) -> Unit,
@@ -69,6 +73,15 @@ internal fun RecipeListContent(
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             SearchAndTabs(uiState, searchState, onTabSelect)
+            if (uiState.selectedTab == RecipeListTab.RECIPES && uiState.tags.isNotEmpty()) {
+                TagFilter(
+                    tags = uiState.tags,
+                    chosenIds = uiState.chosenTagIds,
+                    onChange = onTagChange,
+                    onClear = onTagsClear,
+                    modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(top = 8.dp),
+                )
+            }
             when {
                 uiState.isLoading -> Unit
                 uiState.countIn(uiState.selectedTab) == 0 -> EmptyRecipeTab(
@@ -184,22 +197,24 @@ private val previewState = RecipeListUiState(
     ),
     hasPlanned = true,
     hasRecipes = true,
+    tags = sampleTags,
+    chosenTagIds = setOf("dinner"),
 )
 
 @PreviewLightDark
 @Composable
 private fun RecipesPreview() {
-    PreviewSurface { RecipeListContent(previewState, rememberTextFieldState(), {}, {}, {}, {}, {}, {}) }
+    PreviewSurface { RecipeListContent(previewState, rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun PlannedPreview() {
-    PreviewSurface { RecipeListContent(previewState.copy(selectedTab = RecipeListTab.PLANNED), rememberTextFieldState(), {}, {}, {}, {}, {}, {}) }
+    PreviewSurface { RecipeListContent(previewState.copy(selectedTab = RecipeListTab.PLANNED), rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NoRecipesPreview() {
-    PreviewSurface { RecipeListContent(RecipeListUiState(isLoading = false), rememberTextFieldState(), {}, {}, {}, {}, {}, {}) }
+    PreviewSurface { RecipeListContent(RecipeListUiState(isLoading = false), rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}) }
 }

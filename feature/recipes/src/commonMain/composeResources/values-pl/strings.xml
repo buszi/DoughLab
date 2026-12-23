@@ -1,5 +1,5 @@
 <resources>
-    <string name="recipes_search_placeholder">Szukaj przepisów lub składników</string>
+    <string name="recipes_search_placeholder">Szukaj przepisów, składników lub tagów</string>
     <string name="recipes_empty">Brak przepisów</string>
     <string name="recipes_empty_hint">Tutaj pojawią się Twoje przepisy.</string>
     <string name="recipes_no_results">Nic nie znaleziono</string>
@@ -210,4 +210,6 @@
     <string name="tag_good_for_freezing">Do zamrożenia</string>
     <string name="tag_for_guests">Dla gości</string>
     <string name="tag_festive">Świąteczne</string>
+    <string name="recipes_no_results_tags_hint">Żaden przepis nie ma tego wszystkiego. Wybierz mniej tagów lub zmień wyszukiwanie.</string>
+    <string name="recipes_clear_tags">Odznacz wybrane tagi</string>
 </resources>

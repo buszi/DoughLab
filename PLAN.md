@@ -534,7 +534,7 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 ### Task 15.4: Finding Recipes by Tag (`:feature:recipes`)
 
-* \[ \] **Task 15.4 Complete**
+* \[x\] **Task 15.4 Complete**
 * **Scope:**
   * A scrolling row of chips on the `Recipes` tab, only for tags in use. Choosing several narrows the list.
   * Search also matches tag names and descriptions on that tab.

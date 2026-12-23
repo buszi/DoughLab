@@ -7,12 +7,14 @@ import kotlinx.serialization.Serializable
  * recipe is being planned or written on another screen, and the list must still notice it afterwards.
  *
  * @property tab null until the lists are loaded.
+ * @property tagIds recipes must have all of these. Counts only while some recipe has the tag.
  */
 @Serializable
 internal data class RecipeListSelection(
     val tab: RecipeListTab? = null,
     val plannedIds: Set<String> = emptySet(),
     val recipeIds: Set<String> = emptySet(),
+    val tagIds: Set<String> = emptySet(),
 ) {
     /** Shows the tab of something just added, and leaves an empty `Planned` once the last one is finished. */
     fun follow(plannedIds: Set<String>, recipeIds: Set<String>): RecipeListSelection {
@@ -23,6 +25,6 @@ internal data class RecipeListSelection(
             this.plannedIds.isNotEmpty() && plannedIds.isEmpty() -> RecipeListTab.RECIPES
             else -> tab
         }
-        return RecipeListSelection(next, plannedIds, recipeIds)
+        return copy(tab = next, plannedIds = plannedIds, recipeIds = recipeIds)
     }
 }
