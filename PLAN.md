@@ -590,9 +590,83 @@ A side task, because the phone's AI runs only on the user's own phone, which nob
   * An end-to-end test copies the logs with the button on a shrunk build, and the release build has no trace of it.
   * The user has copied the AI's answers for a recipe from their phone.
 
-### Later, Not Planned Yet
+---
 
-* **Archive:** a screen that shows when and how something was made, from the finished planned recipes, and perhaps also DoughLab's bakes, which are still deleted when they end.
+## Phase 16: Archive
+
+Shows what was baked and cooked, when, and how it turned out, so that the next time can be better. Finished planned recipes are already kept but shown nowhere, and bakes are still deleted when they end.
+
+**Decisions:**
+
+* Each section has an archive of its own, opened with a button on its first screen. The archive isn't a tab, since it is needed less often than the others.
+* A result is a rating from 1 to 5 and a note, both optional. Finishing asks for them, and they can be added or changed later in the archive.
+* Archived items are read-only except for their result. Plans and recipes stay templates, and nothing done to an archived item changes them.
+* The date shown is the planned one, or the time of finishing if that was earlier.
+
+Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
+
+### Task 16.1: Storing Finished Bakes and Results (`:core:model`, `:core:database`)
+
+* \[ \] **Task 16.1 Complete**
+* **Scope:**
+  * `saved_plan` gets `sourcePlanId` (the plan a bake was copied from, without a foreign key, because the bake outlives it), `finishedAtEpochMillis`, `rating` and `note`. `planned_recipe` gets `rating` and `note`.
+  * The database goes from version 3 to 4 with a migration. It removes `bake_note`, which the app has never written to.
+  * `PlanRepository.finishBake` archives a bake with its toppings, shopping list and ticks. `deletePlan` still removes one for good.
+  * `observePlans` leaves out finished bakes, so that Home and the assistant don't take them for active ones. Both repositories list the finished ones, the latest first, save a result, and give the latest result of a plan or recipe.
+* **Acceptance Criteria:**
+  * Device tests cover finishing, results, their order and deleting. A finished bake survives deleting its plan, and finishing twice keeps the first time.
+  * A version 3 database with data opens in version 4 and keeps its plans, active bakes, recipes and tags, and the recipes already finished.
+
+### Task 16.2: Finishing With a Result (`:core:ui`, `:core:planner`, `:feature:recipes`)
+
+* \[ \] **Task 16.2 Complete**
+* **Scope:**
+  * `End baking` becomes `Finish`, which archives the bake and stops its timer. A separate delete button, which asks first, is for a bake started by mistake, as on a planned recipe.
+  * On both screens `Finish` opens the same sheet from `:core:ui`, with the rating and the note. It can be confirmed with both empty.
+* **Acceptance Criteria:**
+  * `commonTest` covers finishing with and without a result, deleting, and stopping only the bake's own timer.
+  * What was typed in the sheet survives process death.
+  * The end-to-end suite passes on a shrunk build, including finishing a bake and a planned recipe with a result, and the plan and recipe stay unchanged.
+
+### Task 16.3: Archive of Bakes (`:feature:home`, `:core:planner`)
+
+* \[ \] **Task 16.3 Complete**
+* **Scope:**
+  * A list of finished bakes, the latest first, with the date, title, summary from `PlannerDescriptor.describePlan`, rating and the start of the note. It can be searched by title and note.
+  * Tapping one opens the saved plan screen in a read-only form: result, toppings, dough and timeline with its dates, without the timer, the assistant or anything to tick. The result can be edited and the bake deleted, which asks first.
+  * A new dough category needs no change here.
+* **Acceptance Criteria:**
+  * `commonTest` covers the order, the date shown, search, an empty archive, and a bake whose settings can't be read.
+  * End-to-end tests finish a bake, find it in the archive, change its note, restart the app and delete it, in EN and PL.
+
+### Task 16.4: Archive of Recipes (`:feature:recipes`)
+
+* \[ \] **Task 16.4 Complete**
+* **Scope:**
+  * The same list for finished planned recipes, with the size they were made in. Those finished before this phase are there too, without a result.
+  * Tapping one shows its result, ingredients in that size and steps, without checkboxes or scaling. The result can be edited and the item deleted, which asks first.
+  * What both archives share, such as the card and the rating, is in `:core:ui`.
+* **Acceptance Criteria:**
+  * `commonTest` covers the order, the date shown, search, and a recipe that can't be read.
+  * End-to-end tests find a finished recipe in its size, also after the original was changed and deleted.
+
+### Task 16.5: Last Result on Plans and Recipes (`:core:planner`, `:feature:recipes`, `:core:ai`)
+
+* \[ \] **Task 16.5 Complete**
+* **Scope:**
+  * A saved plan and a recipe show a card with the date, rating and note of the last time they were made and given a result. It is also on an active bake and a planned recipe, where the note is needed most. Tapping it opens the archived item.
+  * Bakes started before version 4 don't know their plan, so they are only in the archive.
+  * The assistant gets the last result with the open plan, through `DescribeSavedPlanUseCase`.
+* **Acceptance Criteria:**
+  * `commonTest` covers which result is shown, none at all, its deletion, and the assistant's text.
+  * The end-to-end suite passes on a shrunk build, including a note written after one bake and shown on the next.
+  * The user has finished a real bake or recipe with the test app and seen its note the next time.
+
+---
+
+## Later, Not Planned Yet
+
+* Photos in the archive, and baking or cooking again straight from it.
 * **Editing a saved recipe with Gemini:** the recipe screen hands the recipe to Gemini in the format of Phase 13, and pasting the result back updates that recipe, after a preview of what changed. Research first whether the app can open Gemini with the prompt already filled in. Until then, pasting always makes a new recipe.
 * **Gemini saving recipes directly:** needs acceptance into Google's Connected Apps preview, a paid developer account and every version uploaded to Google Play's internal testing. Publishing isn't needed. Judged too complicated for now.
 * **Recipe from a link or free text:** read the recipe data many sites embed in their pages first, and use on-device AI only for the rest. The result always opens in the editor before it is saved.
