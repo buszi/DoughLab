@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.core.database
 
 import io.buszi.kitchenlab.core.database.dao.BakeNoteDao
 import io.buszi.kitchenlab.core.database.dao.PlanDao
+import io.buszi.kitchenlab.core.database.dao.PlannedRecipeDao
 import io.buszi.kitchenlab.core.database.dao.RecipeDao
 import io.buszi.kitchenlab.core.database.dao.ToppingSetDao
 import io.buszi.kitchenlab.core.model.ModelKoinModule
@@ -28,6 +29,9 @@ class DatabaseKoinModule {
 
     @Single
     fun recipeDao(database: AppDatabase): RecipeDao = database.recipeDao()
+
+    @Single
+    fun plannedRecipeDao(database: AppDatabase): PlannedRecipeDao = database.plannedRecipeDao()
 
     @Single
     fun bakeNoteDao(database: AppDatabase): BakeNoteDao = database.bakeNoteDao()

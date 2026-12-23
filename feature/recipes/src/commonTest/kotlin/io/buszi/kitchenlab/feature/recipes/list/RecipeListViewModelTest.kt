@@ -37,7 +37,7 @@ class RecipeListViewModelTest {
     private val viewModel by lazy { RecipeListViewModel(repository) }
 
     private fun saved(id: String, title: String, recipe: Recipe?) =
-        SavedRecipe(id, title, recipe, emptySet(), Instant.DISTANT_PAST, Instant.DISTANT_PAST)
+        SavedRecipe(id, title, recipe, Instant.DISTANT_PAST, Instant.DISTANT_PAST)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())

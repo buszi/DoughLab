@@ -1,9 +1,7 @@
 package io.buszi.kitchenlab.core.database.repository
 
 import io.buszi.kitchenlab.core.database.dao.RecipeDao
-import io.buszi.kitchenlab.core.database.entity.RecipeCheckEntity
 import io.buszi.kitchenlab.core.database.entity.RecipeEntity
-import io.buszi.kitchenlab.core.database.entity.RecipeWithChecks
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -38,22 +36,11 @@ internal class RoomRecipeRepository(
 
     override suspend fun deleteRecipe(recipeId: String) = dao.deleteRecipe(recipeId)
 
-    override suspend fun setIngredientChecked(recipeId: String, ingredientId: String, checked: Boolean) =
-        if (checked) dao.addCheck(RecipeCheckEntity(recipeId, ingredientId)) else dao.deleteCheck(recipeId, ingredientId)
-
-    override suspend fun clearChecks(recipeId: String) = dao.deleteChecks(recipeId)
-
-    private fun RecipeWithChecks.toSavedRecipe(): SavedRecipe {
-        val content = RecipeJson.decode(recipe.contentJson)
-        val ingredientIds = content?.ingredients.orEmpty().map { it.id }.toSet()
-        return SavedRecipe(
-            id = recipe.id,
-            title = recipe.title,
-            recipe = content,
-            // Ticks of ingredients removed from the recipe are left in the table.
-            checkedIngredientIds = checks.map { it.ingredientId }.toSet() intersect ingredientIds,
-            createdAt = Instant.fromEpochMilliseconds(recipe.createdAtEpochMillis),
-            updatedAt = Instant.fromEpochMilliseconds(recipe.updatedAtEpochMillis),
-        )
-    }
+    private fun RecipeEntity.toSavedRecipe() = SavedRecipe(
+        id = id,
+        title = title,
+        recipe = RecipeJson.decode(contentJson),
+        createdAt = Instant.fromEpochMilliseconds(createdAtEpochMillis),
+        updatedAt = Instant.fromEpochMilliseconds(updatedAtEpochMillis),
+    )
 }

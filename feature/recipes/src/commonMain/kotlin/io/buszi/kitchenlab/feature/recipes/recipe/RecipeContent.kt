@@ -2,11 +2,8 @@ package io.buszi.kitchenlab.feature.recipes.recipe
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -20,7 +17,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -55,7 +51,6 @@ import io.buszi.kitchenlab.feature.recipes.recipe.component.ScalingCard
 import io.buszi.kitchenlab.feature.recipes.recipe.model.RecipeUiState
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_back
-import io.buszi.kitchenlab.feature.recipes.resources.recipe_clear_ticks
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_edit
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_ingredients
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_steps
@@ -108,44 +103,29 @@ internal fun RecipeContent(
                     )
                 }
                 item(key = "scaling") { ScalingCard(uiState, onEvent) }
-                ingredients(uiState, onEvent)
+                ingredients(uiState)
                 steps(uiState.recipe.stepSections)
             }
         }
     }
 }
 
-private fun LazyListScope.ingredients(state: RecipeUiState.Ready, onEvent: (RecipeEvent) -> Unit) {
+private fun LazyListScope.ingredients(state: RecipeUiState.Ready) {
     if (state.recipe.ingredients.isEmpty()) return
-    item { IngredientsTitle(hasTicks = state.tickedIds.isNotEmpty(), onClearTicks = { onEvent(RecipeEvent.ClearTicks) }) }
+    item { PartTitle(stringResource(Res.string.recipe_ingredients)) }
     var index = 0
     for (section in state.recipe.ingredientSections) {
         section.title?.let { title -> item { SectionTitle(title) } }
         val first = index
         itemsIndexed(section.ingredients, key = { _, ingredient -> ingredient.id }) { offset, ingredient ->
-            IngredientItem(state, ingredient, onEvent, testTag = "recipe_ingredient_${first + offset}")
+            IngredientItem(state, ingredient, testTag = "recipe_ingredient_${first + offset}")
         }
         index += section.ingredients.size
     }
 }
 
 @Composable
-private fun IngredientsTitle(hasTicks: Boolean, onClearTicks: () -> Unit) {
-    // As high as the button, so that the list doesn't jump when it shows.
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = Spacing.minTouchTarget), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = stringResource(Res.string.recipe_ingredients),
-            modifier = Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
-        if (hasTicks) {
-            TextButton(onClearTicks, Modifier.testTag("btn_clear_ticks")) { Text(stringResource(Res.string.recipe_clear_ticks)) }
-        }
-    }
-}
-
-@Composable
-private fun IngredientItem(state: RecipeUiState.Ready, ingredient: RecipeIngredient, onEvent: (RecipeEvent) -> Unit, testTag: String) {
+private fun IngredientItem(state: RecipeUiState.Ready, ingredient: RecipeIngredient, testTag: String) {
     val quantity = ingredient.quantity
     IngredientRow(
         name = ingredient.name,
@@ -153,8 +133,8 @@ private fun IngredientItem(state: RecipeUiState.Ready, ingredient: RecipeIngredi
             is Quantity.Amount -> approximateText(state.displayAmount(ingredient, quantity))
             is Quantity.TextOnly -> quantity.text
         },
-        checked = ingredient.id in state.tickedIds,
-        onCheckedChange = { onEvent(RecipeEvent.TickIngredient(ingredient.id, it)) },
+        checked = false,
+        onCheckedChange = null,
         modifier = Modifier.testTag(testTag),
         supportingText = plainText(ingredient.note).ifBlank { null },
         amountModifier = Modifier.testTag("${testTag}_amount"),
@@ -203,7 +183,6 @@ private fun RecipePreview() {
         isScaled = true,
         mainAmount = DisplayAmount(800.0, null, DisplayUnit.GRAM),
         servings = DisplayAmount(13.0, null, DisplayUnit.NONE, isApproximate = true),
-        tickedIds = setOf("2"),
     )
     PreviewSurface { RecipeContent(state, {}, {}, {}) }
 }

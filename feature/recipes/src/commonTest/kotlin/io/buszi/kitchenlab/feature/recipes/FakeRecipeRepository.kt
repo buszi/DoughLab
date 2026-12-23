@@ -28,14 +28,7 @@ internal class FakeRecipeRepository(initial: List<SavedRecipe> = emptyList()) : 
         recipes.value = recipes.value.filterNot { it.id == recipeId }
     }
 
-    override suspend fun setIngredientChecked(recipeId: String, ingredientId: String, checked: Boolean) = editTicks(recipeId) { if (checked) it + ingredientId else it - ingredientId }
-    override suspend fun clearChecks(recipeId: String) = editTicks(recipeId) { emptySet() }
-
-    private fun editTicks(recipeId: String, edit: (Set<String>) -> Set<String>) {
-        recipes.value = recipes.value.map { if (it.id == recipeId) it.copy(checkedIngredientIds = edit(it.checkedIngredientIds)) else it }
-    }
-
     companion object {
-        fun saved(id: String, recipe: Recipe) = SavedRecipe(id, recipe.title, recipe, emptySet(), Instant.DISTANT_PAST, Instant.DISTANT_PAST)
+        fun saved(id: String, recipe: Recipe) = SavedRecipe(id, recipe.title, recipe, Instant.DISTANT_PAST, Instant.DISTANT_PAST)
     }
 }

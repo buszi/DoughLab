@@ -15,15 +15,12 @@ interface RecipeRepository {
     suspend fun createRecipe(recipe: Recipe): String
 
     /**
-     * Replaces the recipe. Ingredients that keep their id stay ticked.
+     * Replaces the recipe. Copies planned from it earlier stay as they are.
      *
      * @throws NoSuchElementException if it does not exist, so that what the user typed isn't lost unnoticed.
      */
     suspend fun updateRecipe(recipeId: String, recipe: Recipe)
 
+    /** Copies planned from it stay. */
     suspend fun deleteRecipe(recipeId: String)
-
-    suspend fun setIngredientChecked(recipeId: String, ingredientId: String, checked: Boolean)
-
-    suspend fun clearChecks(recipeId: String)
 }

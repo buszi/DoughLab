@@ -419,8 +419,41 @@ The user talks a recipe through with Gemini, a skill writes it in a fixed format
 * **Acceptance Criteria:**
   * Sharing text works with the app closed and open, and doesn't replace a recipe being edited without asking.
 
+### Task 13.6: Storing Planned Recipes (`:core:database`)
+
+* \[x\] **Task 13.6 Complete**
+* **Scope:**
+  * A recipe is a template. Planning it for a date makes a separate copy with its own size, date and ticks, like a bake. Finishing one archives it with the time, and deleting removes it for good.
+  * The database goes from version 1 to 2 with a migration. Ticks on recipes are dropped, and the recipe screen loses its checkboxes.
+* **Acceptance Criteria:**
+  * Device tests cover planning, ticking, resizing, finishing and deleting. A finished one is still stored but no longer listed as planned, and a changed or deleted recipe leaves its planned copy alone.
+  * A version 1 database with data opens in version 2 and keeps its plans, bakes and recipes.
+
+### Task 13.7: Planning a Recipe (`:feature:recipes`)
+
+* \[ \] **Task 13.7 Complete**
+* **Scope:**
+  * The recipe is always shown in its original size, with a `Plan` button. Its sheet asks for the size, by the main ingredient or the servings, and for the day and time to eat.
+  * The planned recipe has its date, progress, checkboxes, `Clear ticks`, steps and the size, which can still be changed. `Finish` asks first and archives it, `Delete` removes one planned by mistake.
+  * The day and time steppers move from the baking sheet to `:core:ui`.
+* **Acceptance Criteria:**
+  * `commonTest` covers dates, size and progress.
+  * End-to-end tests plan a recipe in another size, tick ingredients, restart the app and finish it, in EN and PL, and the original stays unchanged.
+
+### Task 13.8: Tabs on the Recipes Screen (`:feature:recipes`)
+
+* \[ \] **Task 13.8 Complete**
+* **Scope:**
+  * `Planned` lists the next one first, with its date and progress, and `Recipes` is the list from before. Search filters both, and the `+` button is only on `Recipes`.
+  * The section opens on `Planned` if something is planned, else on `Recipes`. Planning leads to `Planned`, and finishing the last one back to `Recipes`.
+  * The tab row moves from DoughLab's home to `:core:ui`, and DoughLab looks the same as before.
+* **Acceptance Criteria:**
+  * `commonTest` covers the order, search and starting tab.
+  * The chosen tab survives process death, and the end-to-end suite passes on a shrunk build.
+
 ### Later, Not in This Phase
 
+* **Archive:** a screen that shows when and how something was made, from the finished planned recipes, and perhaps also DoughLab's bakes, which are still deleted when they end.
 * **Editing a saved recipe with Gemini:** the recipe screen hands the recipe to Gemini in the format of Phase 13, and pasting the result back updates that recipe, after a preview of what changed. Research first whether the app can open Gemini with the prompt already filled in. Until then, pasting always makes a new recipe.
 * **Gemini saving recipes directly:** needs acceptance into Google's Connected Apps preview, a paid developer account and every version uploaded to Google Play's internal testing. Publishing isn't needed. Judged too complicated for now.
 * **Recipe from a link or free text:** read the recipe data many sites embed in their pages first, and use on-device AI only for the rest. The result always opens in the editor before it is saved.

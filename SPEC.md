@@ -230,7 +230,7 @@ A section of its own for dishes written from start to end, such as an orzotto or
 * **Amounts in texts:** in steps and notes, the editor recognises numbers and ranges followed by a weight or volume unit, spoons included, in English and Polish spelling (`1,3 l`, `~170 g`, `20 dag`, `2 łyżki`). It highlights them, and the user can turn scaling off for each. It is off from the start for the weight of one piece (`2 x 125 g`, `po 125 g`, `125 g each`). Times, temperatures and percentages are never recognised. The text is stored as parts, plain or amount, so that later changes to the recognition don't alter saved recipes.
 * **Scaling:** one factor for the whole recipe, set through the main ingredient (500 g → 800 g is × 1.6) or the servings. The main ingredient must have a single number as its amount. Without one, only servings can be changed. Scaling never changes the saved recipe.
 * **Rounding:** only for display of a scaled recipe, never in the calculation. Weights and volumes are rounded to steps that grow with the amount (272 g → 270 g, 2080 ml → 2.1 l) and spoons to halves, or quarters below one. Servings and pieces are rounded to whole numbers from 3 up and to tenths below, and marked as approximate if that changes them (*"about 13"*).
-* **Shopping:** ingredients can be ticked off, and all ticks cleared at once. Ticks belong to the recipe but aren't part of its content.
+* **Planning:** a recipe is a template without dates or ticks. Planning it for a day and time makes a copy with its own size, checklist and progress, so changing or deleting the recipe doesn't touch what was planned. The same recipe can be planned several times. Finishing a planned recipe archives it with its size, ticks and dates. Deleting is for those planned by mistake.
 
 ### 5.6 Recipes from Gemini
 
@@ -287,8 +287,17 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `contentJson: String` (the whole `Recipe` from `:core:recipe`, never scaled)
    * `createdAtEpochMillis: Long`
    * `updatedAtEpochMillis: Long`
-6. `RecipeCheckEntity` (one row for each ingredient ticked off)
-   * `recipeId: String` (FK -> `RecipeEntity.id`, `ON DELETE CASCADE`)
+6. `PlannedRecipeEntity` (a copy of a recipe planned for a date)
+   * `id: String` (UUID)
+   * `recipeId: String` (where it was copied from; no foreign key, because the copy outlives it)
+   * `title: String`
+   * `contentJson: String` (the whole `Recipe`, never scaled)
+   * `sizeJson: String` (the `ChosenSize` to scale it to)
+   * `plannedForEpochMillis: Long`
+   * `createdAtEpochMillis: Long`
+   * `finishedAtEpochMillis: Long?` (null while it is planned; after that it is only kept for an archive)
+7. `PlannedRecipeCheckEntity` (one row for each ingredient ticked off)
+   * `plannedRecipeId: String` (FK -> `PlannedRecipeEntity.id`, `ON DELETE CASCADE`)
    * `ingredientId: String`
 
 ### Room KMP Implementation Rules (`expect/actual` Builder)

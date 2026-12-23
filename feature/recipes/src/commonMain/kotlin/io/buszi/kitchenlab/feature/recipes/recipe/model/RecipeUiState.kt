@@ -16,7 +16,6 @@ internal sealed interface RecipeUiState {
     /**
      * @property recipe already scaled.
      * @property factor how many times bigger it is than the saved one.
-     * @property tickedIds ingredients ticked off while shopping.
      * @property mainAmount of the main ingredient, or null if there is none. A number the user chose isn't rounded.
      */
     data class Ready(
@@ -25,7 +24,6 @@ internal sealed interface RecipeUiState {
         val isScaled: Boolean,
         val mainAmount: DisplayAmount?,
         val servings: DisplayAmount,
-        val tickedIds: Set<String> = emptySet(),
     ) : RecipeUiState {
 
         val mainIngredient: RecipeIngredient? get() = recipe.ingredients.find { it.id == recipe.mainIngredientId }

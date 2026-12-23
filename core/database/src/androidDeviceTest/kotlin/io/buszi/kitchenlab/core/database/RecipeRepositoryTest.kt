@@ -3,15 +3,6 @@ package io.buszi.kitchenlab.core.database
 import android.database.sqlite.SQLiteDatabase
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.database.repository.SavedRecipe
-import io.buszi.kitchenlab.core.model.topping.Topping
-import io.buszi.kitchenlab.core.recipe.model.IngredientSection
-import io.buszi.kitchenlab.core.recipe.model.Quantity
-import io.buszi.kitchenlab.core.recipe.model.Recipe
-import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
-import io.buszi.kitchenlab.core.recipe.model.RecipeStep
-import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
-import io.buszi.kitchenlab.core.recipe.model.StepSection
-import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
@@ -25,16 +16,7 @@ class RecipeRepositoryTest : DatabaseTest() {
 
     private val repository get() = app.koin.get<RecipeRepository>()
 
-    private val barley = RecipeIngredient("barley", "Kasza jęczmienna", Quantity.Amount(500.0, unit = RecipeUnit.GRAM))
-    private val garlic = RecipeIngredient("garlic", "Garlic", Quantity.Amount(4.0, 5.0, RecipeUnit.CLOVE), recognize("about 20 g"))
-    private val sage = RecipeIngredient("sage", "Sage", Quantity.TextOnly("a few leaves"))
-    private val recipe = Recipe(
-        title = "Barley with squash",
-        servings = 8.0,
-        ingredientSections = listOf(IngredientSection("Base", listOf(barley, garlic)), IngredientSection("Topping", listOf(sage))),
-        stepSections = listOf(StepSection(steps = listOf(RecipeStep("Cook", recognize("Wlej ~1,3 l bulionu i gotuj 20 min."))))),
-        mainIngredientId = "barley",
-    )
+    private val recipe = SampleRecipe.recipe
 
     private suspend fun saved(id: String): SavedRecipe = assertNotNull(repository.observeRecipe(id).first())
 
@@ -43,7 +25,7 @@ class RecipeRepositoryTest : DatabaseTest() {
         val id = repository.createRecipe(recipe)
         stop()
         start()
-        assertEquals(SavedRecipe(id, recipe.title, recipe, emptySet(), clock.now, clock.now), saved(id))
+        assertEquals(SavedRecipe(id, recipe.title, recipe, clock.now, clock.now), saved(id))
     }
 
     @Test
@@ -57,7 +39,7 @@ class RecipeRepositoryTest : DatabaseTest() {
         clock.now += 1.hours
         val changed = recipe.copy(title = "Renamed", servings = 4.0)
         repository.updateRecipe(first, changed)
-        assertEquals(SavedRecipe(first, "Renamed", changed, emptySet(), createdAt, clock.now), saved(first))
+        assertEquals(SavedRecipe(first, "Renamed", changed, createdAt, clock.now), saved(first))
         assertEquals(listOf(first, second), repository.observeRecipes().first().map { it.id })
     }
 
@@ -68,33 +50,12 @@ class RecipeRepositoryTest : DatabaseTest() {
     }
 
     @Test
-    fun ticksBelongToOneRecipeAndSurviveEditing() = runBlocking {
-        val id = repository.createRecipe(recipe)
-        val other = repository.createRecipe(recipe)
-        // Twice, as after a double tap.
-        repeat(2) { repository.setIngredientChecked(id, "barley", true) }
-        repository.setIngredientChecked(id, "sage", true)
-        repository.setIngredientChecked(id, "garlic", true)
-        repository.setIngredientChecked(id, "garlic", false)
-        assertEquals(setOf("barley", "sage"), saved(id).checkedIngredientIds)
-        assertEquals(emptySet(), saved(other).checkedIngredientIds)
-
-        repository.updateRecipe(id, recipe.copy(ingredientSections = recipe.ingredientSections.take(1)))
-        assertEquals(setOf("barley"), saved(id).checkedIngredientIds)
-        repository.clearChecks(id)
-        assertEquals(emptySet(), saved(id).checkedIngredientIds)
-    }
-
-    @Test
-    fun deletingARecipeRemovesItsTicksAndKeepsTheOthers() = runBlocking {
+    fun deletingARecipeKeepsTheOthers() = runBlocking {
         val deleted = repository.createRecipe(recipe)
         val kept = repository.createRecipe(recipe)
-        for (id in listOf(deleted, kept)) repository.setIngredientChecked(id, "barley", true)
         repository.deleteRecipe(deleted)
-
         assertNull(repository.observeRecipe(deleted).first())
-        assertEquals(1L, rowCount("recipe_check"))
-        assertEquals(setOf("barley"), saved(kept).checkedIngredientIds)
+        assertEquals(listOf(kept), repository.observeRecipes().first().map { it.id })
     }
 
     @Test
