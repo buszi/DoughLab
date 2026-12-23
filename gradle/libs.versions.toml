@@ -1,6 +1,6 @@
 [versions]
 # The app's own version. Raise it before running the release workflow.
-kitchenlab = "2.1.0"
+kitchenlab = "2.2.0"
 
 agp = "9.3.1"
 android-compileSdk = "37"
