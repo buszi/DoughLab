@@ -12,6 +12,7 @@ import androidx.room3.PrimaryKey
  * @property contentJson the whole `Recipe`, unscaled.
  * @property sizeJson the `ChosenSize` to scale it to.
  * @property finishedAtEpochMillis null while it is planned. After that it is only kept for the archive.
+ * @property cookingStep index of the step last shown while cooking, counted through all sections.
  */
 @Entity(tableName = "planned_recipe")
 data class PlannedRecipeEntity(
@@ -25,4 +26,5 @@ data class PlannedRecipeEntity(
     val finishedAtEpochMillis: Long? = null,
     val rating: Int? = null,
     @ColumnInfo(defaultValue = "") val note: String = "",
+    @ColumnInfo(defaultValue = "0") val cookingStep: Int = 0,
 )

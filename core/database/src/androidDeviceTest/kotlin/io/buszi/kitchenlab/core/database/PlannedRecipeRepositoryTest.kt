@@ -81,6 +81,18 @@ class PlannedRecipeRepositoryTest : DatabaseTest() {
     }
 
     @Test
+    fun theCookingStepBelongsToOnePlannedRecipeAndSurvivesReopening() = runBlocking {
+        val recipeId = recipes.createRecipe(recipe)
+        val id = plan(recipeId)
+        val other = plan(recipeId)
+        assertEquals(0, planned(id).cookingStep)
+        repository.setCookingStep(id, 2)
+        stop()
+        start()
+        assertEquals(2 to 0, planned(id).cookingStep to planned(other).cookingStep)
+    }
+
+    @Test
     fun aFinishedOneIsKeptButNoLongerListed() = runBlocking {
         val recipeId = recipes.createRecipe(recipe)
         val id = plan(recipeId)

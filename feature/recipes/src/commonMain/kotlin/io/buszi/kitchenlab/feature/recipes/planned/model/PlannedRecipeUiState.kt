@@ -23,6 +23,7 @@ internal sealed interface PlannedRecipeUiState {
     /**
      * @property tickedIds ingredients that are ready.
      * @property lastResult how the same recipe turned out the last time. Null in the archive, or if it never got a result.
+     * @property cookingStep index of the step last shown while cooking.
      * @property look that of the recipe it was copied from, or the common one if that was deleted.
      */
     data class Ready(
@@ -32,5 +33,6 @@ internal sealed interface PlannedRecipeUiState {
         override val archived: ArchivedUi? = null,
         val lastResult: LastResultUi? = null,
         val look: RecipeLook = RecipeLook(),
+        val cookingStep: Int = 0,
     ) : PlannedRecipeUiState
 }

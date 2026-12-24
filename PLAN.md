@@ -856,7 +856,7 @@ A planned recipe can be followed step by step at the counter, with timers. See `
 
 ### Task 20.1: Steps (`:core:database`, `:feature:recipes`)
 
-* \[ \] **Task 20.1 Complete**
+* \[x\] **Task 20.1 Complete**
 * **Scope:**
   * `Cook` on a planned recipe opens one step per page in large text, in the planned size, with progress and the section's name. Swiping or large buttons move between steps, and all ingredients are in a sheet. The screen stays on.
   * The current step is saved with the planned recipe (database version 4 to 5, with a migration). The last page leads to `Finish`.

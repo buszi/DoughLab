@@ -58,6 +58,8 @@ internal class RoomPlannedRecipeRepository(
 
     override suspend fun clearChecks(id: String) = dao.deleteChecks(id)
 
+    override suspend fun setCookingStep(id: String, step: Int) = dao.setCookingStep(id, step)
+
     override suspend fun finish(id: String) = dao.finish(id, clock.now().toEpochMilliseconds())
 
     override suspend fun setResult(id: String, result: CookingResult) = dao.setResult(id, result.rating, result.note.trim())
@@ -79,6 +81,7 @@ internal class RoomPlannedRecipeRepository(
             createdAt = Instant.fromEpochMilliseconds(planned.createdAtEpochMillis),
             finishedAt = planned.finishedAtEpochMillis?.let(Instant::fromEpochMilliseconds),
             result = CookingResult(planned.rating, planned.note),
+            cookingStep = planned.cookingStep,
         )
     }
 }

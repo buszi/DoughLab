@@ -73,6 +73,13 @@ class PlannedRecipeViewModelTest {
     }
 
     @Test
+    fun knowsWhereCookingStopped() = test {
+        assertEquals(0, state.cookingStep)
+        repository.setCookingStep("1", 2)
+        assertEquals(2, state.cookingStep)
+    }
+
+    @Test
     fun looksLikeTheRecipeItWasCopiedFrom() = test {
         assertEquals(RecipeLook(), state.look)
         recipes.recipes.value = listOf(

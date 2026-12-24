@@ -49,6 +49,9 @@ interface PlannedRecipeDao {
     @Query("UPDATE planned_recipe SET sizeJson = :sizeJson WHERE id = :id")
     suspend fun setSize(id: String, sizeJson: String)
 
+    @Query("UPDATE planned_recipe SET cookingStep = :step WHERE id = :id")
+    suspend fun setCookingStep(id: String, step: Int)
+
     /** The first time counts, in case of a double tap. */
     @Query("UPDATE planned_recipe SET finishedAtEpochMillis = :finishedAt WHERE id = :id AND finishedAtEpochMillis IS NULL")
     suspend fun finish(id: String, finishedAt: Long)

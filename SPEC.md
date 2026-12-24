@@ -267,7 +267,7 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 
 ### 5.8 Cooking Mode (`:feature:recipes`, Phase 20)
 
-* **Steps:** `Cook` on a planned recipe shows one step per page in large text, in the planned size, and keeps the screen on. The current step is saved with the planned recipe. All ingredients are in a sheet, not matched to steps. Neither templates nor archived recipes have it.
+* **Steps:** `Cook` on a planned recipe shows one step per page in large text, in the planned size, and keeps the screen on. The current step is saved with the planned recipe, so `Cook` goes on from it, also after the app was closed. The last step has `Finish` in place of `Next`, which asks for the result like the planned recipe does and then closes both screens. All ingredients are in a sheet, not matched to steps. Neither templates nor archived recipes have it.
 * **Times:** `DurationRecognizer` finds them in the steps' texts when they are shown. They are never saved and never scale.
 * **Timers:** a time in a step starts a timer named after it, a range with its shorter end. Several run at once next to the dough timer (5.4). Each rings until it is stopped or gets another minute, also on a locked phone, and survives a restart of the app or phone.
 
@@ -322,6 +322,7 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `createdAtEpochMillis: Long`
    * `finishedAtEpochMillis: Long?` (null while it is planned; after that it is only kept for the archive)
    * `rating: Int?` and `note: String` (as in `SavedPlanEntity`)
+   * `cookingStep: Int` (index of the step last shown while cooking, counted through all sections; 0 at first, added in version 5)
 6. `PlannedRecipeCheckEntity` (one row for each ingredient ticked off)
    * `plannedRecipeId: String` (FK -> `PlannedRecipeEntity.id`, `ON DELETE CASCADE`)
    * `ingredientId: String`

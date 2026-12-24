@@ -32,6 +32,9 @@ interface PlannedRecipeRepository {
 
     suspend fun clearChecks(id: String)
 
+    /** @param step index of the step shown while cooking, counted through all sections. */
+    suspend fun setCookingStep(id: String, step: Int)
+
     /** Archives it as it is now. */
     suspend fun finish(id: String)
 

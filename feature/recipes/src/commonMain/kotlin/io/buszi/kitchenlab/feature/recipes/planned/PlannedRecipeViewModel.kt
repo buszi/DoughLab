@@ -94,6 +94,6 @@ internal class PlannedRecipeViewModel(
         if (planned == null || archived != null && wasPlanned) return PlannedRecipeUiState.Closed
         wasPlanned = archived == null
         val recipe = planned.recipe ?: return PlannedRecipeUiState.Unreadable(planned.title, archived, look)
-        return PlannedRecipeUiState.Ready(recipe.inSize(chosen ?: planned.size), planned.plannedFor, planned.checkedIngredientIds, archived, lastResult, look)
+        return PlannedRecipeUiState.Ready(recipe.inSize(chosen ?: planned.size), planned.plannedFor, planned.checkedIngredientIds, archived, lastResult, look, planned.cookingStep)
     }
 }

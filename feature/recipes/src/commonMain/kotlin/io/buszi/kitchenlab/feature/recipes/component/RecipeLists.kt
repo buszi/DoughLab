@@ -65,6 +65,15 @@ internal fun LazyListScope.recipeIngredients(
             titleAction()
         }
     }
+    ingredientSections(scaled, tickedIds, onTick)
+}
+
+/** [recipeIngredients] without the heading. */
+internal fun LazyListScope.ingredientSections(
+    scaled: ScaledRecipe,
+    tickedIds: Set<String>? = null,
+    onTick: (ingredientId: String, isTicked: Boolean) -> Unit = { _, _ -> },
+) {
     var index = 0
     for (section in scaled.recipe.ingredientSections) {
         section.title?.let { title -> item { SectionTitle(title) } }

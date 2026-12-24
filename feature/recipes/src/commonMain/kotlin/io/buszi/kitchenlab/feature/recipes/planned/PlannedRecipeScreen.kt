@@ -15,6 +15,7 @@ import org.koin.core.parameter.parametersOf
 internal fun PlannedRecipeScreen(
     route: PlannedRecipeRoute,
     onOpenArchived: (plannedRecipeId: String) -> Unit,
+    onCook: () -> Unit,
     onBack: () -> Unit,
     viewModel: PlannedRecipeViewModel = koinViewModel { parametersOf(route) },
 ) {
@@ -24,5 +25,5 @@ internal fun PlannedRecipeScreen(
     LaunchedEffect(uiState) {
         if (uiState == PlannedRecipeUiState.Closed) currentOnBack()
     }
-    PlannedRecipeContent(uiState, viewModel::onEvent, onOpenArchived, onBack)
+    PlannedRecipeContent(uiState, viewModel::onEvent, onOpenArchived, onCook, onBack)
 }

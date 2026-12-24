@@ -258,4 +258,9 @@
     <string name="archived_delete">Delete from archive</string>
     <string name="archived_delete_title">Delete from the archive?</string>
     <string name="archived_delete_message">This dish, its rating and its note will be gone for good. Your saved recipes stay as they are.</string>
+    <string name="cooking_start">Cook</string>
+    <string name="cooking_continue">Continue from step %1$d</string>
+    <string name="cooking_progress">Step %1$d of %2$d</string>
+    <string name="cooking_previous">Previous step</string>
+    <string name="cooking_next">Next</string>
 </resources>

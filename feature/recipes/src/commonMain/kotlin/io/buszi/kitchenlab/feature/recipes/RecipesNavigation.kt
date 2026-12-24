@@ -3,6 +3,7 @@ package io.buszi.kitchenlab.feature.recipes
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import io.buszi.kitchenlab.feature.recipes.archive.RecipeArchiveScreen
+import io.buszi.kitchenlab.feature.recipes.cooking.CookingScreen
 import io.buszi.kitchenlab.feature.recipes.editor.RecipeEditorScreen
 import io.buszi.kitchenlab.feature.recipes.list.RecipeListScreen
 import io.buszi.kitchenlab.feature.recipes.planned.PlannedRecipeScreen
@@ -28,6 +29,10 @@ data object RecipeArchiveRoute : NavKey
 /** A planned recipe, or a finished one. */
 @Serializable
 data class PlannedRecipeRoute(val plannedRecipeId: String) : NavKey
+
+/** The steps of a planned recipe one by one. Opened only from its [PlannedRecipeRoute]. */
+@Serializable
+data class CookingRoute(val plannedRecipeId: String) : NavKey
 
 /**
  * @property recipeId null to write a new recipe.
@@ -56,6 +61,7 @@ val recipesRoutes = SerializersModule {
         subclass(RecipeRoute::class)
         subclass(RecipeArchiveRoute::class)
         subclass(PlannedRecipeRoute::class)
+        subclass(CookingRoute::class)
         subclass(RecipeEditorRoute::class)
         subclass(TagListRoute::class)
         subclass(TagRoute::class)
@@ -85,6 +91,24 @@ fun EntryProviderScope<NavKey>.recipesEntries(onOpen: (NavKey) -> Unit, onBack: 
     entry<TagListRoute> { TagListScreen(onOpen = { onOpen(TagRoute(it)) }, onOpenNew = { onOpen(TagRoute(it, isNew = true)) }, onBack = onBack) }
     entry<TagRoute> { TagScreen(it, onBack = onBack) }
     entry<RecipeArchiveRoute> { RecipeArchiveScreen(onOpen = { onOpen(PlannedRecipeRoute(it)) }, onBack = onBack) }
-    entry<PlannedRecipeRoute> { PlannedRecipeScreen(it, onOpenArchived = { id -> onOpen(PlannedRecipeRoute(id)) }, onBack = onBack) }
+    entry<PlannedRecipeRoute> { route ->
+        PlannedRecipeScreen(
+            route = route,
+            onOpenArchived = { onOpen(PlannedRecipeRoute(it)) },
+            onCook = { onOpen(CookingRoute(route.plannedRecipeId)) },
+            onBack = onBack,
+        )
+    }
+    entry<CookingRoute> {
+        CookingScreen(
+            route = it,
+            // The planned recipe below would only close too.
+            onFinished = {
+                onBack()
+                onBack()
+            },
+            onBack = onBack,
+        )
+    }
     entry<RecipeEditorRoute> { RecipeEditorScreen(it, onOpenShared = { onOpen(RecipeEditorRoute.forShared()) }, onClose = onBack) }
 }

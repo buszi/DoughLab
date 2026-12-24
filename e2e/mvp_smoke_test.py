@@ -1424,6 +1424,82 @@ tags: dinner, vegetarian
         app.tap("home_tab_plans")
         app.wait_for("saved_plan_card")
 
+    def test_planned_recipe_is_cooked_step_by_step_in_english(self):
+        self.check_cooking("en-US", progress="Step {} of 3", stock="Bring 2.4 l of stock to a boil.")
+
+    def test_planned_recipe_is_cooked_step_by_step_in_polish(self):
+        self.check_cooking("pl-PL", progress="Krok {} z 3", stock="Bring 2,4 l of stock to a boil.")
+
+    def check_cooking(self, locale: str, progress: str, stock: str):
+        """The step is still the same after going back and after both ways the app can end."""
+        app = self.app
+        app.start_fresh(locale)
+        app.share("# Orzotto\nservings: 8\n## Ingredients\n- Barley | 500 g | main\n- Stock | 1.5 l\n## Steps\n"
+                  "1. Stock | Bring {1.5 l} of stock to a boil.\n2. Barley | Cook it for 20 min.\n### To serve\n3. Thyme | Add it.")
+        app.wait_for("preview_content")
+        app.tap("btn_continue_in_editor")
+        app.tap("btn_save_recipe")
+        app.tap("recipe_card")
+        app.wait_for("btn_plan_recipe")
+        self.assertFalse(app.is_shown("btn_cook"), "Only a planned recipe can be cooked")
+        app.tap("btn_plan_recipe")
+        app.tap("size_main_value")
+        app.replace_text("input_size", "800")
+        app.tap("btn_set_size")
+        app.expect_text("size_main_value", "800 g")
+        app.tap("btn_confirm_plan")
+
+        def expect_step(number: int, tag: str = "cooking_step_{}_text"):
+            app.expect_text("cooking_progress", progress.format(number))
+            app.wait_for(tag.format(number))
+
+        app.wait_for("btn_cook")
+        app.tap("btn_cook")
+        expect_step(1)
+        app.expect_text("cooking_step_1_text", stock)
+        self.assertEqual("false", app.attribute("btn_previous_step", "enabled"))
+        self.assertFalse(app.is_shown("cooking_section_1"))
+        self.assertIn("KEEP_SCREEN_ON", app.adb("shell", "dumpsys", "window", "windows"))
+
+        app.tap("btn_cooking_ingredients")
+        app.expect_text("recipe_ingredient_1_amount", "2.4 l" if locale == "en-US" else "2,4 l")
+        self.assertEqual("false", app.attribute("recipe_ingredient_0", "checkable"))
+        app.back_until("btn_next_step")
+
+        app.tap("btn_next_step")
+        expect_step(2)
+        app.tap("btn_back")
+        app.wait_for("btn_finish_planned")
+        app.wait_for("btn_cook")
+        app.tap("btn_cook")
+        expect_step(2)
+        app.return_after_process_death()
+        expect_step(2)
+        app.swipe_sideways("next")
+        expect_step(3)
+        app.expect_text("cooking_section_3", "To serve")
+        app.wait_for("btn_finish_cooking")
+        app.tap("btn_previous_step")
+        expect_step(2)
+        app.tap("btn_next_step")
+        expect_step(3)
+
+        app.restart()
+        app.tap("section_recipes")
+        app.tap("planned_recipe_card")
+        app.wait_for("btn_cook")
+        app.tap("btn_cook")
+        expect_step(3)
+        self.finish("btn_finish_cooking", rating=4, note="More sage")
+        # The planned recipe closes together with its steps.
+        app.wait_for("recipe_card")
+        self.assertFalse(app.is_shown("btn_finish_planned"))
+        app.tap("btn_open_recipe_archive")
+        app.expect_text("archive_note", "More sage")
+        app.tap("archive_card")
+        app.expect_text("recipe_heading", "Orzotto")
+        self.assertFalse(app.is_shown("btn_cook"), "Cook in the archive")
+
     def test_finished_recipe_is_kept_in_the_archive_in_english(self):
         self.check_recipe_archive("en-US", size="Barley 800 g · about 13 servings", unscaled="Barley 500 g · 8 servings", stock="2.4 l")
 

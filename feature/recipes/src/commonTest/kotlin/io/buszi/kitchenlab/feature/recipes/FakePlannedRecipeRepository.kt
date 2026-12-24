@@ -42,6 +42,8 @@ internal class FakePlannedRecipeRepository(
 
     override suspend fun clearChecks(id: String) = change(id) { it.copy(checkedIngredientIds = emptySet()) }
 
+    override suspend fun setCookingStep(id: String, step: Int) = change(id) { it.copy(cookingStep = step) }
+
     override suspend fun finish(id: String) = change(id) { it.copy(finishedAt = Instant.DISTANT_FUTURE) }
 
     override suspend fun setResult(id: String, result: CookingResult) = change(id) { it.copy(result = result) }

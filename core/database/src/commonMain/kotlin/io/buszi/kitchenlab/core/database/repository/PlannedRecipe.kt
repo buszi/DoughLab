@@ -15,6 +15,7 @@ import kotlin.time.Instant
  * @property checkedIngredientIds ingredients ticked off, all of them in [recipe].
  * @property finishedAt null while it is planned.
  * @property result how it turned out.
+ * @property cookingStep index of the step last shown while cooking, counted through all sections. 0 until then.
  */
 data class PlannedRecipe(
     val id: String,
@@ -27,6 +28,7 @@ data class PlannedRecipe(
     val createdAt: Instant,
     val finishedAt: Instant?,
     val result: CookingResult = CookingResult(),
+    val cookingStep: Int = 0,
 ) {
     /** The date of a finished one, or null while it is planned. */
     val cookedAt: Instant? get() = finishedAt?.let { cookedAt(plannedFor, it) }

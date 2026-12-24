@@ -243,6 +243,7 @@
    * Steps, each on a white card of its own, so that the place is found again after looking away: a large number on a `52.dp` scalloped shape, a `titleLarge` title and `19.sp` text as wide as the card. Amounts that scale are bold and in `primary`.
 3. **Planned Recipe Screen:**
    * The same header, with when to eat it (`Sat 26 Dec, 19:00`) and a `ProgressWave` (`3/8 prepped`). `Finish` in the top bar opens the finish sheet. The delete button next to it, for one planned by mistake, also asks.
+   * `Cook` at the bottom of the header, as wide as the card and in the recipe's colour. Once cooking has gone past the first step, it says `Continue from step 3`. Left out if there are no steps.
    * `LastResultCard`, above the scaling card.
    * The same scaling card. A changed size is saved and the ticks stay.
    * Ingredients with checkboxes, which turn olive and round once ticked, `Clear ticks` next to their heading once something is ticked, and the share button, disabled once everything is. Steps as on the recipe screen.
@@ -270,6 +271,12 @@
    * Sharing text to KitchenLab from another app shows the same preview. A waiting editor or an open preview takes the shared recipe, so a corrected one replaces the first. Over a recipe being edited it opens on top, and closing or saving it leads back to that recipe.
    * **Change with Gemini** on a saved recipe opens a screen with two numbered cards, `Copy prompt` and `Paste from clipboard`, which waits like the editor. The preview then has a `What changed` card in `secondaryContainer`, which names the changed basics and tags and counts changed, added and removed lines, or says that nothing changed.
    * In that preview, new and changed lines have a small label with an icon: `Added` in `secondaryContainer`, `Changed` in `tertiaryContainer` with only what is different after `Before:`. Removed ones are listed under the ingredients and steps, with `Removed` in `errorContainer`. The old title, servings, description and main ingredient are under the new ones.
+
+7. **Cooking Screen:** made to be read from a distance and used with dirty hands. The screen stays on.
+   * The recipe's title and a basket button in the top bar, and under it a `ProgressWave` with `Step 2 of 6`.
+   * One step per page, which can be swiped: its number on a `64.dp` scalloped shape, the section's name in `primary`, a `headlineMedium` title and `26.sp` text. A long step scrolls.
+   * Always at the bottom, `72.dp` high: a round button to the previous step and a wide `Next`, which is `Finish` on the last step.
+   * The basket opens a sheet with all ingredients in the planned size, without checkboxes, because a ticked one is dimmed and here its amount is looked up.
 
 ### Screen 7: Home (`:feature:home`)
 
