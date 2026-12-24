@@ -664,6 +664,107 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 ---
 
+## Phase 17: Visual Overhaul
+
+The app works but looks basic: nearly every screen is flat outlined cards, there are few icons, and almost nothing moves. This phase redoes how every screen looks and moves. It changes nothing about what the app does or saves.
+
+**Decisions:**
+
+* **Look: warm and expressive.** The colours stay, but are used more boldly: filled cards in colour, bigger titles and key numbers, rounded shapes behind icons, and an icon for each category, step and kind of ingredient. No drawn illustrations.
+* **Motion: lively.** Quick and springy, never in the way: nothing waits for an animation before it can be tapped. No celebrations or details that move by themselves.
+* The look is tried on real screens first (17.1). The other tasks start only after the user has approved it in the test app.
+* All of it comes from the Material 3, Compose and Navigation 3 versions already in the project. No new library.
+* Animations use the theme's `MotionScheme`, never durations or springs written into a screen. They must respect Android's "Remove animations" setting.
+* Icons are single-colour vectors in one style (Material Symbols, rounded and filled). An icon never replaces a label that is needed to understand something.
+* DESIGN.md section 1 still holds: readable from across the counter, `48.dp` touch targets, tabular numerals. Numbers that change by themselves must not jitter.
+* Test tags stay. Where a swipe or transition shows two screens at once, a tag may briefly exist twice, so the tests wait for the old one to go.
+
+Every task updates DESIGN.md, has previews in light and dark, and is checked with screenshots in both themes and both languages, with large text (font scale 1.5), and with the end-to-end tests its screens use.
+
+### Task 17.1: Look and Motion on Real Screens (`:core:ui`, `:composeApp`, `:feature:home`, `:core:planner`)
+
+* \[ \] **Task 17.1 Complete**
+* **Scope:**
+  * **Theme:** the expressive motion scheme, larger shapes and type, and which colour a card gets for what, all in `:core:ui`. DESIGN.md sections 1 to 4 describe them.
+  * **DoughLab's first screen:** the tabs swipe sideways, with the underline following the finger. New cards for planners, plans, bakes and the running timer, and a new search and bottom bar.
+  * **Plan screen:** a new header that shrinks while scrolling, swiping tabs, an icon for each step and ingredient, and a progress bar for the shopping list. Ticks spring, and the timeline shows how far the current step is.
+  * **Navigation:** a card grows into the screen it opens and back, also while the back gesture is being dragged. Other screens slide. The two sections fade into each other.
+  * Screens that aren't redone yet must still look right with the new theme.
+* **Acceptance Criteria:**
+  * The tabs can be swiped and tapped, and the chosen one still survives process death.
+  * A new dough category needs no change on Home, and gets its colour and icon through `PlannerDescriptor` or its category.
+  * With Android's animations turned off, every screen changes at once and nothing is lost.
+  * On the shrunk test app, `dumpsys gfxinfo` shows no more slow frames than before while swiping tabs and opening a plan.
+  * The full end-to-end suite passes.
+  * **The user has tried it in the test app and approved the look and motion**, or said what to change.
+
+### Task 17.2: Shared Components (`:core:ui`)
+
+* \[ \] **Task 17.2 Complete**
+* **Scope:**
+  * The components in DESIGN.md section 4 in the approved look: steppers, ingredient rows, timeline items, rating, result cards, search bar, empty states, sheets and dialogs.
+  * Numbers roll when changed, stars spring, sheets and dialogs share one layout with an icon, and list items slide when something is added, removed or reordered.
+  * One set of icons in `:core:ui` for what several modules use. Copies elsewhere are removed.
+* **Acceptance Criteria:**
+  * Previews show every component in all its states.
+  * Typing and dragging sliders and steppers stay instant: only what is shown is animated, never the value itself.
+  * TalkBack reads the final number once, not every step of an animation.
+
+### Task 17.3: Calculators (`:core:planner`, `:feature:pizza`, `:feature:focaccia`)
+
+* \[ \] **Task 17.3 Complete**
+* **Scope:**
+  * Pizza and focaccia calculators: grouped inputs with icons, pans drawn to their real proportions, and switching between Napoletana and Teglia with a slide.
+  * The results card shows what the dough is made of at a glance, expands smoothly, and its numbers roll while inputs change.
+  * The fermentation sheet shows the phases as a bar in proportion to their length.
+* **Acceptance Criteria:**
+  * Results are never behind the inputs: the end-to-end tests read the right number without waiting longer than now.
+  * The layout beside the inputs in wide windows still works.
+
+### Task 17.4: Baking, Toppings and Assistant (`:core:planner`)
+
+* \[ \] **Task 17.4 Complete**
+* **Scope:**
+  * The start baking and finish sheets, the toppings sheet and editor, and the assistant's chat, whose messages slide in and which shows that it is thinking.
+  * The change from a saved plan to a bake: the screen turns into the bake instead of being replaced at once.
+* **Acceptance Criteria:**
+  * The end-to-end tests for toppings, baking again and the timer pass.
+  * The assistant's chat is checked on the user's phone, since emulators have no AI.
+
+### Task 17.5: Recipes to Read and Plan (`:feature:recipes`)
+
+* \[ \] **Task 17.5 Complete**
+* **Scope:**
+  * The recipe list with swiping tabs, the recipe and planned recipe screens, the scaling card and the plan sheet.
+  * A recipe's card shows an icon from its first tag that has one. Recipes without one get a common icon.
+  * Steps are easy to follow while cooking: large numbers, and amounts that stand out.
+* **Acceptance Criteria:**
+  * Amounts change smoothly while scaling, and show the same numbers as before.
+  * The end-to-end tests for recipes, planning and the archive pass.
+
+### Task 17.6: Recipe Editor, Import and Tags (`:feature:recipes`)
+
+* \[ \] **Task 17.6 Complete**
+* **Scope:**
+  * The editor's cards open and close smoothly, and reordering lifts the card being moved. The import preview, the problems card and the tag screens get the new look.
+* **Acceptance Criteria:**
+  * Nothing typed is lost or moved from under the keyboard by an animation.
+  * The end-to-end tests for the editor, pasting, corrections and tags pass.
+
+### Task 17.7: Archive and Final Pass (all modules)
+
+* \[ \] **Task 17.7 Complete**
+* **Scope:**
+  * Both archives, and archived bakes and recipes.
+  * All screens next to each other: the same spacing, icons, wording and motion everywhere. What is no longer used is removed.
+  * The live timer's notification and the update card match the new look.
+* **Acceptance Criteria:**
+  * The full end-to-end suite passes on a shrunk build, and the app starts no slower than before the phase.
+  * Text and icons have enough contrast in both themes (WCAG AA).
+  * The user has used the finished app and is ready to release it.
+
+---
+
 ## Later, Not Planned Yet
 
 * Photos in the archive, and baking or cooking again straight from it.
