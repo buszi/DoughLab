@@ -866,7 +866,7 @@ A planned recipe can be followed step by step at the counter, with timers. See `
 
 ### Task 20.2: Finding Times (`:core:recipe`)
 
-* \[ \] **Task 20.2 Complete**
+* \[x\] **Task 20.2 Complete**
 * **Scope:**
   * `DurationRecognizer` finds times such as `20 min`, `1,5 godziny`, `1 h 30 min` and `20–25 min` in English and Polish texts. Nothing is saved, so it works on all recipes at once. Times never scale.
 * **Acceptance Criteria:**

@@ -268,7 +268,7 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 ### 5.8 Cooking Mode (`:feature:recipes`, Phase 20)
 
 * **Steps:** `Cook` on a planned recipe shows one step per page in large text, in the planned size, and keeps the screen on. The current step is saved with the planned recipe, so `Cook` goes on from it, also after the app was closed. The last step has `Finish` in place of `Next`, which asks for the result like the planned recipe does and then closes both screens. All ingredients are in a sheet, not matched to steps. Neither templates nor archived recipes have it.
-* **Times:** `DurationRecognizer` finds them in the steps' texts when they are shown. They are never saved and never scale.
+* **Times:** `DurationRecognizer` finds them in the steps' texts when they are shown. They are never saved and never scale. It reads English and Polish: numbers with hours, minutes or seconds (`20 min`, `1,5 godziny`, `20-minute`), several units together (`1 h 30 min`, `1h30`), ranges (`20–25 min`, `45 min do 1 godziny`) and common words (`pół godziny`, `an hour and a half`). Numbers written as words, such as `two hours`, days and anything over a week aren't found.
 * **Timers:** a time in a step starts a timer named after it, a range with its shorter end. Several run at once next to the dough timer (5.4). Each rings until it is stopped or gets another minute, also on a locked phone, and survives a restart of the app or phone.
 
 ---

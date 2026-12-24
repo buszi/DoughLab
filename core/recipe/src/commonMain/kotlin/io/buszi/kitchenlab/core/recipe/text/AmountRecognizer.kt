@@ -12,8 +12,8 @@ import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
  */
 object AmountRecognizer {
 
-    private const val SPACE = "[ \\u00A0\\u202F]"
-    private const val NUMBER = "(?:(?:\\d+$SPACE?)?[½¼¾⅓⅔]|(?:\\d+$SPACE)?\\d+/\\d+|\\d{1,3}(?:$SPACE\\d{3})+(?!\\d)|\\d+(?:[.,]\\d+)?)"
+    private const val SPACE = WrittenNumber.SPACE
+    private const val NUMBER = WrittenNumber.PATTERN
 
     /** What each unit is saved in, and how much of that it is. */
     private class WrittenUnit(val unit: RecipeUnit, val size: Double, val isSmall: Boolean, val spelling: String)
@@ -58,33 +58,18 @@ object AmountRecognizer {
     /** Reads a number typed on its own, such as "1,5" or "1 1/2". Null if it isn't one. */
     fun readNumber(text: String, unit: DisplayUnit): Double? {
         val number = text.trim().takeIf { Regex(NUMBER).matches(it) } ?: return null
-        return readNumber(number, isSmallUnit = unit == DisplayUnit.GRAM || unit == DisplayUnit.MILLILITER)
+        return WrittenNumber.read(number, isSmallUnit = unit == DisplayUnit.GRAM || unit == DisplayUnit.MILLILITER)
     }
 
     /** Null if the numbers make no sense as an amount, such as "0 g" or "5-3 g". */
     private fun readAmount(match: MatchResult): Quantity.Amount? {
         val (from, to, spelling) = match.destructured
         val written = units.first { Regex(it.spelling, RegexOption.IGNORE_CASE).matches(spelling) }
-        fun read(number: String) = readNumber(number, written.isSmall) * written.size
+        fun read(number: String) = WrittenNumber.read(number, written.isSmall) * written.size
         return try {
             Quantity.Amount(read(from), to.ifEmpty { null }?.let(::read), written.unit)
         } catch (_: IllegalArgumentException) {
             null
         }
     }
-
-    private fun readNumber(text: String, isSmallUnit: Boolean): Double {
-        val fraction = text.last()
-        fractions[fraction]?.let { return (text.dropLast(1).trim().toDoubleOrNull() ?: 0.0) + it }
-        if ('/' in text) {
-            val (whole, top, bottom) = Regex("(?:(\\d+)\\D)?(\\d+)/(\\d+)").matchEntire(text)!!.destructured
-            return (whole.toDoubleOrNull() ?: 0.0) + top.toDouble() / bottom.toDouble()
-        }
-        val digits = text.filter { it.isDigit() || it == '.' || it == ',' }
-        // Nobody weighs thousandths of a gram, so "1,500 g" and "1.500 g" are one and a half kilograms.
-        val isGrouped = isSmallUnit && Regex("[1-9]\\d{0,2}[.,]\\d{3}").matches(digits)
-        return if (isGrouped) digits.filter { it.isDigit() }.toDouble() else digits.replace(',', '.').toDouble()
-    }
-
-    private val fractions = mapOf('½' to 0.5, '¼' to 0.25, '¾' to 0.75, '⅓' to 1.0 / 3, '⅔' to 2.0 / 3)
 }
