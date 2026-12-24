@@ -43,12 +43,12 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
-/** All timers above the step. With more than fit, it scrolls, so that the step keeps its place. */
+/** All timers above the step. Three fit, also with large text. With more it scrolls, so that the step keeps its place, and the next one shows partly. */
 @Composable
 internal fun TimerStrip(timers: List<KitchenTimerUi>, onAddMinute: (timerId: Int) -> Unit, onStop: (timerId: Int) -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .heightIn(max = 232.dp)
+            .heightIn(max = 296.dp)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.screenHorizontal, vertical = 8.dp)
             .testTag("cooking_timers"),
