@@ -14,6 +14,7 @@ import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
+import io.buszi.kitchenlab.feature.recipes.FakeKitchenTimerTracker
 import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
@@ -28,6 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,7 +51,8 @@ class PlannedRecipeViewModelTest {
     private val first = PlannedRecipe("1", "recipe", recipe.title, recipe, size, dinner, emptySet(), Instant.DISTANT_PAST, finishedAt = null)
     private val recipes = FakeRecipeRepository()
     private val repository = FakePlannedRecipeRepository(recipes, listOf(first, first.copy(id = "2")))
-    private val viewModel by lazy { PlannedRecipeViewModel(PlannedRecipeRoute("1"), SavedStateHandle(), repository, recipes) }
+    private val tracker = FakeKitchenTimerTracker()
+    private val viewModel by lazy { PlannedRecipeViewModel(PlannedRecipeRoute("1"), SavedStateHandle(), repository, recipes, tracker) }
     private val state get() = viewModel.uiState.value as PlannedRecipeUiState.Ready
     private val saved get() = repository.planned.value.first()
 
@@ -152,6 +155,17 @@ class PlannedRecipeViewModelTest {
     fun anArchivedOneShowsNoOtherResult() = test(first.copy(finishedAt = dinner)) {
         repository.planned.value += first.copy(id = "last", plannedFor = dinner - 7.days, finishedAt = dinner, result = CookingResult(4))
         assertNull(state.lastResult)
+    }
+
+    @Test
+    fun finishingOrDeletingStopsItsTimers() = test {
+        tracker.start("1", "Stock", 5.minutes)
+        tracker.start("2", "Pasta", 9.minutes)
+        viewModel.onEvent(PlannedRecipeEvent.Finish(CookingResult()))
+        assertEquals(listOf("Pasta"), tracker.timers.value.all.map { it.title })
+        tracker.start("1", "Stock", 5.minutes)
+        viewModel.onEvent(PlannedRecipeEvent.Delete)
+        assertEquals(listOf("Pasta"), tracker.timers.value.all.map { it.title })
     }
 
     @Test

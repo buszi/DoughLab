@@ -1,5 +1,5 @@
 <resources>
-    <!-- The launcher icon. -->
+    <!-- The launcher icon and cooking timers. -->
     <color name="terracotta">#B9532E</color>
     <!-- Accents of the dough categories, as in the app's theme. -->
     <color name="category_pizza">#B04F2C</color>

@@ -874,7 +874,7 @@ A planned recipe can be followed step by step at the counter, with timers. See `
 
 ### Task 20.3: Timers (`:core:model`, `:androidApp`, `:feature:recipes`)
 
-* \[ \] **Task 20.3 Complete**
+* \[x\] **Task 20.3 Complete**
 * **Scope:**
   * Tapping a time in a step starts a timer named after the step. A range starts with the shorter time. The user can also set a time of their own and add minutes.
   * Several run at once and are shown on every page. Each rings until it is stopped or a minute is added, also on a locked phone, and survives a restart of the app or phone. The dough timer runs next to them.

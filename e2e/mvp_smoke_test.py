@@ -1430,12 +1430,40 @@ tags: dinner, vegetarian
     def test_planned_recipe_is_cooked_step_by_step_in_polish(self):
         self.check_cooking("pl-PL", progress="Krok {} z 3", stock="Bring 2,4 l of stock to a boil.")
 
+    def check_timers(self):
+        """On a step that says 20 min and 6 seconds."""
+        app = self.app
+        app.tap("cooking_step_2_time_0")
+        app.tap(ALLOW_BUTTON)
+        app.expect_text("timer_1_title", "Barley")
+        app.tap("cooking_step_2_time_1")
+        app.wait_until(lambda: "ringing_timer" in app.notifications(), "the short timer to ring", seconds=15)
+        self.assertIn("isForeground=true", app.adb("shell", "dumpsys", "activity", "services", app.package))
+        self.assertFalse(any(c.isdigit() for c in app.text("timer_2_remaining")))
+        app.tap("timer_2_add_minute")
+        app.wait_until(lambda: "ringing_timer" not in app.notifications(), "the ringing to end")
+        self.assertRegex(app.text("timer_2_remaining"), r"^(1:00|0:5\d)$")
+        app.tap("timer_2_stop")
+        app.wait_until_gone("timer_2_remaining")
+
+        app.tap("btn_own_timer")
+        app.tap("own_timer_preset_5")
+        app.tap("own_timer_plus")
+        app.tap("btn_start_own_timer")
+        app.wait_until_gone("btn_start_own_timer")
+        app.tap("btn_next_step")
+        app.wait_for("cooking_step_3_text")
+        self.assertRegex(app.text("timer_1_remaining"), r"^19:\d\d$")
+        self.assertRegex(app.text("timer_2_remaining"), r"^5:\d\d$")
+        app.tap("btn_previous_step")
+        app.wait_for("cooking_step_2_text")
+
     def check_cooking(self, locale: str, progress: str, stock: str):
         """The step is still the same after going back and after both ways the app can end."""
         app = self.app
         app.start_fresh(locale)
         app.share("# Orzotto\nservings: 8\n## Ingredients\n- Barley | 500 g | main\n- Stock | 1.5 l\n## Steps\n"
-                  "1. Stock | Bring {1.5 l} of stock to a boil.\n2. Barley | Cook it for 20 min.\n### To serve\n3. Thyme | Add it.")
+                  "1. Stock | Bring {1.5 l} of stock to a boil.\n2. Barley | Cook it for 20 min, then fry it for 6 seconds.\n### To serve\n3. Thyme | Add it.")
         app.wait_for("preview_content")
         app.tap("btn_continue_in_editor")
         app.tap("btn_save_recipe")
@@ -1468,6 +1496,7 @@ tags: dinner, vegetarian
 
         app.tap("btn_next_step")
         expect_step(2)
+        self.check_timers()
         app.tap("btn_back")
         app.wait_for("btn_finish_planned")
         app.wait_for("btn_cook")
@@ -1490,9 +1519,11 @@ tags: dinner, vegetarian
         app.wait_for("btn_cook")
         app.tap("btn_cook")
         expect_step(3)
+        self.assertRegex(app.text("timer_1_remaining"), r"^1\d:\d\d$", "It goes on after the app was closed")
         self.finish("btn_finish_cooking", rating=4, note="More sage")
-        # The planned recipe closes together with its steps.
+        # The planned recipe closes together with its steps, and its timers end.
         app.wait_for("recipe_card")
+        app.wait_until(lambda: "cooking_timer" not in app.notifications(), "the timers to end")
         self.assertFalse(app.is_shown("btn_finish_planned"))
         app.tap("btn_open_recipe_archive")
         app.expect_text("archive_note", "More sage")

@@ -276,6 +276,8 @@
    * The recipe's title and a basket button in the top bar, and under it a `ProgressWave` with `Step 2 of 6`.
    * One step per page, which can be swiped: its number on a `64.dp` scalloped shape, the section's name in `primary`, a `headlineMedium` title and `26.sp` text. A long step scrolls.
    * Always at the bottom, `72.dp` high: a round button to the previous step and a wide `Next`, which is `Finish` on the last step.
+   * Times in the text are bold and underlined in `tertiary`, and tapping one starts a timer. The timer button in the top bar opens a sheet for a time of one's own: a stepper, quick picks from 1 min to 1 h 30 min and the name of the step.
+   * All timers lie between the progress and the step on every page, in `tertiaryContainer` rows with the step's name, the time left in `headlineSmall`, `+1 min` and a round stop button, both `56.dp` high. A ringing one is `tertiary`, says `Time’s up` and moves to the top. More than three scroll, so that the step keeps its place.
    * The basket opens a sheet with all ingredients in the planned size, without checkboxes, because a ticked one is dimmed and here its amount is looked up.
 
 ### Screen 7: Home (`:feature:home`)

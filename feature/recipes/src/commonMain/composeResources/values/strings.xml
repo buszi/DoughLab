@@ -263,4 +263,13 @@
     <string name="cooking_progress">Step %1$d of %2$d</string>
     <string name="cooking_previous">Previous step</string>
     <string name="cooking_next">Next</string>
+    <string name="timer_own_title">Set a timer</string>
+    <string name="timer_own_message">For: %1$s</string>
+    <string name="timer_duration">Time</string>
+    <string name="timer_start">Start timer</string>
+    <string name="timer_step">Step %1$d</string>
+    <string name="timer_ended">Time’s up</string>
+    <string name="timer_add_minute">+1 min</string>
+    <string name="timer_stop">Stop timer: %1$s</string>
+    <string name="timer_start_found">Start timer: %1$s</string>
 </resources>

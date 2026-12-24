@@ -26,14 +26,16 @@ import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.recipes.component.StepNumber
 import io.buszi.kitchenlab.feature.recipes.cooking.model.CookingStepUi
 import io.buszi.kitchenlab.feature.recipes.format.annotatedText
+import kotlin.time.Duration
 
 /**
  * One step in text large enough to read from across the counter. A long one scrolls.
  *
  * @param number counted through the whole recipe, so from 1 on.
+ * @param onTime called when a time in the text is tapped.
  */
 @Composable
-internal fun CookingStepPage(number: Int, step: CookingStepUi, modifier: Modifier = Modifier) {
+internal fun CookingStepPage(number: Int, step: CookingStepUi, onTime: (Duration) -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.screenHorizontal, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -49,10 +51,11 @@ internal fun CookingStepPage(number: Int, step: CookingStepUi, modifier: Modifie
                 }
             }
         }
-        Text(
+        TimedText(
             text = annotatedText(step.step.text),
-            modifier = Modifier.testTag("cooking_step_${number}_text"),
             style = MaterialTheme.typography.bodyLarge.tabular().copy(fontSize = 26.sp, lineHeight = 38.sp),
+            testTag = "cooking_step_$number",
+            onTime = onTime,
         )
     }
 }
@@ -62,8 +65,8 @@ internal fun CookingStepPage(number: Int, step: CookingStepUi, modifier: Modifie
 private fun CookingStepPagePreview() {
     PreviewSurface {
         Column {
-            CookingStepPage(1, CookingStepUi("Barley", RecipeStep("Stock", recognize("Bring 1.3 l of stock to a boil.").scaled(1.6))), Modifier.weight(1f))
-            CookingStepPage(2, CookingStepUi(null, RecipeStep("", recognize("Cook for 20 min."))), Modifier.weight(1f))
+            CookingStepPage(1, CookingStepUi("Barley", RecipeStep("Stock", recognize("Bring 1.3 l of stock to a boil.").scaled(1.6))), {}, Modifier.weight(1f))
+            CookingStepPage(2, CookingStepUi(null, RecipeStep("", recognize("Cook for 20 min."))), {}, Modifier.weight(1f))
         }
     }
 }

@@ -37,6 +37,8 @@ import io.buszi.kitchenlab.feature.home.homeEntries
 import io.buszi.kitchenlab.feature.home.homeRoutes
 import io.buszi.kitchenlab.feature.pizza.pizzaEntries
 import io.buszi.kitchenlab.feature.pizza.pizzaRoutes
+import io.buszi.kitchenlab.feature.recipes.CookingRoute
+import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
 import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
 import io.buszi.kitchenlab.feature.recipes.SharedRecipeInbox
 import io.buszi.kitchenlab.feature.recipes.recipesEntries
@@ -54,7 +56,7 @@ private val savedStateConfiguration = SavedStateConfiguration { serializersModul
  */
 @Composable
 internal fun AppNavigation(
-    planRequests: Flow<PlanRequest>,
+    openRequests: Flow<OpenRequest>,
     sharedTexts: Flow<String>,
     modifier: Modifier = Modifier,
     plannerRegistry: PlannerRegistry = koinInject(),
@@ -64,10 +66,18 @@ internal fun AppNavigation(
     val backStacks = AppSection.entries.associateWith { rememberNavBackStack(savedStateConfiguration, it.root) }
     val navigator = remember { AppNavigator(section, backStacks) }
 
-    LaunchedEffect(planRequests) {
-        planRequests.collect { request ->
-            val planner = plannerRegistry.planners.find { it.id == request.plannerId } ?: return@collect
-            navigator.openFromRoot(AppSection.DOUGH, planner.planRoute(request.planId, showTimeline = true))
+    LaunchedEffect(openRequests) {
+        openRequests.collect { request ->
+            when (request) {
+                is OpenRequest.Plan -> {
+                    val planner = plannerRegistry.planners.find { it.id == request.plannerId } ?: return@collect
+                    navigator.openFromRoot(AppSection.DOUGH, planner.planRoute(request.planId, showTimeline = true))
+                }
+                is OpenRequest.Cooking -> {
+                    val id = request.plannedRecipeId
+                    navigator.openOnTop(AppSection.RECIPES, listOf(PlannedRecipeRoute(id), CookingRoute(id)))
+                }
+            }
         }
     }
 

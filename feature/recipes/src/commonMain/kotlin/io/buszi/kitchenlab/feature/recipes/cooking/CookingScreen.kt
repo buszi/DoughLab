@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.buszi.kitchenlab.core.ui.permission.rememberNotificationPermissionRequest
 import io.buszi.kitchenlab.feature.recipes.CookingRoute
 import io.buszi.kitchenlab.feature.recipes.cooking.model.CookingUiState
 import org.koin.compose.viewmodel.koinViewModel
@@ -24,5 +25,15 @@ internal fun CookingScreen(
     LaunchedEffect(uiState) {
         if (uiState == CookingUiState.Closed) currentOnFinished()
     }
-    CookingContent(uiState, viewModel::onEvent, onBack)
+    // The timer starts and rings either way, but without notifications it can be stopped only here.
+    val requestNotifications = rememberNotificationPermissionRequest {}
+    CookingContent(
+        uiState = uiState,
+        onEvent = viewModel::onEvent,
+        onStartTimer = {
+            viewModel.onEvent(it)
+            requestNotifications()
+        },
+        onBack = onBack,
+    )
 }

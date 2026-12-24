@@ -12,12 +12,20 @@ import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.cooking.model.CookingStepUi
 import io.buszi.kitchenlab.feature.recipes.cooking.model.CookingUiState
+import io.buszi.kitchenlab.core.model.time.TimeCalculator
+import io.buszi.kitchenlab.feature.recipes.FakeKitchenTimerTracker
+import io.buszi.kitchenlab.feature.recipes.cooking.model.KitchenTimerUi
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
+import kotlinx.datetime.TimeZone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -36,7 +44,10 @@ class CookingViewModelTest {
     private val recipe = Recipe("Barley", 8.0, emptyList(), listOf(StepSection(steps = listOf(stock, barley)), StepSection("To serve", listOf(serve))))
     private val first = PlannedRecipe("1", "recipe", recipe.title, recipe, ChosenSize(), Instant.DISTANT_PAST, emptySet(), Instant.DISTANT_PAST, finishedAt = null)
     private val repository = FakePlannedRecipeRepository(FakeRecipeRepository())
-    private val viewModel by lazy { CookingViewModel(CookingRoute("1"), repository) }
+    private var now = Instant.parse("2026-12-24T12:00:00Z")
+    private val timeCalculator = TimeCalculator(object : Clock { override fun now() = now }, timeZoneProvider = { TimeZone.UTC })
+    private val tracker = FakeKitchenTimerTracker { now }
+    private val viewModel by lazy { CookingViewModel(CookingRoute("1"), repository, tracker, timeCalculator) }
     private val state get() = viewModel.uiState.value as CookingUiState.Ready
     private val saved get() = repository.planned.value.first()
 
@@ -72,6 +83,38 @@ class CookingViewModelTest {
 
     @Test
     fun aSavedStepThatDoesNotExistIsTheLastOne() = test(first.copy(cookingStep = 9)) { assertEquals(2, state.stepIndex) }
+
+    @Test
+    fun severalTimersCountDownAndRingingOnesAreFirst() = test {
+        viewModel.onEvent(CookingEvent.StartFoundTimer("Barley", 20.minutes))
+        viewModel.onEvent(CookingEvent.StartOwnTimer("Stock", 1.minutes))
+        assertEquals(listOf(KitchenTimerUi(1, "Barley", "20:00"), KitchenTimerUi(2, "Stock", "1:00")), state.timers)
+
+        now += 61.seconds
+        delay(1.seconds)
+        assertEquals(listOf(KitchenTimerUi(2, "Stock", null), KitchenTimerUi(1, "Barley", "18:59")), state.timers)
+
+        viewModel.onEvent(CookingEvent.AddMinute(2))
+        assertEquals("1:00", state.timers.last().remaining)
+        viewModel.onEvent(CookingEvent.StopTimer(1))
+        assertEquals(listOf("Stock"), state.timers.map { it.title })
+    }
+
+    @Test
+    fun aDoubleTapOnATimeStartsOneTimer() = test {
+        repeat(2) { viewModel.onEvent(CookingEvent.StartFoundTimer("Barley", 20.minutes)) }
+        viewModel.onEvent(CookingEvent.StartFoundTimer("Barley", 5.minutes))
+        assertEquals(listOf("20:00", "5:00"), state.timers.map { it.remaining })
+    }
+
+    @Test
+    fun finishingStopsOnlyItsOwnTimers() = test {
+        viewModel.onEvent(CookingEvent.StartFoundTimer("Barley", 20.minutes))
+        tracker.start("2", "Pasta", 9.minutes)
+        assertEquals(listOf("Barley", "Pasta"), state.timers.map { it.title })
+        viewModel.onEvent(CookingEvent.Finish(CookingResult()))
+        assertEquals(listOf("Pasta"), tracker.timers.value.all.map { it.title })
+    }
 
     @Test
     fun finishingArchivesItWithItsResultAndCloses() = test {

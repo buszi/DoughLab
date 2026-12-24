@@ -1,12 +1,12 @@
 package io.buszi.kitchenlab.feature.recipes.planned
 
-import androidx.compose.foundation.layout.size
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
+import io.buszi.kitchenlab.core.model.timer.KitchenTimerTracker
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 import org.koin.core.annotation.InjectedParam
+import org.koin.core.annotation.Provided
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @KoinViewModel
@@ -39,6 +40,7 @@ internal class PlannedRecipeViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val repository: PlannedRecipeRepository,
     private val recipeRepository: RecipeRepository,
+    @Provided private val timerTracker: KitchenTimerTracker,
 ) : ViewModel() {
 
     /** Shown before it is saved, so that quick taps on a stepper all count. Null until the user changes the size here. */
@@ -70,9 +72,13 @@ internal class PlannedRecipeViewModel(
                 // First, because the screen closes once the recipe is finished.
                 repository.setResult(id, event.result)
                 repository.finish(id)
+                timerTracker.stopAll(id)
             }
             is PlannedRecipeEvent.SaveResult -> viewModelScope.launch { repository.setResult(id, event.result) }
-            PlannedRecipeEvent.Delete -> viewModelScope.launch { repository.delete(id) }
+            PlannedRecipeEvent.Delete -> viewModelScope.launch {
+                repository.delete(id)
+                timerTracker.stopAll(id)
+            }
         }
     }
 

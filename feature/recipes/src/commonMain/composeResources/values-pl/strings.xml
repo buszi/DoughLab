@@ -263,4 +263,13 @@
     <string name="cooking_progress">Krok %1$d z %2$d</string>
     <string name="cooking_previous">Poprzedni krok</string>
     <string name="cooking_next">Dalej</string>
+    <string name="timer_own_title">Ustaw minutnik</string>
+    <string name="timer_own_message">Do kroku: %1$s</string>
+    <string name="timer_duration">Czas</string>
+    <string name="timer_start">Włącz minutnik</string>
+    <string name="timer_step">Krok %1$d</string>
+    <string name="timer_ended">Czas minął</string>
+    <string name="timer_add_minute">+1 min</string>
+    <string name="timer_stop">Zatrzymaj minutnik: %1$s</string>
+    <string name="timer_start_found">Włącz minutnik: %1$s</string>
 </resources>

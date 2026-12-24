@@ -1,6 +1,5 @@
 package io.buszi.kitchenlab.feature.recipes.planned.model
 
-import androidx.compose.foundation.layout.only
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.feature.recipes.look.RecipeLook

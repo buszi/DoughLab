@@ -24,11 +24,16 @@ class TimeCalculator(
     fun now(): Instant = clock.now()
 
     /** The current time now and at the start of every minute, which is when plan steps begin. */
-    fun everyMinute(): Flow<Instant> = flow {
+    fun everyMinute(): Flow<Instant> = every(60_000L)
+
+    /** The current time now and at the start of every second, for a countdown. */
+    fun everySecond(): Flow<Instant> = every(1_000L)
+
+    private fun every(milliseconds: Long): Flow<Instant> = flow {
         while (true) {
             val now = now()
             emit(now)
-            delay(60_000 - now.toEpochMilliseconds().mod(60_000L))
+            delay(milliseconds - now.toEpochMilliseconds().mod(milliseconds))
         }
     }
 

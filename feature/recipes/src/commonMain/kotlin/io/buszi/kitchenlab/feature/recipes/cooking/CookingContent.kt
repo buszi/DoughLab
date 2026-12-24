@@ -27,6 +27,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,19 +44,24 @@ import io.buszi.kitchenlab.core.ui.component.ButtonIcon
 import io.buszi.kitchenlab.core.ui.component.FinishSheet
 import io.buszi.kitchenlab.core.ui.component.ProgressWave
 import io.buszi.kitchenlab.core.ui.component.RollingText
+import io.buszi.kitchenlab.core.ui.component.Unfold
 import io.buszi.kitchenlab.core.ui.component.rememberTabPagerState
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.finish
 import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
 import io.buszi.kitchenlab.core.ui.resources.ic_basket
 import io.buszi.kitchenlab.core.ui.resources.ic_finish
+import io.buszi.kitchenlab.core.ui.resources.ic_timer
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
 import io.buszi.kitchenlab.feature.recipes.cooking.component.CookingStepPage
 import io.buszi.kitchenlab.feature.recipes.cooking.component.IngredientsSheet
+import io.buszi.kitchenlab.feature.recipes.cooking.component.OwnTimerSheet
+import io.buszi.kitchenlab.feature.recipes.cooking.component.TimerStrip
 import io.buszi.kitchenlab.feature.recipes.cooking.model.CookingStepUi
 import io.buszi.kitchenlab.feature.recipes.cooking.model.CookingUiState
+import io.buszi.kitchenlab.feature.recipes.cooking.model.KitchenTimerUi
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.cooking_next
 import io.buszi.kitchenlab.feature.recipes.resources.cooking_previous
@@ -64,15 +70,25 @@ import io.buszi.kitchenlab.feature.recipes.resources.planned_finish_message
 import io.buszi.kitchenlab.feature.recipes.resources.planned_finish_title
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_back
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_ingredients
+import io.buszi.kitchenlab.feature.recipes.resources.timer_own_title
+import io.buszi.kitchenlab.feature.recipes.resources.timer_step
 import io.buszi.kitchenlab.feature.recipes.scaling.inSize
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
+/** @param onStartTimer like [onEvent], but also asks for permission to show notifications. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun CookingContent(uiState: CookingUiState, onEvent: (CookingEvent) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun CookingContent(
+    uiState: CookingUiState,
+    onEvent: (CookingEvent) -> Unit,
+    onStartTimer: (CookingEvent) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var isShowingIngredients by rememberSaveable { mutableStateOf(false) }
+    var isSettingTimer by rememberSaveable { mutableStateOf(false) }
     var isFinishing by rememberSaveable { mutableStateOf(false) }
     val state = uiState as? CookingUiState.Ready
     Scaffold(
@@ -94,6 +110,11 @@ internal fun CookingContent(uiState: CookingUiState, onEvent: (CookingEvent) -> 
                     }
                 },
                 actions = {
+                    if (state != null) {
+                        IconButton({ isSettingTimer = true }, IconButtonDefaults.shapes(), Modifier.testTag("btn_own_timer")) {
+                            Icon(painterResource(CoreRes.drawable.ic_timer), stringResource(Res.string.timer_own_title))
+                        }
+                    }
                     if (state != null && state.scaled.recipe.ingredients.isNotEmpty()) {
                         IconButton({ isShowingIngredients = true }, IconButtonDefaults.shapes(), Modifier.testTag("btn_cooking_ingredients")) {
                             Icon(painterResource(CoreRes.drawable.ic_basket), stringResource(Res.string.recipe_ingredients))
@@ -104,10 +125,22 @@ internal fun CookingContent(uiState: CookingUiState, onEvent: (CookingEvent) -> 
         },
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets), contentAlignment = Alignment.TopCenter) {
-            if (state != null) Steps(state, onShow = { onEvent(CookingEvent.ShowStep(it)) }, onFinish = { isFinishing = true })
+            if (state != null) Steps(state, onEvent, onStartTimer, onFinish = { isFinishing = true })
         }
     }
-    if (state != null) IngredientsSheet(isShowingIngredients, state.scaled, onDismiss = { isShowingIngredients = false })
+    if (state != null) {
+        IngredientsSheet(isShowingIngredients, state.scaled, onDismiss = { isShowingIngredients = false })
+        val timerTitle = timerTitle(state, state.stepIndex)
+        OwnTimerSheet(
+            isOpen = isSettingTimer,
+            title = timerTitle,
+            onStart = {
+                isSettingTimer = false
+                onStartTimer(CookingEvent.StartOwnTimer(timerTitle, it))
+            },
+            onDismiss = { isSettingTimer = false },
+        )
+    }
     FinishSheet(
         isOpen = isFinishing,
         title = stringResource(Res.string.planned_finish_title),
@@ -121,9 +154,9 @@ internal fun CookingContent(uiState: CookingUiState, onEvent: (CookingEvent) -> 
 }
 
 @Composable
-private fun Steps(state: CookingUiState.Ready, onShow: (index: Int) -> Unit, onFinish: () -> Unit) {
+private fun Steps(state: CookingUiState.Ready, onEvent: (CookingEvent) -> Unit, onStartTimer: (CookingEvent) -> Unit, onFinish: () -> Unit) {
     val count = state.steps.size
-    val pages = rememberTabPagerState(state.stepIndex, count, onShow)
+    val pages = rememberTabPagerState(state.stepIndex, count) { onEvent(CookingEvent.ShowStep(it)) }
     // Follows a swipe before it ends, so that the buttons go on from the step that is coming.
     val index = pages.selectedIndex.coerceIn(state.steps.indices)
     Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
@@ -139,8 +172,15 @@ private fun Steps(state: CookingUiState.Ready, onShow: (index: Int) -> Unit, onF
                 style = MaterialTheme.typography.titleMedium.tabular(),
             )
         }
+        // Keeps the last ones while it folds.
+        var lastTimers by remember { mutableStateOf(state.timers) }
+        if (state.timers.isNotEmpty()) lastTimers = state.timers
+        Unfold(state.timers.isNotEmpty()) {
+            TimerStrip(lastTimers, onAddMinute = { onEvent(CookingEvent.AddMinute(it)) }, onStop = { onEvent(CookingEvent.StopTimer(it)) })
+        }
         HorizontalPager(pages.pagerState, Modifier.weight(1f).fillMaxWidth().testTag("cooking_steps")) { page ->
-            CookingStepPage(page + 1, state.steps[page])
+            val title = timerTitle(state, page)
+            CookingStepPage(page + 1, state.steps[page], onTime = { onStartTimer(CookingEvent.StartFoundTimer(title, it)) })
         }
         StepButtons(
             hasPrevious = index > 0,
@@ -151,6 +191,11 @@ private fun Steps(state: CookingUiState.Ready, onShow: (index: Int) -> Unit, onF
         )
     }
 }
+
+/** The step's own title, or its number if it has none. */
+@Composable
+private fun timerTitle(state: CookingUiState.Ready, index: Int): String =
+    state.steps[index].step.title.ifBlank { stringResource(Res.string.timer_step, index + 1) }
 
 /** Always in the same place and large, to be hit with an elbow or a floury finger. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -192,11 +237,11 @@ private fun sampleState(stepIndex: Int) = CookingUiState.Ready(
 @PreviewLightDark
 @Composable
 private fun CookingPreview() {
-    PreviewSurface { CookingContent(sampleState(0), {}, {}) }
+    PreviewSurface { CookingContent(sampleState(0), {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun LastStepPreview() {
-    PreviewSurface { CookingContent(sampleState(1), {}, {}) }
+    PreviewSurface { CookingContent(sampleState(1).copy(timers = listOf(KitchenTimerUi(2, "Stock", null), KitchenTimerUi(1, "Barley", "12:05"))), {}, {}, {}) }
 }

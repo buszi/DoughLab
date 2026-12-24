@@ -9,7 +9,7 @@ Build a local-first, modular culinary planning mobile application starting with 
 Although the initial target is **Android only (`minSdk = 37`, Android 17)**, the project MUST be structured as a **Kotlin Multiplatform (KMP) + Compose Multiplatform (CMP)** application:
 
 * 100% of business logic, domain math, persistence schemas, ViewModels, localization resources, and Compose UI MUST live in `commonMain`.
-* Android-specific code (`androidMain` / `:androidApp`) is strictly limited to: Application entry point, Activity host, `actual` Room `DatabaseBuilderFactory` (using OS SQLite), Android 17 Live Updates (`MetricStyle`) timer notifications, in-app updates, and Android AI integrations (`AppFunctions` / Gemini).
+* Android-specific code (`androidMain` / `:androidApp`) is strictly limited to: Application entry point, Activity host, `actual` Room `DatabaseBuilderFactory` (using OS SQLite), Android 17 Live Updates (`MetricStyle`) timer notifications, ringing cooking timers, in-app updates, and Android AI integrations (`AppFunctions` / Gemini).
 * Future expansion targets (iOS, Desktop JVM, Ktor Self-Hosted Sync + MCP Server) MUST be addable by declaring new KMP targets and thin platform adapters without rewriting domain or UI code.
 
 ---
@@ -269,7 +269,8 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 
 * **Steps:** `Cook` on a planned recipe shows one step per page in large text, in the planned size, and keeps the screen on. The current step is saved with the planned recipe, so `Cook` goes on from it, also after the app was closed. The last step has `Finish` in place of `Next`, which asks for the result like the planned recipe does and then closes both screens. All ingredients are in a sheet, not matched to steps. Neither templates nor archived recipes have it.
 * **Times:** `DurationRecognizer` finds them in the steps' texts when they are shown. They are never saved and never scale. It reads English and Polish: numbers with hours, minutes or seconds (`20 min`, `1,5 godziny`, `20-minute`), several units together (`1 h 30 min`, `1h30`), ranges (`20–25 min`, `45 min do 1 godziny`) and common words (`pół godziny`, `an hour and a half`). Numbers written as words, such as `two hours`, days and anything over a week aren't found.
-* **Timers:** a time in a step starts a timer named after it, a range with its shorter end. Several run at once next to the dough timer (5.4). Each rings until it is stopped or gets another minute, also on a locked phone, and survives a restart of the app or phone.
+* **Timers:** a time in a step starts a timer named after it, a range with its shorter end. The user can also set a time of their own. Several run at once next to the dough timer (5.4), and cooking mode shows all of them, also those of another recipe. Each rings until it is stopped or gets another minute, also on a locked phone, and survives a restart of the app or phone. One that ended more than an hour before a restart is dropped. Finishing or deleting the planned recipe stops its timers.
+* **Ringing:** `KitchenTimers` in `:core:model` is the logic, behind the `KitchenTimerTracker` interface. On Android an exact alarm wakes the app, which starts a foreground service of the type `systemExempted`, open to apps with exact alarms. It plays the user's alarm sound at the alarm volume and vibrates. Each running timer is a Live Update, and each ringing one a notification with `Stop` and `+1 min`. Tapping either opens cooking mode in the Recipes section, on top of what is open there. Without permission for notifications the timers still ring, but can be stopped only in the app.
 
 ---
 

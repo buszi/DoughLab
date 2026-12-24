@@ -49,6 +49,26 @@ class AppNavigatorTest {
     }
 
     @Test
+    fun openingOnTopKeepsWhatWasOpen() {
+        val cooking = listOf(Screen("planned"), Screen("cooking"))
+        navigator.switchTo(AppSection.RECIPES)
+        cooking.forEach(navigator::open)
+        navigator.open(Screen("editor"))
+        navigator.switchTo(AppSection.HOME)
+
+        repeat(2) { navigator.openOnTop(AppSection.RECIPES, cooking) }
+        assertEquals(AppSection.RECIPES, navigator.section)
+        assertEquals(listOf(AppSection.RECIPES.root, Screen("editor")) + cooking, stack(AppSection.RECIPES))
+    }
+
+    @Test
+    fun openingOnTopStaysWhereTheScreenIsAlreadyShown() {
+        navigator.open(Screen("cooking"))
+        navigator.openOnTop(AppSection.RECIPES, listOf(Screen("planned"), Screen("cooking")))
+        assertEquals(AppSection.DOUGH, navigator.section)
+    }
+
+    @Test
     fun openingFromOutsideSwitchesTheSection() {
         navigator.open(Screen("calculator"))
         navigator.switchTo(AppSection.RECIPES)

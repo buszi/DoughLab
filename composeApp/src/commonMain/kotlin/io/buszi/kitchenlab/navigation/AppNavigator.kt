@@ -49,4 +49,14 @@ internal class AppNavigator(section: MutableState<AppSection>, private val backS
         while (!isAtRoot) backStack.removeAt(backStack.lastIndex)
         backStack.add(route)
     }
+
+    /** Opens screens from outside the app, the last one on top. What was open stays below, such as a recipe being edited. */
+    fun openOnTop(section: AppSection, routes: List<NavKey>) {
+        if (current == routes.last()) return
+        this.section = section
+        if (current == routes.last()) return
+        // A screen can be in a back stack only once.
+        backStack.removeAll(routes)
+        backStack.addAll(routes)
+    }
 }
