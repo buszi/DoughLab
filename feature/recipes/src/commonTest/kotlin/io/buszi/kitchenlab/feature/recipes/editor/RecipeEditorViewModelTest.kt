@@ -469,4 +469,75 @@ class RecipeEditorViewModelTest {
         viewModel.onEvent(RecipeEditorEvent.UndoPaste)
         assertEquals(typed, viewModel.draft)
     }
+
+    private fun changing(block: suspend TestScope.(RecipeEditorViewModel) -> Unit) = test("lasagna", isFromClipboard = true, block)
+
+    /** The recipe as it is in the prompt. */
+    private val RecipeEditorViewModel.written get() = uiState.value.changePrompt!!.substringAfterLast("```\n# ").substringBefore("\n```").let { "# $it" }
+
+    @Test
+    fun changesASavedRecipeWithGemini() = changing { viewModel ->
+        assertTrue("- Pasta | 1.25 kg | main" in viewModel.written, viewModel.written)
+        assertTrue("tags: dinner\n" in viewModel.written)
+        assertFalse(viewModel.draft.isCheckingTags || viewModel.draft.hasChanges)
+
+        val answer = viewModel.written.replace("1.25 kg", "1 kg").replace("- Nutmeg | a pinch", "- Pepper | a pinch").replace("tags: dinner", "tags: lunch")
+        viewModel.paste(answer)
+        val revision = viewModel.uiState.value.revision!!
+        assertEquals(1 to 1, revision.changes.changedLines.size to revision.changes.addedLines.size)
+        assertEquals(listOf("Nutmeg"), revision.changes.removedIngredients.map { it.name })
+        assertEquals(listOf("lunch") to listOf("dinner"), revision.addedTags.map { it.id } to revision.removedTags.map { it.id })
+        assertEquals(lasagna, repository.recipes.value.single().recipe)
+
+        viewModel.onEvent(RecipeEditorEvent.ContinueInEditor(polish))
+        assertNull(viewModel.uiState.value.changePrompt)
+        assertTrue(viewModel.draft.hasChanges)
+        viewModel.onEvent(RecipeEditorEvent.Save)
+        val saved = repository.recipes.value.single()
+        assertEquals("lasagna", saved.id)
+        assertEquals(Quantity.Amount(1000.0, unit = RecipeUnit.GRAM), saved.recipe!!.mainAmount)
+        assertEquals(lasagna.stepSections, saved.recipe!!.stepSections)
+        // Gemini doesn't know the user's own tag.
+        assertEquals(setOf("lunch", "Family"), savedTagIds("lasagna"))
+    }
+
+    @Test
+    fun whatGeminiLeavesOutAroundTheRecipeStays() = changing { viewModel ->
+        viewModel.paste(viewModel.written.lines().filterNot { it.startsWith("tags:") || it.startsWith("description:") }.joinToString("\n"))
+        assertTrue(viewModel.uiState.value.revision!!.isEmpty)
+        viewModel.onEvent(RecipeEditorEvent.ContinueInEditor(polish))
+        assertEquals("Baked pasta with a meat sauce." to setOf("dinner", "Family"), viewModel.draft.description to viewModel.draft.tagIds)
+    }
+
+    @Test
+    fun recipeWithoutAMainIngredientIsNoProblem() {
+        repository.recipes.value = listOf(FakeRecipeRepository.saved("lasagna", lasagna.copy(mainIngredientId = null), emptySet()))
+        changing { viewModel ->
+            viewModel.paste(viewModel.written)
+            assertEquals(emptyList(), viewModel.uiState.value.preview?.problems)
+            assertTrue(viewModel.uiState.value.revision!!.isEmpty)
+        }
+    }
+
+    @Test
+    fun waitsForGeminisAnswer() = changing { viewModel ->
+        val prompt = viewModel.uiState.value.changePrompt
+        viewModel.paste("What should be changed?")
+        assertTrue(viewModel.draft.hasPasteFailed)
+        assertEquals(prompt, viewModel.uiState.value.changePrompt)
+
+        inbox.put(viewModel.written.replace("Lasagna", "Lasagne"))
+        show(viewModel)
+        assertEquals("Lasagna", viewModel.uiState.value.revision?.changes?.oldTitle)
+        viewModel.onEvent(RecipeEditorEvent.ClosePreview)
+        assertEquals(prompt, viewModel.uiState.value.changePrompt)
+        assertFalse(viewModel.draft.hasChanges)
+    }
+
+    @Test
+    fun newRecipeHasNothingToCompare() = pasting { viewModel ->
+        viewModel.paste(pasted)
+        assertNull(viewModel.uiState.value.revision)
+        assertNull(viewModel.uiState.value.changePrompt)
+    }
 }

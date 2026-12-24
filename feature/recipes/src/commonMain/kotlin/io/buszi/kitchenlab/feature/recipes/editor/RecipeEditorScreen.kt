@@ -92,6 +92,7 @@ internal fun RecipeEditorScreen(
     if (preview != null) {
         PastePreviewContent(
             recipe = preview,
+            revision = uiState.revision,
             tags = uiState.previewTags,
             leftOutTags = uiState.draft.leftOutTags,
             hasPasteFailed = uiState.draft.hasPasteFailed,
@@ -100,6 +101,16 @@ internal fun RecipeEditorScreen(
             onPaste = onPaste,
             onContinue = { viewModel.onEvent(RecipeEditorEvent.ContinueInEditor(numberFormat)) },
             onClose = { viewModel.onEvent(RecipeEditorEvent.ClosePreview) },
+        )
+        return
+    }
+    uiState.changePrompt?.let { prompt ->
+        ChangeWithGeminiContent(
+            title = uiState.draft.title,
+            hasPasteFailed = uiState.draft.hasPasteFailed,
+            onCopy = { scope.launch { clipboard.writeText(prompt) } },
+            onPaste = onPaste,
+            onClose = onClose,
         )
         return
     }

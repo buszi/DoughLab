@@ -861,6 +861,94 @@ servings: 4
         app.tap("btn_save_recipe")
         app.expect_text("recipe_title", title)
 
+    def test_recipe_is_changed_with_gemini_in_english(self):
+        self.check_change("en-US", """# Barley with squash
+servings: 4
+description: Creamy barley.
+tags: dinner, vegetarian
+## Ingredients
+- Barley | 500 g | rinsed | main
+- Squash | 1.5 kg
+- Butter | 2 tbsp
+## Steps
+1. Roast | Roast the squash for 30 min.
+2. Cook | Pour in {1.3 l} of stock.""", new=("Mushrooms", "Fry | Fry the mushrooms."), before=["Before: Barley with squash", "Before: 2 tbsp"], removed_tag="Vegetarian")
+
+    def test_recipe_is_changed_with_gemini_in_polish(self):
+        self.check_change("pl-PL", """# Pęczak z dynią
+servings: 4
+description: Kremowy pęczak.
+tags: dinner, vegetarian
+## Ingredients
+- Pęczak | 500 g | przepłukany | main
+- Dynia | 1.5 kg
+- Masło | 2 tbsp
+## Steps
+1. Upiecz | Piecz dynię przez 30 min.
+2. Ugotuj | Wlej {1,3 l} bulionu.""", new=("Pieczarki", "Usmaż | Smaż pieczarki."), before=["Wcześniej: Pęczak z dynią", "Wcześniej: 2 łyżki"], removed_tag="Wegetariańskie")
+
+    def check_change(self, locale: str, text: str, new: tuple[str, str], before: list[str], removed_tag: str):
+        """Changes a saved recipe the way Gemini would, from the prompt that the app copies."""
+        app = self.app
+        title = text.splitlines()[0].removeprefix("# ")
+        app.start_fresh(locale)
+        app.tap("section_recipes")
+        app.copy(text)
+        app.tap("btn_add_recipe")
+        app.wait_for("menu_create_from_clipboard")
+        app.tap("menu_create_from_clipboard")
+        app.tap("btn_paste_recipe")
+        app.wait_for("preview_title")
+        self.assertFalse(app.is_shown("changes_card"), "A new recipe has nothing to compare")
+        app.tap("btn_continue_in_editor")
+        app.wait_for("editor_list")
+        app.tap("btn_save_recipe")
+        app.tap("recipe_card")
+        app.tap("btn_change_with_gemini")
+        app.expect_text("gemini_recipe_title", title)
+        app.tap("btn_copy_prompt")
+        app.wait_until(lambda: title in app.copied_text(), "the prompt to be copied")
+        # The prompt explains the format, but it holds the recipe, so only its last block is the answer.
+        written = app.copied_text().split("```")[-2].strip()
+
+        ingredient, step = new
+        lines = written.splitlines()
+        squash = next(index for index, line in enumerate(lines) if "1.5 kg" in line)
+        lines[squash] = f"- {ingredient} | 1 kg"
+        lines[squash + 1] = lines[squash + 1].replace("2 tbsp", "3 tbsp")
+        roast = next(index for index, line in enumerate(lines) if line.startswith("1. "))
+        lines[roast] = f"1. {step}"
+        lines[0] = f"# {ingredient}"
+        answer = "\n".join(lines).replace("tags: dinner, vegetarian", "tags: dinner, mushrooms")
+
+        app.leave_until_process_death()
+        app.copy(answer)
+        app.come_back()
+        app.tap("btn_paste_recipe")
+        app.wait_for("changes_card")
+        self.assertIn(removed_tag, app.text("changes_tags_removed"))
+        for tag, count in (("changes_changed", "1"), ("changes_added", "2"), ("changes_removed", "2")):
+            self.assertIn(count, app.text(tag))
+        app.return_after_process_death()
+        app.wait_for("changes_card")
+        app.scroll_in("preview_content", "preview_title_before")
+        self.assertEqual(before[0], app.text("preview_title_before"))
+        app.scroll_in("preview_content", "preview_ingredient_2_change_before")
+        self.assertEqual(before[1], app.text("preview_ingredient_2_change_before"))
+        self.assertFalse(app.is_shown("preview_ingredient_0_change"))
+        app.scroll_in("preview_content", "preview_removed_ingredient_0")
+        app.scroll_in("preview_content", "preview_step_1_change")
+        app.scroll_in("preview_content", "preview_removed_step_0_change")
+
+        app.tap("btn_continue_in_editor")
+        app.expect_text("input_recipe_title", ingredient)
+        app.tap("btn_save_recipe")
+        app.expect_text("recipe_heading", ingredient)
+        app.wait_for("recipe_tag_mushrooms")
+        self.assertFalse(app.is_shown("recipe_tag_vegetarian"))
+        app.tap("btn_back")
+        app.expect_text("recipe_title", ingredient)
+
     def check_planning(self, stock: str, scaled: dict[str, str]):
         """Plans the open recipe from 800 g, ticks two ingredients and finishes it. Ends on the recipe, which hasn't changed."""
         app = self.app

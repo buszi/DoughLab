@@ -36,7 +36,7 @@ Talk to me and write the recipe in the language of the recipe, even though these
 - Ingredient: `- name | amount | note`. Leave out the note if there is none. The amount is a number or a range with `g`, `kg`, `ml`, `l`, `pcs`, `cloves`, `tsp`, `tbsp` or no unit, or else only words, such as "to taste" in the language of the recipe. Never two amounts in one field.
 - One ingredient, the one that decides how much is cooked, has `main` as its last field. Its amount is a single number.
 - Step: `1. short title | text`, numbered through the whole recipe.
-- In notes and steps, `{ }` marks the amounts that grow with the recipe, always with their unit: `{200 ml}`. Don't mark times, temperatures, sizes of pots or the weight of a single piece.
+- In notes and steps, `{ }` marks the amounts that grow with the recipe, always with their unit: `{200 ml}`. The unit is a part of the sentence, so use its correct form: `na {1 łyżce} oleju`. Don't mark times, temperatures, sizes of pots or the weight of a single piece.
 - `### Name` starts a section. Use `|` and `{ }` for nothing else, and no bold, links or emoji.
 - `tags:` can have only these: ${BuiltInTag.entries.joinToString { it.key }}.
 

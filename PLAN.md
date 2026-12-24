@@ -816,7 +816,7 @@ A saved recipe goes to Gemini as a prompt, the user talks the change through, an
 
 ### Task 19.1: Prompt (`:core:recipe`)
 
-* \[ \] **Task 19.1 Complete**
+* \[x\] **Task 19.1 Complete**
 * **Scope:**
   * `RecipeTextWriter` writes a saved recipe in the format `RecipeTextReader` reads.
   * `RecipeChangePrompt` puts it in a prompt with short format rules. Gemini first talks about the change and writes the whole recipe only when the user says so, in the recipe's language.
@@ -826,7 +826,7 @@ A saved recipe goes to Gemini as a prompt, the user talks the change through, an
 
 ### Task 19.2: Copy and Paste Back (`:feature:recipes`)
 
-* \[ \] **Task 19.2 Complete**
+* \[x\] **Task 19.2 Complete**
 * **Scope:**
   * `Change with Gemini` on the recipe screen opens a screen with `Copy prompt` and `Paste from clipboard`. An answer shared to KitchenLab is taken there too.
   * Saving updates the same recipe. Planned copies and the archive stay as they are, and so do the user's own tags, which Gemini doesn't know.
@@ -836,7 +836,7 @@ A saved recipe goes to Gemini as a prompt, the user talks the change through, an
 
 ### Task 19.3: What Changed (`:core:recipe`, `:feature:recipes`)
 
-* \[ \] **Task 19.3 Complete**
+* \[x\] **Task 19.3 Complete**
 * **Scope:**
   * The preview marks ingredients and steps that were added, removed or changed, with the old amount next to the new one, and changes of the title, servings, description and tags.
   * Ingredients are matched by name, so a renamed one shows as removed and added.

@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.recipes.recipe
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -17,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -35,6 +37,7 @@ import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
 import io.buszi.kitchenlab.core.ui.resources.ic_edit
 import io.buszi.kitchenlab.core.ui.resources.ic_event
+import io.buszi.kitchenlab.core.ui.resources.ic_sparkle
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.feature.recipes.component.RecipeHeader
 import io.buszi.kitchenlab.feature.recipes.component.ShareIngredientsButton
@@ -49,6 +52,7 @@ import io.buszi.kitchenlab.feature.recipes.look.look
 import io.buszi.kitchenlab.feature.recipes.recipe.component.PlanSheet
 import io.buszi.kitchenlab.feature.recipes.recipe.model.RecipeUiState
 import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.gemini_change
 import io.buszi.kitchenlab.feature.recipes.resources.ic_servings
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_back
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_edit
@@ -67,6 +71,7 @@ internal fun RecipeContent(
     uiState: RecipeUiState,
     onEvent: (RecipeEvent) -> Unit,
     onEdit: () -> Unit,
+    onChangeWithGemini: () -> Unit,
     onOpenArchived: (plannedRecipeId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -99,7 +104,7 @@ internal fun RecipeContent(
                     bottom = insets.calculateBottomPadding() + 32.dp,
                 ),
             ) {
-                item(key = "header") { Header(uiState, onPlan = { onEvent(RecipeEvent.StartPlanning) }) }
+                item(key = "header") { Header(uiState, onPlan = { onEvent(RecipeEvent.StartPlanning) }, onChangeWithGemini) }
                 uiState.lastResult?.let { last ->
                     item(key = "last_result") { LastResultCard(last, onClick = { onOpenArchived(last.id) }, Modifier.padding(top = 12.dp)) }
                 }
@@ -114,7 +119,7 @@ internal fun RecipeContent(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Header(uiState: RecipeUiState.Ready, onPlan: () -> Unit) {
+private fun Header(uiState: RecipeUiState.Ready, onPlan: () -> Unit, onChangeWithGemini: () -> Unit) {
     val recipe = uiState.recipe
     val look = uiState.tags.look()
     val servings = recipe.servings.roundToInt()
@@ -133,11 +138,21 @@ private fun Header(uiState: RecipeUiState.Ready, onPlan: () -> Unit) {
             ButtonIcon(CoreRes.drawable.ic_event)
             Text(stringResource(Res.string.recipe_plan))
         }
+        OutlinedButton(
+            onClick = onChangeWithGemini,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("btn_change_with_gemini"),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = look.tone.colors.onContainer),
+            border = BorderStroke(1.dp, look.tone.colors.onContainer),
+        ) {
+            ButtonIcon(CoreRes.drawable.ic_sparkle)
+            Text(stringResource(Res.string.gemini_change))
+        }
     }
 }
 
 @PreviewLightDark
 @Composable
 private fun RecipePreview() {
-    PreviewSurface { RecipeContent(RecipeUiState.Ready(sampleRecipe, tags = sampleTags, lastResult = sampleLastResult), {}, {}, {}, {}) }
+    PreviewSurface { RecipeContent(RecipeUiState.Ready(sampleRecipe, tags = sampleTags, lastResult = sampleLastResult), {}, {}, {}, {}, {}) }
 }

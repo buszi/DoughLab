@@ -36,9 +36,10 @@ import io.buszi.kitchenlab.feature.recipes.format.annotatedText
  * read from a distance, with both hands busy.
  *
  * @param number counted through the whole recipe, so from 1 on.
+ * @param label shown under the text.
  */
 @Composable
-internal fun StepItem(number: Int, step: RecipeStep, modifier: Modifier = Modifier) {
+internal fun StepItem(number: Int, step: RecipeStep, modifier: Modifier = Modifier, label: (@Composable () -> Unit)? = null) {
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
         Column(Modifier.padding(Spacing.cardPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = if (step.title.isBlank()) Alignment.Top else Alignment.CenterVertically) {
@@ -46,6 +47,7 @@ internal fun StepItem(number: Int, step: RecipeStep, modifier: Modifier = Modifi
                 if (step.title.isBlank()) StepText(number, step, Modifier.weight(1f)) else Text(step.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             }
             if (step.title.isNotBlank()) StepText(number, step)
+            label?.invoke()
         }
     }
 }

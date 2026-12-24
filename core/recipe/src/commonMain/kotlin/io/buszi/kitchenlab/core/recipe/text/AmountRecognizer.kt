@@ -26,8 +26,8 @@ object AmountRecognizer {
         WrittenUnit(RecipeUnit.MILLILITER, 10.0, isSmall = false, "cl"),
         WrittenUnit(RecipeUnit.MILLILITER, 100.0, isSmall = false, "dl"),
         WrittenUnit(RecipeUnit.MILLILITER, 1000.0, isSmall = false, "l|lit(?:er|re)s?|litr(?:y|a|ów)?"),
-        WrittenUnit(RecipeUnit.TEASPOON, 1.0, isSmall = false, "tsp|teaspoons?|łyżecz(?:ka|ki|kę|ek)"),
-        WrittenUnit(RecipeUnit.TABLESPOON, 1.0, isSmall = false, "tbsp|tablespoons?|łyż(?:ka|ki|kę|ek)"),
+        WrittenUnit(RecipeUnit.TEASPOON, 1.0, isSmall = false, "tsp|teaspoons?|łyżecz(?:ka|ki|kę|ek|ce|ką|kach|kami)"),
+        WrittenUnit(RecipeUnit.TABLESPOON, 1.0, isSmall = false, "tbsp|tablespoons?|łyż(?:ka|ki|kę|ek|ce|ką|kach|kami)"),
     )
 
     private val amount = Regex(

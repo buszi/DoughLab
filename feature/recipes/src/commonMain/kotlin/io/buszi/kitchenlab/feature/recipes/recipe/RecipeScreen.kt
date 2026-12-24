@@ -18,6 +18,7 @@ import org.koin.core.parameter.parametersOf
 internal fun RecipeScreen(
     route: RecipeRoute,
     onEdit: () -> Unit,
+    onChangeWithGemini: () -> Unit,
     onPlanned: (plannedRecipeId: String) -> Unit,
     onOpenArchived: (plannedRecipeId: String) -> Unit,
     onBack: () -> Unit,
@@ -33,5 +34,5 @@ internal fun RecipeScreen(
     LaunchedEffect(viewModel) {
         viewModel.plannedIds.collect { currentOnPlanned(it) }
     }
-    RecipeContent(uiState, viewModel::onEvent, onEdit, onOpenArchived, onBack)
+    RecipeContent(uiState, viewModel::onEvent, onEdit, onChangeWithGemini, onOpenArchived, onBack)
 }

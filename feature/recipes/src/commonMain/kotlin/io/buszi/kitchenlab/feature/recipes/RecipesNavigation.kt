@@ -31,7 +31,7 @@ data class PlannedRecipeRoute(val plannedRecipeId: String) : NavKey
 
 /**
  * @property recipeId null to write a new recipe.
- * @property isFromClipboard whether a new recipe should wait for the user to paste it.
+ * @property isFromClipboard whether to wait for the user to paste the recipe. A saved one is changed in a chat with Gemini first.
  * @property openingId tells apart editors of new recipes that are open at the same time.
  */
 @Serializable
@@ -76,6 +76,7 @@ fun EntryProviderScope<NavKey>.recipesEntries(onOpen: (NavKey) -> Unit, onBack: 
         RecipeScreen(
             route = route,
             onEdit = { onOpen(RecipeEditorRoute(route.recipeId)) },
+            onChangeWithGemini = { onOpen(RecipeEditorRoute(route.recipeId, isFromClipboard = true)) },
             onPlanned = { onReplace(PlannedRecipeRoute(it)) },
             onOpenArchived = { onOpen(PlannedRecipeRoute(it)) },
             onBack = onBack,

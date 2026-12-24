@@ -7,6 +7,7 @@ import io.buszi.kitchenlab.core.ai.usecase.SuggestTagsUseCase
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.database.repository.TagRepository
+import io.buszi.kitchenlab.core.recipe.imported.ImportedRecipe
 import io.buszi.kitchenlab.core.recipe.imported.RecipeTextReader
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.Recipe
@@ -87,8 +88,8 @@ internal class RecipeEditorViewModel(
             if (recipe == null) {
                 effectChannel.send(RecipeEditorEffect.Close)
             } else {
-                mutableDraft.value = recipe.toDraft(format, saved.tags)
-                checkTags()
+                mutableDraft.value = recipe.toDraft(format, saved.tags).copy(isWaitingForPaste = route.isFromClipboard)
+                if (!route.isFromClipboard) checkTags()
             }
         }
     }
@@ -144,15 +145,30 @@ internal class RecipeEditorViewModel(
     }
 
     private fun createState(draft: RecipeDraft, ownTags: List<RecipeTag.Own>, builtInNames: Map<BuiltInTag, String>): RecipeEditorUiState {
-        val preview = draft.pastedText?.let(RecipeTextReader::read)
+        val preview = draft.readPasted()
+        val previewTags = preview?.tagsFor(draft, ownTags, builtInNames) ?: PastedTags()
+        val isChangedByGemini = route.recipeId != null && draft.isWaitingForPaste
         return RecipeEditorUiState(
             isNew = route.recipeId == null,
             draft = draft,
             problems = if (draft.showsProblems) draft.problems() else DraftProblems(),
             preview = preview,
-            previewTags = preview?.matchTags(ownTags, builtInNames) ?: PastedTags(),
+            previewTags = previewTags,
+            changePrompt = if (isChangedByGemini) draft.changePrompt() else null,
+            revision = if (isChangedByGemini) preview?.revisionOf(draft, previewTags) else null,
             ownTags = ownTags,
         )
+    }
+
+    private fun RecipeDraft.readPasted(): ImportedRecipe? {
+        val recipe = pastedText?.let(RecipeTextReader::read)
+        return if (route.recipeId == null) recipe else recipe?.asRevisionOf(this)
+    }
+
+    /** The tags a pasted recipe would have. */
+    private fun ImportedRecipe.tagsFor(draft: RecipeDraft, ownTags: List<RecipeTag.Own>, builtInNames: Map<BuiltInTag, String>): PastedTags {
+        val written = matchTags(ownTags, builtInNames)
+        return if (route.recipeId == null) written else written.withKept(keptTagIds(draft), ownTags)
     }
 
     private fun edit(change: (RecipeDraft) -> RecipeDraft) {
@@ -190,8 +206,8 @@ internal class RecipeEditorViewModel(
     private fun continueInEditor(format: NumberFormat) {
         val before = mutableDraft.value.withoutPreview()
         // A second tap can come before the preview is gone.
-        val recipe = mutableDraft.value.pastedText?.let(RecipeTextReader::read) ?: return
-        val tags = recipe.matchTags(ownTags.value, builtInNames.value)
+        val recipe = mutableDraft.value.readPasted() ?: return
+        val tags = recipe.tagsFor(before, ownTags.value, builtInNames.value)
         mutableDraft.value = recipe.toDraft(format, tags.copy(unknown = tags.unknown - mutableDraft.value.leftOutTags))
         checkTags()
         if (!before.hasChanges) return

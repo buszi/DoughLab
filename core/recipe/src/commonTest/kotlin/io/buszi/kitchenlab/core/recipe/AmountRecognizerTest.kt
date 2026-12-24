@@ -41,6 +41,8 @@ class AmountRecognizerTest {
         assertFinds("Odlej ½ litra wody", 500.0, MILLILITER, "½ litra")
         assertFinds("Dodaj 2 do 3 łyżek oliwy", 2.0, TABLESPOON, "2 do 3 łyżek", to = 3.0)
         assertFinds("Dodaj 1 łyżeczkę soli", 1.0, TEASPOON, "1 łyżeczkę")
+        assertFinds("Smaż na 1 łyżce oleju", 1.0, TABLESPOON, "1 łyżce")
+        assertFinds("Wymieszaj z 2 łyżeczkami soli", 2.0, TEASPOON, "2 łyżeczkami")
         assertFinds("Odważ 1 500 gramów mąki", 1500.0, GRAM, "1 500 gramów")
         assertFinds("Wlej 1,250 l mleka", 1250.0, MILLILITER, "1,250 l")
     }
