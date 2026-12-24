@@ -1,8 +1,6 @@
 package io.buszi.kitchenlab.feature.recipes.recipe
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,28 +10,33 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
+import io.buszi.kitchenlab.core.ui.component.ButtonIcon
+import io.buszi.kitchenlab.core.ui.component.Fact
 import io.buszi.kitchenlab.core.ui.component.LastResultCard
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
 import io.buszi.kitchenlab.core.ui.resources.ic_edit
+import io.buszi.kitchenlab.core.ui.resources.ic_event
 import io.buszi.kitchenlab.core.ui.theme.Spacing
-import io.buszi.kitchenlab.core.ui.theme.tabular
+import io.buszi.kitchenlab.feature.recipes.component.RecipeHeader
 import io.buszi.kitchenlab.feature.recipes.component.ShareIngredientsButton
 import io.buszi.kitchenlab.feature.recipes.component.TagLabels
 import io.buszi.kitchenlab.feature.recipes.component.recipeIngredients
@@ -41,9 +44,12 @@ import io.buszi.kitchenlab.feature.recipes.component.recipeSteps
 import io.buszi.kitchenlab.feature.recipes.component.sampleLastResult
 import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
 import io.buszi.kitchenlab.feature.recipes.component.sampleTags
+import io.buszi.kitchenlab.feature.recipes.look.colors
+import io.buszi.kitchenlab.feature.recipes.look.look
 import io.buszi.kitchenlab.feature.recipes.recipe.component.PlanSheet
 import io.buszi.kitchenlab.feature.recipes.recipe.model.RecipeUiState
 import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.ic_servings
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_back
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_edit
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_plan
@@ -55,7 +61,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun RecipeContent(
     uiState: RecipeUiState,
@@ -71,12 +77,12 @@ internal fun RecipeContent(
             TopAppBar(
                 title = {},
                 navigationIcon = {
-                    IconButton(onBack, Modifier.testTag("btn_back")) {
+                    IconButton(onBack, IconButtonDefaults.shapes(), Modifier.testTag("btn_back")) {
                         Icon(painterResource(CoreRes.drawable.ic_arrow_back), stringResource(Res.string.recipe_back))
                     }
                 },
                 actions = {
-                    IconButton(onEdit, Modifier.testTag("btn_edit_recipe"), enabled = uiState is RecipeUiState.Ready) {
+                    IconButton(onEdit, IconButtonDefaults.shapes(), Modifier.testTag("btn_edit_recipe"), enabled = uiState is RecipeUiState.Ready) {
                         Icon(painterResource(CoreRes.drawable.ic_edit), stringResource(Res.string.recipe_edit))
                     }
                 },
@@ -93,24 +99,9 @@ internal fun RecipeContent(
                     bottom = insets.calculateBottomPadding() + 32.dp,
                 ),
             ) {
-                item(key = "title") {
-                    Text(
-                        text = uiState.recipe.title,
-                        modifier = Modifier.padding(bottom = 4.dp).semantics { heading() }.testTag("recipe_heading"),
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                    if (uiState.recipe.description.isNotBlank()) {
-                        Text(
-                            text = uiState.recipe.description,
-                            modifier = Modifier.padding(bottom = 8.dp).testTag("recipe_description"),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                    if (uiState.tags.isNotEmpty()) TagLabels(uiState.tags, "recipe_tag", Modifier.padding(bottom = 12.dp))
-                }
-                item(key = "plan") { PlanCard(uiState.recipe.servings, onPlan = { onEvent(RecipeEvent.StartPlanning) }) }
+                item(key = "header") { Header(uiState, onPlan = { onEvent(RecipeEvent.StartPlanning) }) }
                 uiState.lastResult?.let { last ->
-                    item(key = "last_result") { LastResultCard(last, onClick = { onOpenArchived(last.id) }, Modifier.padding(top = 16.dp)) }
+                    item(key = "last_result") { LastResultCard(last, onClick = { onOpenArchived(last.id) }, Modifier.padding(top = 12.dp)) }
                 }
                 val original = uiState.recipe.inSize(ChosenSize())
                 recipeIngredients(original, titleAction = { ShareIngredientsButton(original, Modifier.align(Alignment.Bottom)) })
@@ -121,17 +112,25 @@ internal fun RecipeContent(
     PlanSheet((uiState as? RecipeUiState.Ready)?.newPlan, onEvent)
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PlanCard(servings: Double, onPlan: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val count = servings.roundToInt()
-        Text(
-            text = pluralStringResource(Res.plurals.servings, count, count),
-            modifier = Modifier.testTag("recipe_servings"),
-            style = MaterialTheme.typography.bodyLarge.tabular(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(onPlan, Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget).testTag("btn_plan_recipe")) {
+private fun Header(uiState: RecipeUiState.Ready, onPlan: () -> Unit) {
+    val recipe = uiState.recipe
+    val look = uiState.tags.look()
+    val servings = recipe.servings.roundToInt()
+    RecipeHeader(recipe.title, look) {
+        if (recipe.description.isNotBlank()) {
+            Text(recipe.description, Modifier.testTag("recipe_description"), style = MaterialTheme.typography.bodyLarge)
+        }
+        Fact(pluralStringResource(Res.plurals.servings, servings, servings), Res.drawable.ic_servings, testTag = "recipe_servings")
+        if (uiState.tags.isNotEmpty()) TagLabels(uiState.tags, "recipe_tag")
+        Button(
+            onClick = onPlan,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("btn_plan_recipe"),
+            colors = ButtonDefaults.buttonColors(containerColor = look.tone.colors.accent, contentColor = look.tone.colors.onAccent),
+        ) {
+            ButtonIcon(CoreRes.drawable.ic_event)
             Text(stringResource(Res.string.recipe_plan))
         }
     }

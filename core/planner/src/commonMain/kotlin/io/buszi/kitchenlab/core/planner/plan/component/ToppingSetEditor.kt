@@ -61,6 +61,7 @@ import io.buszi.kitchenlab.core.planner.resources.toppings_grams_hint
 import io.buszi.kitchenlab.core.planner.resources.toppings_new
 import io.buszi.kitchenlab.core.planner.resources.toppings_plan_hint
 import io.buszi.kitchenlab.core.planner.resources.toppings_restore
+import io.buszi.kitchenlab.core.ui.component.ButtonIcon
 import io.buszi.kitchenlab.core.ui.component.FullScreenDialog
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_add

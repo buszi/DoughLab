@@ -1,11 +1,18 @@
 package io.buszi.kitchenlab.feature.recipes.scaling.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,22 +34,29 @@ import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import io.buszi.kitchenlab.core.recipe.scaling.DisplayAmount
 import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
 import io.buszi.kitchenlab.core.recipe.scaling.exact
+import io.buszi.kitchenlab.core.ui.component.ButtonIcon
+import io.buszi.kitchenlab.core.ui.component.RollingText
 import io.buszi.kitchenlab.core.ui.component.TactileStepperCard
 import io.buszi.kitchenlab.core.ui.format.rememberNumberFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.ic_history
+import io.buszi.kitchenlab.core.ui.resources.ic_weight
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.recipes.format.approximateText
-import io.buszi.kitchenlab.feature.recipes.scaling.SizeEvent
-import io.buszi.kitchenlab.feature.recipes.scaling.ScaledRecipe
 import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.ic_servings
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_factor
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_original
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_original_size
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_servings
+import io.buszi.kitchenlab.feature.recipes.scaling.ScaledRecipe
+import io.buszi.kitchenlab.feature.recipes.scaling.SizeEvent
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /** Sets how much to make, by the main ingredient if there is one, or by servings. The two move together. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ScalingCard(state: ScaledRecipe, onEvent: (SizeEvent) -> Unit, modifier: Modifier = Modifier) {
     var typing by rememberSaveable { mutableStateOf<SizeKind?>(null) }
@@ -60,6 +74,7 @@ internal fun ScalingCard(state: ScaledRecipe, onEvent: (SizeEvent) -> Unit, modi
                     testTag = "size_main",
                     modifier = Modifier.weight(1f),
                     onValueClick = { typing = SizeKind.MAIN_AMOUNT },
+                    icon = CoreRes.drawable.ic_weight,
                 )
             }
             TactileStepperCard(
@@ -71,22 +86,35 @@ internal fun ScalingCard(state: ScaledRecipe, onEvent: (SizeEvent) -> Unit, modi
                 modifier = Modifier.weight(1f),
                 decreaseEnabled = state.recipe.servings > 1,
                 onValueClick = { typing = SizeKind.SERVINGS },
+                icon = Res.drawable.ic_servings,
             )
         }
         // Always there, so that the recipe below doesn't jump.
         Row(Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = if (state.isScaled) {
-                    stringResource(Res.string.recipe_factor, rememberNumberFormat().format(state.factor, decimals = 2))
-                } else {
-                    stringResource(Res.string.recipe_original_size)
-                },
-                modifier = Modifier.weight(1f).testTag("recipe_factor"),
-                style = MaterialTheme.typography.labelLarge.tabular(),
-                color = if (state.isScaled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            val factorModifier = Modifier.padding(start = 4.dp).weight(1f).testTag("recipe_factor")
             if (state.isScaled) {
-                TextButton({ onEvent(SizeEvent.ShowOriginal) }, Modifier.testTag("btn_original_size")) {
+                RollingText(
+                    text = stringResource(Res.string.recipe_factor, rememberNumberFormat().format(state.factor, decimals = 2)),
+                    modifier = factorModifier,
+                    style = MaterialTheme.typography.titleMedium.tabular(),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else {
+                Text(
+                    text = stringResource(Res.string.recipe_original_size),
+                    modifier = factorModifier,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            val motion = MaterialTheme.motionScheme
+            AnimatedVisibility(
+                visible = state.isScaled,
+                enter = scaleIn(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
+                exit = scaleOut(motion.fastEffectsSpec()) + fadeOut(motion.fastEffectsSpec()),
+            ) {
+                TextButton({ onEvent(SizeEvent.ShowOriginal) }, ButtonDefaults.shapes(), Modifier.testTag("btn_original_size")) {
+                    ButtonIcon(CoreRes.drawable.ic_history)
                     Text(stringResource(Res.string.recipe_original))
                 }
             }

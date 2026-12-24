@@ -1,7 +1,10 @@
 package io.buszi.kitchenlab.feature.recipes.planned
 
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
+import io.buszi.kitchenlab.core.database.repository.RecipeTag
+import io.buszi.kitchenlab.core.database.repository.SavedRecipe
 import io.buszi.kitchenlab.core.model.result.CookingResult
+import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
 import io.buszi.kitchenlab.core.recipe.model.Quantity
@@ -13,6 +16,8 @@ import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
+import io.buszi.kitchenlab.feature.recipes.look.RecipeLook
+import io.buszi.kitchenlab.feature.recipes.look.look
 import io.buszi.kitchenlab.feature.recipes.planned.model.PlannedRecipeUiState
 import io.buszi.kitchenlab.feature.recipes.scaling.SizeEvent
 import kotlin.test.AfterTest
@@ -41,8 +46,9 @@ class PlannedRecipeViewModelTest {
     private val dinner = Instant.parse("2026-12-26T18:00:00Z")
     private val size = ChosenSize(800.0, "barley", RecipeUnit.GRAM)
     private val first = PlannedRecipe("1", "recipe", recipe.title, recipe, size, dinner, emptySet(), Instant.DISTANT_PAST, finishedAt = null)
-    private val repository = FakePlannedRecipeRepository(FakeRecipeRepository(), listOf(first, first.copy(id = "2")))
-    private val viewModel by lazy { PlannedRecipeViewModel(PlannedRecipeRoute("1"), repository) }
+    private val recipes = FakeRecipeRepository()
+    private val repository = FakePlannedRecipeRepository(recipes, listOf(first, first.copy(id = "2")))
+    private val viewModel by lazy { PlannedRecipeViewModel(PlannedRecipeRoute("1"), repository, recipes) }
     private val state get() = viewModel.uiState.value as PlannedRecipeUiState.Ready
     private val saved get() = repository.planned.value.first()
 
@@ -62,6 +68,15 @@ class PlannedRecipeViewModelTest {
         assertEquals(dinner, state.plannedFor)
         assertEquals(1.6, state.scaled.factor, 1e-9)
         assertEquals(emptySet(), state.tickedIds)
+    }
+
+    @Test
+    fun looksLikeTheRecipeItWasCopiedFrom() = test {
+        assertEquals(RecipeLook(), state.look)
+        recipes.recipes.value = listOf(
+            SavedRecipe("recipe", recipe.title, recipe, Instant.DISTANT_PAST, Instant.DISTANT_PAST, listOf(RecipeTag.BuiltIn(BuiltInTag.SOUP))),
+        )
+        assertEquals(BuiltInTag.SOUP.look, state.look)
     }
 
     @Test

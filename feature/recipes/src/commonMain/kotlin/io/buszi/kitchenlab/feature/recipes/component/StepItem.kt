@@ -8,14 +8,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -24,33 +26,49 @@ import io.buszi.kitchenlab.core.recipe.model.RecipeStep
 import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import io.buszi.kitchenlab.core.ui.format.rememberNumberFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.recipes.format.annotatedText
 
 /**
+ * A card of its own, so that the place is found again after looking away. Its text is as wide as the card, because it is
+ * read from a distance, with both hands busy.
+ *
  * @param number counted through the whole recipe, so from 1 on.
- * @param text the text of the step, in case it should look different.
  */
 @Composable
-internal fun StepItem(number: Int, step: RecipeStep, modifier: Modifier = Modifier, text: AnnotatedString = annotatedText(step.text)) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-            Text(
-                text = rememberNumberFormat().format(number.toDouble()),
-                style = MaterialTheme.typography.labelLarge.tabular(),
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-        Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (step.title.isNotBlank()) Text(step.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(
-                text = text,
-                modifier = Modifier.testTag("recipe_step_${number}_text"),
-                // Read from a distance, with both hands busy.
-                style = MaterialTheme.typography.bodyLarge.tabular().copy(fontSize = 18.sp, lineHeight = 28.sp),
-            )
+internal fun StepItem(number: Int, step: RecipeStep, modifier: Modifier = Modifier) {
+    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+        Column(Modifier.padding(Spacing.cardPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = if (step.title.isBlank()) Alignment.Top else Alignment.CenterVertically) {
+                StepNumber(number)
+                if (step.title.isBlank()) StepText(number, step, Modifier.weight(1f)) else Text(step.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            }
+            if (step.title.isNotBlank()) StepText(number, step)
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun StepNumber(number: Int) {
+    Box(Modifier.size(52.dp).background(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Cookie9Sided.toShape()), contentAlignment = Alignment.Center) {
+        Text(
+            text = rememberNumberFormat().format(number.toDouble()),
+            style = MaterialTheme.typography.titleLarge.tabular(),
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+@Composable
+private fun StepText(number: Int, step: RecipeStep, modifier: Modifier = Modifier) {
+    Text(
+        text = annotatedText(step.text),
+        modifier = modifier.testTag("recipe_step_${number}_text"),
+        style = MaterialTheme.typography.bodyLarge.tabular().copy(fontSize = 19.sp, lineHeight = 29.sp),
+    )
 }
 
 @PreviewLightDark

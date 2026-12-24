@@ -724,7 +724,7 @@ Every task updates DESIGN.md, has previews in light and dark, and is checked wit
 
 ### Task 17.4: Baking, Toppings and Assistant (`:core:planner`)
 
-* \[ \] **Task 17.4 Complete**
+* \[x\] **Task 17.4 Complete**
 * **Scope:**
   * The start baking and finish sheets, the toppings sheet and editor, and the assistant's chat, whose messages slide in and which shows that it is thinking.
   * The change from a saved plan to a bake: the screen turns into the bake instead of being replaced at once.
@@ -734,7 +734,7 @@ Every task updates DESIGN.md, has previews in light and dark, and is checked wit
 
 ### Task 17.5: Recipes to Read and Plan (`:feature:recipes`)
 
-* \[ \] **Task 17.5 Complete**
+* \[x\] **Task 17.5 Complete**
 * **Scope:**
   * The recipe list with swiping tabs, the recipe and planned recipe screens, the scaling card and the plan sheet.
   * A recipe's card shows an icon from its first tag that has one. Recipes without one get a common icon.

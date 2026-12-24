@@ -17,6 +17,8 @@ import io.buszi.kitchenlab.feature.recipes.list.model.PlannedRecipeCardUi
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeCardUi
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListSelection
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListTab
+import io.buszi.kitchenlab.feature.recipes.look.RecipeLook
+import io.buszi.kitchenlab.feature.recipes.look.look
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -124,6 +126,16 @@ class RecipeListViewModelTest {
     }
 
     @Test
+    fun aPlannedRecipeLooksLikeTheOneItWasCopiedFrom() = test {
+        repository.updateRecipe("1", squash, setOf("dinner", "soup"))
+        plannedRepository.planRecipe("1", ChosenSize(), Instant.parse("2026-12-27T18:00:00Z"))
+        assertEquals(BuiltInTag.SOUP.look, viewModel.uiState.value.recipes.single { it.id == "1" }.look)
+        assertEquals(BuiltInTag.SOUP.look, viewModel.uiState.value.planned.single().look)
+        viewModel.delete("1")
+        assertEquals(RecipeLook(), viewModel.uiState.value.planned.single().look)
+    }
+
+    @Test
     fun tellsNoMatchesFromNoRecipes() = test {
         viewModel.onQueryChange("sushi")
         assertEquals(emptyList(), titles())
@@ -171,9 +183,9 @@ class RecipeListViewModelTest {
         viewModel.onTabSelect(RecipeListTab.PLANNED)
         viewModel.onQueryChange("sushi")
         assertEquals(RecipeListTab.PLANNED, state.selectedTab)
-        assertFalse(state.hasMatchesInOtherTab)
+        assertFalse(state.hasMatchesOutside(state.selectedTab))
         viewModel.onQueryChange("damaged")
-        assertTrue(state.hasMatchesInOtherTab)
+        assertTrue(state.hasMatchesOutside(state.selectedTab))
         assertTrue(state.hasPlanned)
     }
 

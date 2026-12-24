@@ -52,6 +52,8 @@ import io.buszi.kitchenlab.core.planner.resources.timer_notifications_off
 import io.buszi.kitchenlab.core.planner.resources.timer_start
 import io.buszi.kitchenlab.core.planner.resources.timer_stop
 import io.buszi.kitchenlab.core.planner.text.batchText
+import io.buszi.kitchenlab.core.ui.component.ButtonIcon
+import io.buszi.kitchenlab.core.ui.component.Fact
 import io.buszi.kitchenlab.core.ui.component.ShapeIcon
 import io.buszi.kitchenlab.core.ui.format.durationText
 import io.buszi.kitchenlab.core.ui.format.percentText
@@ -161,14 +163,6 @@ private fun Schedule(plan: PlanDetailUiState.Ready) {
             icon = CoreRes.drawable.ic_schedule,
             testTag = "plan_duration",
         )
-    }
-}
-
-@Composable
-private fun Fact(text: String, icon: DrawableResource, testTag: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
-        Text(text, Modifier.testTag(testTag), style = MaterialTheme.typography.labelLarge.tabular())
     }
 }
 

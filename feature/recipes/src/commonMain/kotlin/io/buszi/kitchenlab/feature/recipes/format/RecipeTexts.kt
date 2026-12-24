@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.feature.recipes.format
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,6 +19,7 @@ import io.buszi.kitchenlab.core.recipe.scaling.DisplayAmount
 import io.buszi.kitchenlab.core.recipe.scaling.rounded
 import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.feature.recipes.look.look
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.amount_about
 import org.jetbrains.compose.resources.stringResource
@@ -29,13 +31,14 @@ internal fun approximateText(amount: DisplayAmount): String {
     return if (amount.isApproximate) stringResource(Res.string.amount_about, text) else text
 }
 
-/** With some amounts in bold: those that were scaled, unless [isBold] says otherwise. The others look the way they were typed. */
+/** The amounts that scale stand out, so that they are found while cooking. The others look the way they were typed. */
 @Composable
-internal fun annotatedText(text: ScalableText, isBold: (TextPart.Measured) -> Boolean = { it.written == null }): AnnotatedString {
-    val parts = text.parts.map { part -> partText(part) to (part is TextPart.Measured && isBold(part)) }
+internal fun annotatedText(text: ScalableText): AnnotatedString {
+    val parts = text.parts.map { part -> partText(part) to (part is TextPart.Measured && part.scales) }
+    val amountStyle = SpanStyle(MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
     return buildAnnotatedString {
-        for ((partText, isPartBold) in parts) {
-            if (isPartBold) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(partText) } else append(partText)
+        for ((partText, isAmount) in parts) {
+            if (isAmount) withStyle(amountStyle) { append(partText) } else append(partText)
         }
     }
 }
@@ -56,7 +59,6 @@ private fun AnnotatedTextPreview() {
         Column(Modifier.padding(16.dp)) {
             Text(annotatedText(recognize("Bring 1.3 l of stock to a boil.")))
             Text(annotatedText(recognize("Bring 1.3 l of stock to a boil.").scaled(1.6)))
-            Text(annotatedText(recognize("Bring 1.3 l of stock to a boil."), isBold = { it.scales }))
         }
     }
 }

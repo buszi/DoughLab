@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.recipes.list
 
+import androidx.compose.foundation.layout.size
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,6 +19,8 @@ import io.buszi.kitchenlab.feature.recipes.list.model.RecipeCardUi
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListSelection
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListTab
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListUiState
+import io.buszi.kitchenlab.feature.recipes.look.RecipeLook
+import io.buszi.kitchenlab.feature.recipes.look.look
 import io.buszi.respawn.respawnMutableStateFlow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,12 +54,13 @@ internal class RecipeListViewModel(
         val tab = selection.tab ?: return@combine RecipeListUiState()
         val search = SearchQuery(query)
         val tags = recipes.tagsInUse()
+        val looks = recipes.associate { it.id to it.tags.look() }
         // A tag that no recipe has any more has no chip to turn it off with.
         val chosenTagIds = tags.map { it.id }.filter { it in selection.tagIds }.toSet()
         RecipeListUiState(
             isLoading = false,
             selectedTab = tab,
-            planned = planned.filter { search.matches(it.title, it.recipe) }.map { it.toCard() },
+            planned = planned.filter { search.matches(it.title, it.recipe) }.map { it.toCard(looks[it.recipeId] ?: RecipeLook()) },
             recipes = recipes
                 .filter { recipe -> recipe.tags.map { it.id }.containsAll(chosenTagIds) && search.matches(recipe, builtInNames) }
                 .map { it.toCard() },
@@ -123,12 +127,13 @@ internal class RecipeListViewModel(
     private fun SearchQuery.matches(title: String, recipe: Recipe?, others: List<String> = emptyList()): Boolean =
         matches(title, *(recipe?.ingredients.orEmpty().map { it.name } + others).toTypedArray())
 
-    private fun PlannedRecipe.toCard() = PlannedRecipeCardUi(
+    private fun PlannedRecipe.toCard(look: RecipeLook) = PlannedRecipeCardUi(
         id = id,
         title = title,
         plannedFor = plannedFor,
         checkedCount = checkedIngredientIds.size,
         ingredientCount = recipe?.ingredients.orEmpty().size,
+        look = look,
     )
 
     private fun SavedRecipe.toCard() = RecipeCardUi(
@@ -137,5 +142,6 @@ internal class RecipeListViewModel(
         mainIngredient = recipe?.run { ingredients.find { it.id == mainIngredientId } }?.name,
         mainAmount = recipe?.mainAmount?.exact(),
         servings = recipe?.servings?.roundToInt(),
+        look = tags.look(),
     )
 }

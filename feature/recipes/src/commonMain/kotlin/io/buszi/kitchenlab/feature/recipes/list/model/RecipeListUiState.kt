@@ -26,5 +26,6 @@ internal data class RecipeListUiState(
         RecipeListTab.RECIPES -> recipes.size
     }
 
-    val hasMatchesInOtherTab: Boolean get() = RecipeListTab.entries.any { it != selectedTab && countIn(it) > 0 }
+    /** Whether a tab other than [tab] has matches. */
+    fun hasMatchesOutside(tab: RecipeListTab): Boolean = RecipeListTab.entries.any { it != tab && countIn(it) > 0 }
 }

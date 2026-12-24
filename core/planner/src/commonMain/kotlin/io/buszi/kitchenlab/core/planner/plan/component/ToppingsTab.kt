@@ -40,6 +40,7 @@ import io.buszi.kitchenlab.core.planner.resources.shopping_hint
 import io.buszi.kitchenlab.core.planner.resources.shopping_progress
 import io.buszi.kitchenlab.core.planner.resources.topping_add
 import io.buszi.kitchenlab.core.planner.resources.topping_remove
+import io.buszi.kitchenlab.core.ui.component.ButtonIcon
 import io.buszi.kitchenlab.core.ui.component.IngredientRow
 import io.buszi.kitchenlab.core.ui.component.ListSegment
 import io.buszi.kitchenlab.core.ui.component.ProgressWave

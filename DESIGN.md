@@ -224,25 +224,26 @@
 
 **Bottom Bar:** Material 3 `ShortNavigationBar` with `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height. It slides away over the screens, so that nothing is laid out again.
 
-1. **Recipe List:** `KitchenLabSearchBar` and the same tabs as in DoughLab fixed at the top, and below them the list of the selected tab. Search filters both tabs, and a tab without items shows an `EmptyState`, which says so if a search has matches in the other one. Icon buttons beside the search open the tags and the archive (`ic_history`).
+**Look:** a recipe has the icon and colour of its first tag that has them (`BuiltInTag.look` in `:feature:recipes`), so that kinds of food are told apart at a glance: wheat (`tertiary`) for sweet things, bread, pasta, grains, eggs and cheese, olive (`secondary`) for vegetables, salads and preserves, and terracotta (`primary`) for the rest. Tags such as `Dinner` or a cuisine have none, and a recipe without a look has a fork and spoon on terracotta. The `ShapeIcon` of every recipe is a four-leaf clover. A planned recipe looks like the one it was copied from.
+
+1. **Recipe List:** a `headlineLarge` title (hidden in a low window), `KitchenLabSearchBar` and the same tabs as in DoughLab fixed at the top, and below them the lists, which can be swiped sideways. Search filters both tabs, and a tab without items shows an `EmptyState`, which says so if a search has matches in the other one. Icon buttons beside the search open the tags and the archive (`ic_history`).
    * Opens on `Planned` if something is planned, else on `Recipes`. Planning a recipe leads to `Planned`, and finishing the last one or saving a new recipe to `Recipes`.
-   * **Tags:** only on `Recipes`, a scrolling row of filter chips under the tabs for the tags in use. While any is chosen, a clear button stays at its start. If nothing matches, the `EmptyState` suggests choosing fewer.
-   * **Planned:** compact cards with the title, when to eat it and a progress pill (`3/8 prepped`), the next one first.
-   * **Recipes:** compact cards with the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), each with a menu to duplicate or delete the recipe. Deleting asks first. Only this tab has the floating `+` button, which expands into the ways to add a recipe.
+   * **Tags:** only on `Recipes`, a scrolling row of filter chips under the tabs for the tags in use, with their icons. While any is chosen, a clear button slides in at its start. Swiping past the last chip doesn't turn to the other tab. If nothing matches, the `EmptyState` suggests choosing fewer.
+   * **Planned:** cards filled with the colour of the recipe, with its icon, the title, when to eat it and a `ProgressWave` (`3/8 prepped`), the next one first.
+   * **Recipes:** white cards with the recipe's icon, the title and the main ingredient or servings (`Orzo 500 g · 8 servings`), each with a menu to duplicate or delete the recipe. Deleting asks first. Only this tab has the floating `+` button, which grows out of its corner and expands into the ways to add a recipe.
 2. **Recipe Screen:**
-   * Title, and an edit action in the top bar. Under the title the description, and the tags as `surfaceContainerLow` pills that can't be tapped.
-   * The servings and a `Plan` button under the title. A recipe is a template, always shown in its original size.
-   * `LastResultCard` under the `Plan` button.
+   * An edit action in the top bar. Everything about the recipe is on one big card in its colour (`RecipeHeader`): a `72.dp` icon with the title, which goes below the icon if the text is large, the description, the servings, the tags as white pills that can't be tapped, and a `Plan` button as wide as the card. A recipe is a template, always shown in its original size.
+   * `LastResultCard` under the header.
    * **Plan sheet:** the scaling card, which starts at the original size, and day and time steppers (30 min) for when to eat. Opens on the next 19:00 at least an hour away. A time in the past shows a warning in `error` and disables the button. Planning leads to the planned recipe, which takes the recipe's place in the back stack.
-   * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it, always in grams or milliliters and never in kilograms or liters. The number the user chose is shown as it is, and only what is calculated from it is rounded. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.
-   * Ingredients as `IngredientRow`s with the amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label. No checkboxes, since there is nothing to tick until it is planned. A share button is next to the heading.
-   * Steps, numbered, with a bold title and large, easily readable text. Scaled amounts in it are bold and use tabular numerals.
+   * Scaling card: the main ingredient and the servings as `TactileStepperCard`s with icons that move together. Tapping a value lets the user type it, always in grams or milliliters and never in kilograms or liters. The number the user chose is shown as it is, and only what is calculated from it is rounded. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.
+   * Ingredients as `IngredientRow`s in a `SegmentedList` for each section, with the amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label. No checkboxes, since there is nothing to tick until it is planned. A share button is next to the heading.
+   * Steps, each on a white card of its own, so that the place is found again after looking away: a large number on a `52.dp` scalloped shape, a `titleLarge` title and `19.sp` text as wide as the card. Amounts that scale are bold and in `primary`.
 3. **Planned Recipe Screen:**
-   * The title, when to eat it (`Sat 26 Dec, 19:00`) and a progress pill (`3/8 prepped`). `Finish` in the top bar opens the finish sheet. The delete button next to it, for one planned by mistake, also asks.
+   * The same header, with when to eat it (`Sat 26 Dec, 19:00`) and a `ProgressWave` (`3/8 prepped`). `Finish` in the top bar opens the finish sheet. The delete button next to it, for one planned by mistake, also asks.
    * `LastResultCard`, above the scaling card.
    * The same scaling card. A changed size is saved and the ticks stay.
-   * Ingredients with checkboxes, `Clear ticks` next to their heading once something is ticked, and the share button, disabled once everything is. Steps as on the recipe screen.
-   * **In the archive:** under the title the day with its year, the size (`Pearl barley 800 g · about 13 servings`) and a `ResultCard`. No scaling card, checkboxes, progress or share button, and only the delete button in the top bar.
+   * Ingredients with checkboxes, which turn olive and round once ticked, `Clear ticks` next to their heading once something is ticked, and the share button, disabled once everything is. Steps as on the recipe screen.
+   * **In the archive:** in the header the day with its year and the size (`Pearl barley 800 g · about 13 servings`), and a `ResultCard` below it. No scaling card, checkboxes, progress or share button, and only the delete button in the top bar.
 4. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.
    * Title, servings and an optional description, then tags, ingredients and steps. Both lists can be reordered, also with buttons and not only by dragging, and can have section headings.
    * Only one card is open at a time. The others show one or two lines, so a long recipe stays easy to follow. A card removed by mistake can be brought back with `Undo`.

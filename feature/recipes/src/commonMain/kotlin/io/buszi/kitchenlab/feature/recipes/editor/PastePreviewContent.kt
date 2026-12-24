@@ -27,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +60,6 @@ import io.buszi.kitchenlab.feature.recipes.editor.component.NewTagsCard
 import io.buszi.kitchenlab.feature.recipes.editor.component.ProblemsCard
 import io.buszi.kitchenlab.feature.recipes.editor.model.PastedTags
 import io.buszi.kitchenlab.feature.recipes.format.amountText
-import io.buszi.kitchenlab.feature.recipes.format.annotatedText
 import io.buszi.kitchenlab.feature.recipes.format.plainText
 import io.buszi.kitchenlab.feature.recipes.format.problemsMessage
 import io.buszi.kitchenlab.feature.recipes.resources.Res
@@ -262,8 +262,7 @@ private fun LazyListScope.steps(lines: List<ImportedLine>) {
                     StepItem(
                         number = number,
                         step = RecipeStep(line.title, line.text),
-                        modifier = Modifier.padding(vertical = 10.dp),
-                        text = annotatedText(line.text, isBold = { it.scales }),
+                        modifier = Modifier.padding(vertical = 4.dp),
                     )
                 }
             }

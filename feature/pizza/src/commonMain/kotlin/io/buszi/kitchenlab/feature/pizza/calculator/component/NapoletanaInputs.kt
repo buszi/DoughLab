@@ -21,7 +21,6 @@ import io.buszi.kitchenlab.core.planner.preview.previewState
 import io.buszi.kitchenlab.core.planner.resources.group_size
 import io.buszi.kitchenlab.core.planner.resources.hydration
 import io.buszi.kitchenlab.core.planner.resources.ic_dough_balls
-import io.buszi.kitchenlab.core.planner.resources.ic_weight
 import io.buszi.kitchenlab.core.planner.resources.preferment_biga
 import io.buszi.kitchenlab.core.planner.resources.tab_dough
 import io.buszi.kitchenlab.core.ui.component.SegmentedControl
@@ -34,6 +33,7 @@ import io.buszi.kitchenlab.core.ui.format.percentText
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_flour
 import io.buszi.kitchenlab.core.ui.resources.ic_water
+import io.buszi.kitchenlab.core.ui.resources.ic_weight
 import io.buszi.kitchenlab.feature.pizza.resources.Res
 import io.buszi.kitchenlab.feature.pizza.resources.ball_count
 import io.buszi.kitchenlab.feature.pizza.resources.ball_weight
@@ -71,7 +71,7 @@ internal fun NapoletanaInputs(
                     onDecrease = { onChange { it.copy(ballWeightGrams = it.ballWeightGrams.step(-5, NapoletanaInput.BALL_WEIGHT_GRAMS)) } },
                     onIncrease = { onChange { it.copy(ballWeightGrams = it.ballWeightGrams.step(5, NapoletanaInput.BALL_WEIGHT_GRAMS)) } },
                     testTag = "stepper_ball_weight",
-                    icon = PlannerRes.drawable.ic_weight,
+                    icon = CoreRes.drawable.ic_weight,
                     modifier = Modifier.weight(1f),
                     decreaseEnabled = input.ballWeightGrams > NapoletanaInput.BALL_WEIGHT_GRAMS.first,
                     increaseEnabled = input.ballWeightGrams < NapoletanaInput.BALL_WEIGHT_GRAMS.last,

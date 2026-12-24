@@ -1,18 +1,20 @@
 package io.buszi.kitchenlab.feature.recipes.component
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.model.result.CookingResult
@@ -27,17 +29,22 @@ import io.buszi.kitchenlab.core.recipe.model.StepSection
 import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.core.ui.component.IngredientRow
+import io.buszi.kitchenlab.core.ui.component.ListSegment
+import io.buszi.kitchenlab.core.ui.component.SegmentedList
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.ic_basket
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.feature.recipes.format.approximateText
 import io.buszi.kitchenlab.feature.recipes.format.plainText
 import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.ic_steps
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_ingredients
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_steps
 import io.buszi.kitchenlab.feature.recipes.scaling.ScaledRecipe
 import io.buszi.kitchenlab.feature.recipes.scaling.inSize
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /**
  * @param tickedIds null if there is nothing to tick, as in a recipe that isn't planned.
@@ -53,7 +60,7 @@ internal fun LazyListScope.recipeIngredients(
     item {
         // Leaves space for a button on the title's baseline, so that the list doesn't jump when one shows.
         Row(Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget + 12.dp)) {
-            PartTitle(stringResource(Res.string.recipe_ingredients), Modifier.weight(1f).alignByBaseline())
+            PartTitle(stringResource(Res.string.recipe_ingredients), Modifier.weight(1f).alignByBaseline(), CoreRes.drawable.ic_basket)
             titleAction()
         }
     }
@@ -61,16 +68,32 @@ internal fun LazyListScope.recipeIngredients(
     for (section in scaled.recipe.ingredientSections) {
         section.title?.let { title -> item { SectionTitle(title) } }
         val first = index
-        itemsIndexed(section.ingredients, key = { _, ingredient -> ingredient.id }) { offset, ingredient ->
-            IngredientItem(
-                scaled = scaled,
-                ingredient = ingredient,
-                isTicked = tickedIds?.let { ingredient.id in it },
-                onTick = { onTick(ingredient.id, it) },
-                testTag = "recipe_ingredient_${first + offset}",
-            )
+        if (section.ingredients.isNotEmpty()) {
+            item { IngredientList(scaled, section.ingredients, first, tickedIds, onTick, Modifier.padding(top = 4.dp)) }
         }
         index += section.ingredients.size
+    }
+}
+
+/** @param first number of the first one in the whole recipe, from 0 on. */
+@Composable
+private fun IngredientList(
+    scaled: ScaledRecipe,
+    ingredients: List<RecipeIngredient>,
+    first: Int,
+    tickedIds: Set<String>?,
+    onTick: (ingredientId: String, isTicked: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SegmentedList(modifier) {
+        ingredients.forEachIndexed { offset, ingredient ->
+            val isTicked = tickedIds?.let { ingredient.id in it }
+            key(ingredient.id) {
+                ListSegment(offset, ingredients.size, isDone = isTicked == true) {
+                    IngredientItem(scaled, ingredient, isTicked, onTick = { onTick(ingredient.id, it) }, testTag = "recipe_ingredient_${first + offset}")
+                }
+            }
+        }
     }
 }
 
@@ -95,8 +118,8 @@ private fun IngredientItem(
         } else {
             null
         },
+        contentPadding = PaddingValues(horizontal = Spacing.cardPadding, vertical = 8.dp),
     )
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /** "500 g", "about 13" or "a few sprigs". */
@@ -108,12 +131,12 @@ internal fun quantityText(scaled: ScaledRecipe, ingredient: RecipeIngredient): S
 
 internal fun LazyListScope.recipeSteps(sections: List<StepSection>) {
     if (sections.all { it.steps.isEmpty() }) return
-    item { PartTitle(stringResource(Res.string.recipe_steps)) }
+    item { PartTitle(stringResource(Res.string.recipe_steps), icon = Res.drawable.ic_steps) }
     var number = 1
     for (section in sections) {
         section.title?.let { title -> item { SectionTitle(title) } }
         val first = number
-        itemsIndexed(section.steps) { offset, step -> StepItem(first + offset, step, Modifier.padding(vertical = 10.dp)) }
+        itemsIndexed(section.steps) { offset, step -> StepItem(first + offset, step, Modifier.padding(vertical = 4.dp)) }
         number += section.steps.size
     }
 }

@@ -24,10 +24,10 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
-/** Explains why the selected tab has nothing in it. */
+/** Explains why [tab] has nothing in it. */
 @Composable
-internal fun EmptyRecipeTab(uiState: RecipeListUiState, modifier: Modifier = Modifier) {
-    val isPlannedTab = uiState.selectedTab == RecipeListTab.PLANNED
+internal fun EmptyRecipeTab(tab: RecipeListTab, uiState: RecipeListUiState, modifier: Modifier = Modifier) {
+    val isPlannedTab = tab == RecipeListTab.PLANNED
     when {
         // Planned recipes have no tags, so they aren't an answer to the chosen ones.
         !isPlannedTab && uiState.chosenTagIds.isNotEmpty() -> EmptyState(
@@ -39,9 +39,9 @@ internal fun EmptyRecipeTab(uiState: RecipeListUiState, modifier: Modifier = Mod
         if (isPlannedTab) uiState.hasPlanned else uiState.hasRecipes -> EmptyState(
             icon = painterResource(CoreRes.drawable.ic_search),
             title = stringResource(Res.string.recipes_no_results),
-            modifier = modifier.testTag(if (uiState.hasMatchesInOtherTab) "recipes_results_in_other_tab" else "recipes_no_results"),
+            modifier = modifier.testTag(if (uiState.hasMatchesOutside(tab)) "recipes_results_in_other_tab" else "recipes_no_results"),
             hint = stringResource(
-                if (uiState.hasMatchesInOtherTab) Res.string.recipes_results_in_other_tab else Res.string.recipes_no_results_hint,
+                if (uiState.hasMatchesOutside(tab)) Res.string.recipes_results_in_other_tab else Res.string.recipes_no_results_hint,
             ),
         )
         isPlannedTab -> EmptyState(
@@ -62,23 +62,23 @@ internal fun EmptyRecipeTab(uiState: RecipeListUiState, modifier: Modifier = Mod
 @PreviewLightDark
 @Composable
 private fun NothingPlannedPreview() {
-    PreviewSurface { EmptyRecipeTab(RecipeListUiState(selectedTab = RecipeListTab.PLANNED)) }
+    PreviewSurface { EmptyRecipeTab(RecipeListTab.PLANNED, RecipeListUiState()) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NoRecipesPreview() {
-    PreviewSurface { EmptyRecipeTab(RecipeListUiState(selectedTab = RecipeListTab.RECIPES)) }
+    PreviewSurface { EmptyRecipeTab(RecipeListTab.RECIPES, RecipeListUiState()) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NoMatchesPreview() {
-    PreviewSurface { EmptyRecipeTab(RecipeListUiState(selectedTab = RecipeListTab.RECIPES, hasRecipes = true)) }
+    PreviewSurface { EmptyRecipeTab(RecipeListTab.RECIPES, RecipeListUiState(hasRecipes = true)) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NoMatchesWithTagsPreview() {
-    PreviewSurface { EmptyRecipeTab(RecipeListUiState(selectedTab = RecipeListTab.RECIPES, hasRecipes = true, chosenTagIds = setOf("dinner"))) }
+    PreviewSurface { EmptyRecipeTab(RecipeListTab.RECIPES, RecipeListUiState(hasRecipes = true, chosenTagIds = setOf("dinner"))) }
 }

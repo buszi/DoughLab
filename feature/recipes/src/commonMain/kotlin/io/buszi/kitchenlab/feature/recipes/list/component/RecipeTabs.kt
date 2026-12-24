@@ -12,19 +12,24 @@ import io.buszi.kitchenlab.feature.recipes.resources.recipe_tab_planned
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_tab_recipes
 import org.jetbrains.compose.resources.stringResource
 
-/** @param countIn the number shown next to the tab's name, or 0 for none. */
+/**
+ * @param countIn the number shown next to the tab's name, or 0 for none.
+ * @param position see [CountedTabRow].
+ */
 @Composable
 internal fun RecipeTabs(
     selected: RecipeListTab,
     countIn: (RecipeListTab) -> Int,
     onSelect: (RecipeListTab) -> Unit,
     modifier: Modifier = Modifier,
+    position: (() -> Float)? = null,
 ) {
     CountedTabRow(
         tabs = RecipeListTab.entries.map { CountedTab(stringResource(it.label), countIn(it), "recipe_tab_${it.name.lowercase()}") },
         selectedIndex = selected.ordinal,
         onSelect = { onSelect(RecipeListTab.entries[it]) },
         modifier = modifier,
+        position = position,
     )
 }
 

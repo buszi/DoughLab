@@ -1,14 +1,18 @@
 package io.buszi.kitchenlab.feature.recipes.planned
 
+import androidx.compose.foundation.layout.size
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
+import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
 import io.buszi.kitchenlab.feature.recipes.archive.toLastResult
+import io.buszi.kitchenlab.feature.recipes.look.RecipeLook
+import io.buszi.kitchenlab.feature.recipes.look.look
 import io.buszi.kitchenlab.feature.recipes.planned.model.PlannedRecipeUiState
 import io.buszi.kitchenlab.feature.recipes.scaling.inSize
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,6 +36,7 @@ import org.koin.core.annotation.InjectedParam
 internal class PlannedRecipeViewModel(
     @InjectedParam private val route: PlannedRecipeRoute,
     private val repository: PlannedRecipeRepository,
+    private val recipeRepository: RecipeRepository,
 ) : ViewModel() {
 
     /** Shown before it is saved, so that quick taps on a stepper all count. Null until the user changes the size here. */
@@ -41,7 +46,7 @@ internal class PlannedRecipeViewModel(
     private var isFinishing = false
 
     val uiState: StateFlow<PlannedRecipeUiState> =
-        combine(repository.observePlannedRecipe(route.plannedRecipeId), chosenSize, observeLastResult(), ::createState)
+        combine(repository.observePlannedRecipe(route.plannedRecipeId), chosenSize, observeLastResult(), observeLook(), ::createState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlannedRecipeUiState.Loading)
 
     init {
@@ -74,10 +79,17 @@ internal class PlannedRecipeViewModel(
         .flatMapLatest { recipeId -> recipeId?.let { repository.observeLastWithResult(it) } ?: flowOf(null) }
         .map { it?.toLastResult() }
 
-    private fun createState(planned: PlannedRecipe?, chosen: ChosenSize?, lastResult: LastResultUi?): PlannedRecipeUiState {
+    /** Tags belong to the recipe and not to its copy. */
+    private fun observeLook(): Flow<RecipeLook> = repository.observePlannedRecipe(route.plannedRecipeId)
+        .map { it?.recipeId }
+        .distinctUntilChanged()
+        .flatMapLatest { recipeId -> recipeId?.let { recipeRepository.observeRecipe(it) } ?: flowOf(null) }
+        .map { it?.tags.orEmpty().look() }
+
+    private fun createState(planned: PlannedRecipe?, chosen: ChosenSize?, lastResult: LastResultUi?, look: RecipeLook): PlannedRecipeUiState {
         val archived = planned?.cookedAt?.let { ArchivedUi(it, planned.result) }
         if (planned == null || archived != null && isFinishing) return PlannedRecipeUiState.Closed
-        val recipe = planned.recipe ?: return PlannedRecipeUiState.Unreadable(planned.title, archived)
-        return PlannedRecipeUiState.Ready(recipe.inSize(chosen ?: planned.size), planned.plannedFor, planned.checkedIngredientIds, archived, lastResult)
+        val recipe = planned.recipe ?: return PlannedRecipeUiState.Unreadable(planned.title, archived, look)
+        return PlannedRecipeUiState.Ready(recipe.inSize(chosen ?: planned.size), planned.plannedFor, planned.checkedIngredientIds, archived, lastResult, look)
     }
 }

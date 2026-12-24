@@ -14,6 +14,7 @@ import io.buszi.kitchenlab.core.ui.component.DayAndTimeSteppers
 import io.buszi.kitchenlab.core.ui.component.KitchenLabSheet
 import io.buszi.kitchenlab.core.ui.component.SheetButton
 import io.buszi.kitchenlab.core.ui.component.SheetContent
+import io.buszi.kitchenlab.core.ui.component.Unfold
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_event
 import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
@@ -59,7 +60,7 @@ private fun PlanSheetContent(plan: NewPlanUi, onEvent: (RecipeEvent) -> Unit, mo
             onMoveTime = { onEvent(RecipeEvent.MoveTime(it)) },
             testTag = "stepper_plan",
         )
-        if (plan.isInPast) {
+        Unfold(plan.isInPast) {
             Text(
                 text = stringResource(Res.string.plan_in_past),
                 modifier = Modifier.testTag("plan_warning"),

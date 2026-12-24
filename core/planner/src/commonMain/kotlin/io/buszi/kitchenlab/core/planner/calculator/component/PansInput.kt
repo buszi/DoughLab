@@ -19,9 +19,9 @@ import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.math.pan.Pan
 import io.buszi.kitchenlab.core.math.pan.RectangularPan
 import io.buszi.kitchenlab.core.math.pan.RoundPan
-import io.buszi.kitchenlab.core.planner.plan.component.ButtonIcon
 import io.buszi.kitchenlab.core.planner.resources.Res
 import io.buszi.kitchenlab.core.planner.resources.pan_add
+import io.buszi.kitchenlab.core.ui.component.ButtonIcon
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_add
 import org.jetbrains.compose.resources.stringResource

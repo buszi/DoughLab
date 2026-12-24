@@ -1,6 +1,8 @@
 package io.buszi.kitchenlab.feature.recipes.list.model
 
 import io.buszi.kitchenlab.core.recipe.scaling.DisplayAmount
+import io.buszi.kitchenlab.feature.recipes.look.RecipeLook
+import io.buszi.kitchenlab.feature.recipes.look.look
 
 /**
  * @property mainIngredient null if the recipe has none.
@@ -13,4 +15,5 @@ internal data class RecipeCardUi(
     val mainIngredient: String?,
     val mainAmount: DisplayAmount?,
     val servings: Int?,
+    val look: RecipeLook = RecipeLook(),
 )

@@ -1,4 +1,4 @@
-package io.buszi.kitchenlab.core.planner.plan.component
+package io.buszi.kitchenlab.core.ui.component
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -10,15 +10,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import io.buszi.kitchenlab.core.planner.resources.Res
-import io.buszi.kitchenlab.core.planner.resources.ic_bake
+import io.buszi.kitchenlab.core.ui.resources.Res
+import io.buszi.kitchenlab.core.ui.resources.ic_event
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /** The icon before a button's text. */
 @Composable
-internal fun ButtonIcon(icon: DrawableResource) {
+fun ButtonIcon(icon: DrawableResource) {
     Icon(painterResource(icon), contentDescription = null, Modifier.padding(end = ButtonDefaults.IconSpacing).size(20.dp))
 }
 
@@ -27,7 +27,7 @@ internal fun ButtonIcon(icon: DrawableResource) {
 private fun ButtonIconPreview() {
     PreviewSurface {
         Button({}, Modifier.padding(16.dp)) {
-            ButtonIcon(Res.drawable.ic_bake)
+            ButtonIcon(Res.drawable.ic_event)
             Text("Start baking")
         }
     }
