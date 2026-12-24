@@ -178,6 +178,10 @@ class PlanDetailViewModelTest {
         now = bakeAt - 10.hours
         advanceTimeBy(2.minutes)
         assertEquals(listOf(DoughStepKeys.COLD_FERMENT), active())
+        val current = ready.steps.single { it.status == PrepTimelineStatus.ACTIVE }
+        val minutesOver = (now - current.startAt!!).inWholeMinutes
+        assertEquals(minutesOver / current.durationMinutes!!.toFloat(), current.progress!!, 0.001f)
+        assertTrue(ready.steps.all { it == current || it.progress == null })
     }
 
     @Test

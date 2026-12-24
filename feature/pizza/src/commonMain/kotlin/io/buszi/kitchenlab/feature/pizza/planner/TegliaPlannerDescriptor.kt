@@ -7,6 +7,7 @@ import io.buszi.kitchenlab.core.pizza.config.PizzaStyle
 import io.buszi.kitchenlab.core.planner.DoughPlannerDescriptor
 import io.buszi.kitchenlab.feature.pizza.PizzaCalculatorRoute
 import io.buszi.kitchenlab.feature.pizza.PizzaPlanRoute
+import io.buszi.kitchenlab.feature.pizza.pizzaToppingIcons
 import io.buszi.kitchenlab.feature.pizza.pizzaToppingNames
 import io.buszi.kitchenlab.feature.pizza.resources.Res
 import io.buszi.kitchenlab.feature.pizza.resources.ic_teglia
@@ -16,7 +17,7 @@ import io.buszi.kitchenlab.feature.pizza.resources.planner_teglia_title
 import org.koin.core.annotation.Single
 
 @Single(binds = [PlannerDescriptor::class])
-internal class TegliaPlannerDescriptor : DoughPlannerDescriptor(pizzaToppingNames) {
+internal class TegliaPlannerDescriptor : DoughPlannerDescriptor(pizzaToppingNames, pizzaToppingIcons) {
     override val id = PizzaStyle.TEGLIA.plannerId
     override val category = PlannerCategory.PIZZA
     override val titleRes = Res.string.planner_teglia_title

@@ -23,25 +23,25 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
-/** Explains why the selected tab has nothing in it. */
+/** Explains why [tab] has nothing in it. */
 @Composable
-internal fun EmptyTab(uiState: HomeUiState, modifier: Modifier = Modifier) {
+internal fun EmptyTab(tab: HomeTab, uiState: HomeUiState, modifier: Modifier = Modifier) {
     when {
         uiState.isFiltered -> EmptyState(
             icon = painterResource(CoreRes.drawable.ic_search),
             title = stringResource(Res.string.home_no_results),
-            modifier = modifier.testTag(if (uiState.hasMatchesInOtherTabs) "home_results_in_other_tabs" else "home_no_results"),
+            modifier = modifier.testTag(if (uiState.hasMatchesOutside(tab)) "home_results_in_other_tabs" else "home_no_results"),
             hint = stringResource(
-                if (uiState.hasMatchesInOtherTabs) Res.string.home_results_in_other_tabs else Res.string.home_no_results_hint,
+                if (uiState.hasMatchesOutside(tab)) Res.string.home_results_in_other_tabs else Res.string.home_no_results_hint,
             ),
         )
-        uiState.selectedTab == HomeTab.BAKING -> EmptyState(
+        tab == HomeTab.BAKING -> EmptyState(
             icon = painterResource(Res.drawable.ic_oven),
             title = stringResource(Res.string.home_baking_empty),
             modifier = modifier.testTag("home_baking_empty"),
             hint = stringResource(Res.string.home_baking_empty_hint),
         )
-        uiState.selectedTab == HomeTab.PLANS -> EmptyState(
+        tab == HomeTab.PLANS -> EmptyState(
             icon = painterResource(Res.drawable.ic_bookmark),
             title = stringResource(Res.string.home_saved_plans_empty),
             modifier = modifier.testTag("home_saved_plans_empty"),
@@ -53,17 +53,17 @@ internal fun EmptyTab(uiState: HomeUiState, modifier: Modifier = Modifier) {
 @PreviewLightDark
 @Composable
 private fun NothingBakingPreview() {
-    PreviewSurface { EmptyTab(HomeUiState(selectedTab = HomeTab.BAKING)) }
+    PreviewSurface { EmptyTab(HomeTab.BAKING, HomeUiState()) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NoPlansPreview() {
-    PreviewSurface { EmptyTab(HomeUiState(selectedTab = HomeTab.PLANS)) }
+    PreviewSurface { EmptyTab(HomeTab.PLANS, HomeUiState()) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NoResultsPreview() {
-    PreviewSurface { EmptyTab(HomeUiState(isFiltered = true)) }
+    PreviewSurface { EmptyTab(HomeTab.CREATE, HomeUiState(isFiltered = true)) }
 }

@@ -1,20 +1,27 @@
 package io.buszi.kitchenlab.navigation
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -40,7 +47,9 @@ internal val appRoutes = homeRoutes + pizzaRoutes + focacciaRoutes + recipesRout
 
 private val savedStateConfiguration = SavedStateConfiguration { serializersModule = appRoutes }
 
-/** Owns the back stacks. For multiple panes, pass `sceneStrategies` here and add metadata to entries. */
+/**
+ * Owns the back stacks and how screens follow each other. For multiple panes, pass `sceneStrategies` here and add metadata to entries.
+ */
 @Composable
 internal fun AppNavigation(
     planRequests: Flow<PlanRequest>,
@@ -69,38 +78,69 @@ internal fun AppNavigation(
         }
     }
 
-    val entryProvider = entryProvider {
+    val screens = entryProvider {
         homeEntries(onOpen = navigator::open, onBack = navigator::goBack)
         pizzaEntries(onOpen = navigator::open, onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
         focacciaEntries(onOpen = navigator::open, onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
         recipesEntries(onOpen = navigator::open, onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
     }
-    // Both stacks stay remembered, so that a section which isn't shown keeps the state of its screens.
-    val entries = backStacks.mapValues { (_, backStack) ->
-        rememberDecoratedNavEntries(
-            backStack = backStack,
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
-            entryProvider = entryProvider,
-        )
-    }
+    val motion = MaterialTheme.motionScheme
+    val barInsets = ShortNavigationBarDefaults.windowInsets.asPaddingValues()
+    var barHeight by remember { mutableStateOf(BAR_HEIGHT + barInsets.calculateBottomPadding()) }
+    val density = LocalDensity.current
+    val screenMotion = remember { ScreenMotion() }
 
-    Scaffold(
-        modifier = modifier,
-        bottomBar = {
-            AnimatedVisibility(navigator.isAtRoot, enter = expandVertically(), exit = shrinkVertically()) {
-                SectionBar(navigator.section, onSelect = navigator::switchTo)
+    Box(modifier) {
+        SharedTransitionLayout {
+            // Both stacks stay remembered, so that a section which isn't shown keeps the state of its screens.
+            val entries = backStacks.mapValues { (section, backStack) ->
+                rememberDecoratedNavEntries(
+                    backStack = backStack,
+                    entryDecorators = listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberViewModelStoreNavEntryDecorator(),
+                    ),
+                    entryProvider = { route ->
+                        val screen = screens(route)
+                        NavEntry(route, screen.contentKey, screen.metadata + section.asMetadata()) {
+                            AppScreen(route, this@SharedTransitionLayout, screenMotion, bottomPadding = if (route == section.root) barHeight else 0.dp) { screen.Content() }
+                        }
+                    },
+                )
             }
-        },
-        contentWindowInsets = WindowInsets(0),
-    ) { padding ->
-        NavDisplay(
-            // The first section is always below the other, because back leads to it.
-            entries = setOf(AppSection.DOUGH, navigator.section).flatMap { entries.getValue(it) },
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
-            onBack = navigator::goBack,
-        )
+            NavDisplay(
+                // The first section is always below the other, because back leads to it.
+                entries = setOf(AppSection.DOUGH, navigator.section).flatMap { entries.getValue(it) },
+                onBack = navigator::goBack,
+                transitionSpec = {
+                    screenMotion.start(isGoingBack = false)
+                    screenTransition(motion, isForward = true)
+                },
+                popTransitionSpec = {
+                    screenMotion.start(isGoingBack = true)
+                    screenTransition(motion, isForward = false)
+                },
+                predictivePopTransitionSpec = {
+                    screenMotion.start(isGoingBack = true, isFollowingFinger = true)
+                    draggedBackTransition()
+                },
+            )
+        }
+        // Above the screens, so that hiding it doesn't lay them out again in the middle of a transition.
+        AnimatedVisibility(
+            visible = navigator.isAtRoot,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(motion.defaultEffectsSpec()) { it },
+            exit = slideOutVertically(motion.defaultEffectsSpec()) { it },
+        ) {
+            SectionBar(
+                selected = navigator.section,
+                onSelect = navigator::switchTo,
+                modifier = Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } },
+            )
+        }
     }
 }
+
+/** Until the bar is measured. It is higher only with very large text. */
+private val BAR_HEIGHT = 64.dp

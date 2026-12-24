@@ -1,4 +1,5 @@
 <resources>
+    <string name="home_title">DoughLab</string>
     <string name="home_search_placeholder">Szukaj kalkulatorów lub planów</string>
     <string name="home_saved_plans_empty">Nie masz jeszcze planów</string>
     <string name="home_no_results">Nic nie znaleziono</string>

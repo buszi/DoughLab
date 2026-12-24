@@ -216,9 +216,9 @@ class HomeViewModelTest {
 
         viewModel.onQueryChange("sunday")
         assertEquals(HomeTab.BAKING, state.selectedTab)
-        assertTrue(state.hasMatchesInOtherTabs)
+        assertTrue(state.hasMatchesOutside(state.selectedTab))
         viewModel.onQueryChange("sushi")
-        assertFalse(state.hasMatchesInOtherTabs)
+        assertFalse(state.hasMatchesOutside(state.selectedTab))
     }
 
     @Test

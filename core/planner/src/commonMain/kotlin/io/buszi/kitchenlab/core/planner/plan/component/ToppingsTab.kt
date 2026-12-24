@@ -1,18 +1,19 @@
 package io.buszi.kitchenlab.core.planner.plan.component
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -25,6 +26,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.math.dough.DoughBatch
 import io.buszi.kitchenlab.core.planner.plan.model.PlanDetailUiState
+import io.buszi.kitchenlab.core.planner.plan.model.PlanLook
 import io.buszi.kitchenlab.core.planner.plan.model.ShoppingItemUi
 import io.buszi.kitchenlab.core.planner.plan.previewArchivedBake
 import io.buszi.kitchenlab.core.planner.plan.previewPlan
@@ -35,17 +37,26 @@ import io.buszi.kitchenlab.core.planner.resources.section_pizzas
 import io.buszi.kitchenlab.core.planner.resources.section_shopping
 import io.buszi.kitchenlab.core.planner.resources.shopping_empty
 import io.buszi.kitchenlab.core.planner.resources.shopping_hint
+import io.buszi.kitchenlab.core.planner.resources.shopping_progress
 import io.buszi.kitchenlab.core.planner.resources.topping_add
 import io.buszi.kitchenlab.core.planner.resources.topping_remove
 import io.buszi.kitchenlab.core.ui.component.IngredientRow
+import io.buszi.kitchenlab.core.ui.component.ListSegment
+import io.buszi.kitchenlab.core.ui.component.ProgressWave
+import io.buszi.kitchenlab.core.ui.component.SegmentedList
+import io.buszi.kitchenlab.core.ui.component.ShapeIcon
 import io.buszi.kitchenlab.core.ui.component.ShareListButton
 import io.buszi.kitchenlab.core.ui.format.gramsText
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.ic_add
 import io.buszi.kitchenlab.core.ui.resources.ic_close
 import io.buszi.kitchenlab.core.ui.resources.ic_edit
 import io.buszi.kitchenlab.core.ui.share.listLine
 import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.core.ui.theme.colors
+import io.buszi.kitchenlab.core.ui.theme.shape
 import io.buszi.kitchenlab.core.ui.theme.tabular
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
@@ -65,10 +76,13 @@ internal fun ToppingsTab(
     Column(modifier) {
         if (plan.portions.isNotEmpty()) {
             SectionHeader(if (batch is DoughBatch.Pans) Res.string.section_pans else Res.string.section_pizzas)
-            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SegmentedList(Modifier.padding(vertical = 8.dp)) {
                 plan.portions.forEachIndexed { index, set ->
                     PortionCard(
+                        index = index,
+                        count = plan.portions.size,
                         label = portionText(batch, index),
+                        look = plan.look,
                         name = plan.nameOf(set.nameKey),
                         toppings = set.toppings.joinToString { plan.nameOf(it.nameKey) },
                         onClick = { onOpenPortion(index) }.takeUnless { isReadOnly },
@@ -83,25 +97,52 @@ internal fun ToppingsTab(
         }
         if (!isReadOnly || plan.shoppingList.isEmpty()) Text(
             text = stringResource(if (plan.shoppingList.isEmpty()) Res.string.shopping_empty else Res.string.shopping_hint),
-            modifier = Modifier.testTag("shopping_hint"),
+            modifier = Modifier.padding(bottom = 12.dp).testTag("shopping_hint"),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        for (item in plan.shoppingList) key(item.id) {
-            ShoppingRow(
-                item = item,
-                name = plan.nameOf(item.nameKey),
-                isKnown = item.nameKey in plan.names,
-                batch = batch,
-                onCheckedChange = { checked: Boolean -> onCheckedChange(item.id, checked) }.takeIf { plan.isBaking },
-                onRemove = { onRemoveItem(item.id) }.takeUnless { isReadOnly },
-            )
+        if (plan.shoppingList.isNotEmpty()) {
+            if (plan.isBaking) ShoppingProgress(ready = plan.shoppingList.count { it.isChecked }, total = plan.shoppingList.size)
+            SegmentedList {
+                plan.shoppingList.forEachIndexed { index, item ->
+                    key(item.id) {
+                        ListSegment(index, plan.shoppingList.size, isDone = plan.isBaking && item.isChecked) {
+                            ShoppingRow(
+                                item = item,
+                                name = plan.nameOf(item.nameKey),
+                                icon = plan.look.iconOf(item.nameKey),
+                                isKnown = item.nameKey in plan.names,
+                                batch = batch,
+                                onCheckedChange = { checked: Boolean -> onCheckedChange(item.id, checked) }.takeIf { plan.isBaking },
+                                onRemove = { onRemoveItem(item.id) }.takeUnless { isReadOnly },
+                            )
+                        }
+                    }
+                }
+            }
         }
         if (!isReadOnly) {
-            TextButton(onClick = onAddItem, modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_add_topping")) {
+            FilledTonalButton(
+                onClick = onAddItem,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.padding(top = 12.dp).heightIn(min = Spacing.minTouchTarget).testTag("btn_add_topping"),
+            ) {
+                ButtonIcon(CoreRes.drawable.ic_add)
                 Text(stringResource(Res.string.topping_add))
             }
         }
+    }
+}
+
+@Composable
+private fun ShoppingProgress(ready: Int, total: Int) {
+    Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(Res.string.shopping_progress, ready, total),
+            modifier = Modifier.testTag("shopping_progress"),
+            style = MaterialTheme.typography.labelLarge.tabular(),
+        )
+        ProgressWave(ready.toFloat() / total, MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.secondaryContainer, Modifier.fillMaxWidth())
     }
 }
 
@@ -115,20 +156,23 @@ private fun amountText(item: ShoppingItemUi): String = if (item.grams > 0) grams
 
 /** @param onClick null if the toppings can't be changed. */
 @Composable
-private fun PortionCard(label: String, name: String, toppings: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick ?: {},
-        enabled = onClick != null,
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+private fun PortionCard(
+    index: Int,
+    count: Int,
+    label: String,
+    look: PlanLook,
+    name: String,
+    toppings: String,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    ListSegment(index, count, modifier, onClick = onClick) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            look.icon?.let { ShapeIcon(painterResource(it), look.category.colors.container, look.category.colors.onContainer, shape = look.category.shape) }
             Column(Modifier.weight(1f)) {
                 Text(
                     text = label,
@@ -159,6 +203,7 @@ private fun PortionCard(label: String, name: String, toppings: String, onClick: 
 private fun ShoppingRow(
     item: ShoppingItemUi,
     name: String,
+    icon: DrawableResource,
     isKnown: Boolean,
     batch: DoughBatch?,
     onCheckedChange: ((Boolean) -> Unit)?,
@@ -173,9 +218,11 @@ private fun ShoppingRow(
             onCheckedChange = onCheckedChange,
             modifier = Modifier.weight(1f).testTag(tag),
             supportingText = if (item.portionCount > 0) forPortionsText(batch, item.portionCount) else null,
+            icon = icon,
+            contentPadding = PaddingValues(horizontal = Spacing.cardPadding, vertical = 8.dp),
         )
         if (item.isAddedByHand && onRemove != null) {
-            IconButton(onClick = onRemove, modifier = Modifier.testTag("${tag}_remove")) {
+            IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag("${tag}_remove")) {
                 Icon(
                     painter = painterResource(CoreRes.drawable.ic_close),
                     contentDescription = stringResource(Res.string.topping_remove, name),

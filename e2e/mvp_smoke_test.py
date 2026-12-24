@@ -119,6 +119,36 @@ class MvpSmokeTest(unittest.TestCase):
         app.adb("shell", "input", "keyevent", "KEYCODE_BACK")
         app.wait_for("home_search_bar")
 
+    def test_tabs_are_swiped(self):
+        app = self.app
+        app.start_fresh()
+        app.tap(NAPOLETANA)
+        self.save_plan("Swiped")
+        app.swipe_sideways("next")
+        app.wait_for("ingredient_flour")
+        app.wait_until(lambda: app.attribute("tab_dough", "selected") == "true", "the dough tab")
+        app.wait_until_gone("ingredient_tomatoes")
+        app.return_after_process_death()
+        app.wait_for("ingredient_flour")
+        app.swipe_sideways("next")
+        app.wait_for("timeline")
+
+        # The last of several quick taps counts, also while the pages are still moving.
+        app.tap_quickly("tab_dough", "tab_toppings", "tab_dough", "tab_toppings")
+        app.wait_for("ingredient_tomatoes")
+        app.wait_until_gone("ingredient_flour")
+
+        app.tap("btn_back")
+        app.wait_for("saved_plan_card")
+        app.swipe_sideways("previous")
+        app.wait_for("home_baking_empty")
+        app.return_after_process_death()
+        app.wait_for("home_baking_empty")
+        self.assertEqual("true", app.attribute("home_tab_baking", "selected"))
+        app.tap("home_tab_create")
+        app.wait_for(NAPOLETANA)
+        app.wait_until_gone("home_baking_empty")
+
     def test_recipe_is_written_and_planned_in_english(self):
         self.check_recipe_editor("en-US", decimal="1.5", stock="Bring 1.3 l of stock to a boil in a 3 l pot.", copy="Barley with squash (copy)",
                                  scaled={"servings": "about 13", "factor": "× 1.6", "squash": "2.4 kg", "garlic": "about 6–8 cloves",
@@ -862,7 +892,8 @@ servings: 4
         app.tap("tab_dough")
         app.wait_for("ingredient_flour")
         app.tap("tab_toppings")
-        app.wait_for("ingredient_tomatoes")
+        # Five pizzas leave no room for the shopping list.
+        app.scroll_to("ingredient_tomatoes")
         self.assertEqual("false", app.attribute("ingredient_tomatoes", "checkable"), "Only bakes have something to tick")
         app.tap("btn_start_baking")
         app.tap("btn_confirm_baking")

@@ -120,6 +120,8 @@ interface PlannerDescriptor {
     val searchTagsRes: List<StringResource> // Localized keywords for EN/PL search
     val route: NavKey                       // Type-safe Navigation 3 route
     fun planRoute(planId: String, showTimeline: Boolean = false): NavKey // Route to one of its saved plans
+    fun stepIcon(titleKey: String): DrawableResource?       // Null for a common icon
+    fun ingredientIcon(nameKey: String): DrawableResource?  // Null for a common icon
     suspend fun stepTitle(titleKey: String): String      // e.g., "In the fridge"
     suspend fun stepShortTitle(titleKey: String): String // At most 6 characters, for Live Updates
     suspend fun ingredientName(nameKey: String): String  // e.g., "Fior di latte"

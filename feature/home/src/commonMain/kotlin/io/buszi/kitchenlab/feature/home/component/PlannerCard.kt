@@ -1,70 +1,55 @@
 package io.buszi.kitchenlab.feature.home.component
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.kitchenlab.core.model.planner.PlannerCategory
+import io.buszi.kitchenlab.core.ui.component.ShapeIcon
+import io.buszi.kitchenlab.core.ui.component.pressShape
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.Res
-import io.buszi.kitchenlab.core.ui.resources.ic_check
+import io.buszi.kitchenlab.core.ui.resources.ic_flour
 import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.core.ui.theme.colors
+import io.buszi.kitchenlab.core.ui.theme.shape
 import io.buszi.kitchenlab.core.ui.theme.tabular
+import io.buszi.kitchenlab.feature.home.HomeRoute
+import io.buszi.kitchenlab.feature.home.model.PlannerCardUi
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
-internal fun PlannerCard(
-    title: String,
-    subtitle: String,
-    icon: Painter,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+internal fun PlannerCard(planner: PlannerCardUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = planner.category.colors
+    val interactions = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = pressShape(interactions),
+        color = colors.container,
+        contentColor = colors.onContainer,
+        interactionSource = interactions,
     ) {
         Column(
-            modifier = Modifier.heightIn(min = 132.dp).padding(Spacing.cardPadding),
+            modifier = Modifier.heightIn(min = 208.dp).padding(Spacing.cardPadding),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Box(
-                modifier = Modifier.size(48.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(28.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Spacer(Modifier.weight(1f, fill = false).heightIn(min = 8.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall.tabular(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            ShapeIcon(painterResource(planner.icon), colors.accent, colors.onAccent, size = 72.dp, shape = planner.category.shape)
+            Spacer(Modifier.weight(1f, fill = false).heightIn(min = 12.dp))
+            Text(planner.title, style = MaterialTheme.typography.titleLarge)
+            Text(planner.subtitle, style = MaterialTheme.typography.bodyMedium.tabular())
         }
     }
 }
@@ -73,12 +58,10 @@ internal fun PlannerCard(
 @Composable
 private fun PlannerCardPreview() {
     PreviewSurface {
-        PlannerCard(
-            title = "Pizza Napoletana",
-            subtitle = "55–75% hydr.",
-            icon = painterResource(Res.drawable.ic_check),
-            onClick = {},
-            modifier = Modifier.padding(16.dp),
-        )
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (category in listOf(PlannerCategory.PIZZA, PlannerCategory.FOCACCIA)) {
+                PlannerCard(PlannerCardUi("1", "Pizza Napoletana", "55–75% hydr.", Res.drawable.ic_flour, HomeRoute, category), onClick = {}, Modifier.weight(1f))
+            }
+        }
     }
 }

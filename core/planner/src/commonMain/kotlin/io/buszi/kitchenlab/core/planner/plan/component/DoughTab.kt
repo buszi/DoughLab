@@ -1,11 +1,12 @@
 package io.buszi.kitchenlab.core.planner.plan.component
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,33 +21,44 @@ import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.kitchenlab.core.planner.resources.Res
 import io.buszi.kitchenlab.core.planner.resources.plan_biga_portion
 import io.buszi.kitchenlab.core.ui.component.IngredientRow
+import io.buszi.kitchenlab.core.ui.component.ListSegment
+import io.buszi.kitchenlab.core.ui.component.SegmentedList
 import io.buszi.kitchenlab.core.ui.format.gramsText
 import io.buszi.kitchenlab.core.ui.format.percentText
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import org.jetbrains.compose.resources.stringResource
 
 /** What to weigh out for the dough. */
 @Composable
 internal fun DoughTab(plan: PlanDetailUiState.Ready, modifier: Modifier = Modifier) {
-    Column(modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         plan.config?.let { portionsText(it) }?.let { text ->
             Text(
                 text = text,
-                modifier = Modifier.padding(vertical = 4.dp).testTag("dough_portions"),
+                modifier = Modifier.testTag("dough_portions"),
                 style = MaterialTheme.typography.bodyMedium.tabular(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        for (item in plan.dough) key(item.id) {
-            IngredientRow(
-                name = plan.nameOf(item.nameKey),
-                amount = gramsText(item.amountGrams),
-                checked = false,
-                onCheckedChange = null,
-                modifier = Modifier.testTag(item.nameKey),
-                bakersPercentage = item.bakersPercentage?.let { percentText(it, decimals = if (it < 1) 2 else 1) },
-            )
+        SegmentedList {
+            plan.dough.forEachIndexed { index, item ->
+                key(item.id) {
+                    ListSegment(index, plan.dough.size) {
+                        IngredientRow(
+                            name = plan.nameOf(item.nameKey),
+                            amount = gramsText(item.amountGrams),
+                            checked = false,
+                            onCheckedChange = null,
+                            modifier = Modifier.testTag(item.nameKey),
+                            bakersPercentage = item.bakersPercentage?.let { percentText(it, decimals = if (it < 1) 2 else 1) },
+                            icon = plan.look.iconOf(item.nameKey),
+                            contentPadding = PaddingValues(horizontal = Spacing.cardPadding, vertical = 8.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 }

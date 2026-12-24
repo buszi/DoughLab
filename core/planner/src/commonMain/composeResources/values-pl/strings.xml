@@ -52,7 +52,7 @@
     <string name="plan_not_found">Ten plan już nie istnieje</string>
     <string name="tab_timeline">Harmonogram</string>
     <string name="plan_biga_portion">W tym do bigi: %1$s mąki, %2$s wody i całe drożdże (%3$s).</string>
-    <string name="topping_add">+ Dodaj pozycję</string>
+    <string name="topping_add">Dodaj pozycję</string>
     <string name="topping_dialog_title">Dodaj do listy zakupów</string>
     <string name="topping_name">Nazwa</string>
     <string name="topping_amount">Łącznie gramów (opcjonalnie)</string>
@@ -117,6 +117,7 @@
     <string name="section_pans">Blachy</string>
     <string name="section_shopping">Lista zakupów</string>
     <string name="shopping_hint">Bez podstaw, takich jak mąka, drożdże, sól czy oliwa.</string>
+    <string name="shopping_progress">Gotowe: %1$d z %2$d</string>
     <string name="shopping_empty">Nic do kupienia.</string>
     <string name="pizza_number">Pizza %1$d</string>
     <string name="toppings_choose">Co na niej będzie?</string>

@@ -675,6 +675,7 @@ The app works but looks basic: nearly every screen is flat outlined cards, there
 * The look is tried on real screens first (17.1). The other tasks start only after the user has approved it in the test app.
 * All of it comes from the Material 3, Compose and Navigation 3 versions already in the project. No new library.
 * Animations use the theme's `MotionScheme`, never durations or springs written into a screen. They must respect Android's "Remove animations" setting.
+* Prefer Material 3 Expressive components and shapes where they fit: connected button groups, segmented lists (`SegmentedList`), wavy progress (`ProgressWave`), and buttons and cards that change shape when pressed. The user asked for more of them after trying 17.1.
 * Icons are single-colour vectors in one style (Material Symbols, rounded and filled). An icon never replaces a label that is needed to understand something.
 * DESIGN.md section 1 still holds: readable from across the counter, `48.dp` touch targets, tabular numerals. Numbers that change by themselves must not jitter.
 * Test tags stay. Where a swipe or transition shows two screens at once, a tag may briefly exist twice, so the tests wait for the old one to go.

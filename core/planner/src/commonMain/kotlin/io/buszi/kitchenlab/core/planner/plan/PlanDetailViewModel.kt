@@ -25,6 +25,7 @@ import io.buszi.kitchenlab.core.model.topping.ToppingSet
 import io.buszi.kitchenlab.core.planner.plan.model.BakeDraft
 import io.buszi.kitchenlab.core.planner.plan.model.BakeScheduleUi
 import io.buszi.kitchenlab.core.planner.plan.model.PlanDetailUiState
+import io.buszi.kitchenlab.core.planner.plan.model.PlanLook
 import io.buszi.kitchenlab.core.planner.plan.model.PlanTimer
 import io.buszi.kitchenlab.core.planner.plan.model.ShoppingItemUi
 import io.buszi.kitchenlab.core.planner.plan.model.TimelineStepUi
@@ -226,7 +227,7 @@ class PlanDetailViewModel(
         val portions = config?.run { toppingsFrom(plan.toppings).zip(toppingScales) { set, scale -> set.scaled(scale) } }.orEmpty()
         val steps = config?.steps(plan.targetBakeAt, now).orEmpty()
             // Also those planned for later, if it was finished early.
-            .map { if (archived != null) it.copy(status = PrepTimelineStatus.COMPLETED) else it }
+            .map { if (archived != null) it.copy(status = PrepTimelineStatus.COMPLETED, progress = null) else it }
         return PlanDetailUiState.Ready(
             title = plan.title,
             config = config,
@@ -245,6 +246,7 @@ class PlanDetailViewModel(
             newBake = draft.bakeAt?.let { config?.schedule(bakeAt = it, now) },
             archived = archived,
             lastResult = lastResult,
+            look = planner?.look(steps, plan.ingredients) ?: PlanLook(),
         )
     }
 
@@ -264,6 +266,15 @@ class PlanDetailViewModel(
             if (name != key) put(key, name)
         }
     }
+
+    private fun DoughPlanner.look(steps: List<TimelineStepUi>, ingredients: List<IngredientItem>) = PlanLook(
+        category = category,
+        icon = iconRes,
+        icons = buildMap {
+            for (step in steps) stepIcon(step.titleKey)?.let { put(step.titleKey, it) }
+            for (key in ingredients.map { it.nameKey } + DOUGH_KEYS) ingredientIcon(key)?.let { put(key, it) }
+        },
+    )
 
     private fun IngredientItem.toShoppingItem(portions: List<ToppingSet>): ShoppingItemUi {
         val isAddedByHand = role != IngredientRole.TOPPING
@@ -289,6 +300,7 @@ class PlanDetailViewModel(
         return timeline.steps.map { step ->
             val startAt = timeline.startOf(step)
             val endAt = startAt + (step.durationMinutes ?: 0).minutes
+            val isActive = bakeAt != null && now >= startAt && now < endAt
             TimelineStepUi(
                 titleKey = step.titleKey,
                 offsetMinutes = step.offsetMinutesFromStart,
@@ -297,9 +309,10 @@ class PlanDetailViewModel(
                 temperatureCelsius = step.temperatureCelsius,
                 status = when {
                     bakeAt == null || now < startAt -> PrepTimelineStatus.UPCOMING
-                    now < endAt -> PrepTimelineStatus.ACTIVE
+                    isActive -> PrepTimelineStatus.ACTIVE
                     else -> PrepTimelineStatus.COMPLETED
                 },
+                progress = if (isActive) ((now - startAt) / (endAt - startAt)).toFloat() else null,
             )
         }
     }

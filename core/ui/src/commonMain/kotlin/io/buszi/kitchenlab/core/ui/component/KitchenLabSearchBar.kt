@@ -56,8 +56,8 @@ fun KitchenLabSearchBar(
         decorator = { textField ->
             Row(
                 modifier = Modifier
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow, PillShape)
-                    .heightIn(min = 52.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest, PillShape)
+                    .heightIn(min = 56.dp)
                     .padding(start = 16.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

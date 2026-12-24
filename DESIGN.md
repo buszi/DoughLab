@@ -2,7 +2,8 @@
 
 ## 1. Visual Direction & Kitchen Ergonomics
 
-* **Aesthetic:** Warm artisanal precision — a clean scientific kitchen tool meets a modern craft bakery.
+* **Aesthetic:** Warm and expressive — a modern craft bakery with the precision of a kitchen scale. Filled cards in colour, big titles and key numbers, and an icon for each category, step and kind of ingredient.
+* **Phase 17:** screens are redone one task at a time. Those that aren't yet still have outlined cards.
 * **Readability:** High contrast, generous whitespace, and clear visual hierarchy designed to be read from across a kitchen counter with floury hands.
 * **Touch Targets:** Minimum `48.dp` height/width for all interactive controls (steppers, chips, checkboxes, segmented buttons).
 * **Tabular Numerals:** ALL gram weights, hydration percentages, baker's percentages, temperatures, and timers MUST use `fontFeatureSettings = "tnum"` (tabular numerals) so numbers never jitter when sliders or steppers update.
@@ -18,15 +19,15 @@
 | Token | Hex | Compose Role | Usage |
 | --- | --- | --- | --- |
 | Flour Canvas | `#FAF7F2` | `background` | Main screen canvas |
-| Surface Card | `#FFFFFF` | `surfaceContainerLowest` | Primary cards, result sheets |
-| Warm Stone | `#F3EDE4` | `surfaceContainerLow` / `surfaceVariant` | Input containers, search bar, inactive chips |
+| Surface Card | `#FFFFFF` | `surfaceContainerLowest` | Cards, search bar, inactive chips |
+| Warm Stone | `#F3EDE4` | `surfaceContainerLow` / `surfaceVariant` | Input containers |
 | Elevated Stone | `#EAE1D5` | `surfaceContainerHigh` | Pressed states, dividers, slider tracks |
 | Terracotta Oven | `#B9532E` | `primary` | Primary CTAs, active chips, hydration slider, key highlights |
 | On Primary | `#FFFFFF` | `onPrimary` | Text/icons on Terracotta |
-| Terracotta Tint | `#FBEAE3` | `primaryContainer` | Selected segmented control, active preset chip fill |
+| Terracotta Tint | `#F9DDD1` | `primaryContainer` | Everything pizza, selected segmented control, active preset chip fill |
 | On Primary Container | `#5C220D` | `onPrimaryContainer` | Text/icons on Terracotta Tint |
 | Olive Sage | `#5C6E58` | `secondary` | Active fermentation status, Live Updates badge, checked states |
-| Olive Tint | `#E6ECE4` | `secondaryContainer` | Active fermentation card tint, completed pill badges |
+| Olive Tint | `#D9E4D4` | `secondaryContainer` | The step that is running, count badges |
 | On Secondary Container | `#212B1F` | `onSecondaryContainer` | Text/icons on Olive Tint |
 | Espresso Charcoal | `#1E1A17` | `onBackground` / `onSurface` | Primary headings, gram values |
 | Warm Umber | `#5E554E` | `onSurfaceVariant` | Subtitles, baker's %, secondary metadata |
@@ -38,6 +39,7 @@
 | Token | Hex | Compose Role |
 | --- | --- | --- |
 | Charcoal Hearth | `#161311` | `background` |
+| Dark Card Fill | `#26211D` | `surfaceContainerLowest` |
 | Dark Surface | `#211D1A` | `surfaceContainerLow` |
 | Dark Card | `#2A2521` | `surfaceContainer` |
 | Warm Terracotta | `#E07A54` | `primary` |
@@ -49,6 +51,10 @@
 | Muted Stone | `#B8AEA4` | `onSurfaceVariant` |
 | Dark Border | `#3D3630` | `outlineVariant` |
 
+### Categories
+
+`PlannerCategory.colors` in `:core:ui` gives a container for cards and an accent for the shape behind the icon: pizza is terracotta (`primary`), focaccia wheat (`tertiary`, `#F7E3B8` / `#7A5C2E`), pasta olive (`secondary`), and the others neutral. What is active or done is always olive, whatever the category.
+
 ---
 
 ## 3. Typography & Spacing Tokens (`:core:ui`)
@@ -58,7 +64,9 @@
 * **Display / Headings:** Geometric sans-serif (e.g., `Plus Jakarta Sans` or `DM Sans` bundled in `composeResources/font`, falling back to `FontFamily.SansSerif`).
 * **Numeric / Data Readouts:** Monospace or tabular sans-serif (`JetBrains Mono` or primary font with `fontFeatureSettings = "tnum"`).
 * **Scale:**
+  * `headlineLarge`: `32.sp`, Bold — The name of a section, and the key numbers of the running timer.
   * `headlineMedium`: `24.sp`, Bold — Screen titles, Total Dough Weight readout.
+  * `titleLarge`: `20.sp`, Bold — Titles of cards for planners, plans and bakes.
   * `titleMedium`: `16.sp`, SemiBold — Section headers, planner card titles.
   * `bodyLarge`: `16.sp`, Regular — Ingredient names, checklist items.
   * `bodyMedium`: `14.sp`, Regular — Subtitles, fermentation summaries.
@@ -70,29 +78,42 @@
 * **Screen horizontal padding:** `16.dp`
 * **Section vertical gap:** `20.dp`
 * **Card internal padding:** `16.dp`
-* **Card corner radius:** `20.dp` (`RoundedCornerShape(20.dp)`)
+* **Card corner radius:** `24.dp` (`shapes.large`), and `32.dp` (`shapes.extraLarge`) for the main card of a screen
 * **Pill / Chip / Search bar radius:** `RoundedCornerShape(50)`
-* **Card elevation:** Flat `0.dp` with `1.dp` `outlineVariant` border on light mode (or subtle `1.dp` tonal elevation) for a crisp, editorial feel.
+* **Card elevation:** Flat, without a border. A card stands out by its fill.
+
+### Icons
+
+* Single-colour vectors, Material Symbols rounded and filled. Foods that are missing there are drawn in the same style on a `24` grid.
+* `ShapeIcon` puts the icon of a category or step on one of the expressive `MaterialShapes`. Each category has its own (`PlannerCategory.shape`): pizza a round scalloped one, focaccia a square one. Ingredient icons stand in a plain circle.
+* An icon is decoration next to a label, so it has no content description, unless it is a button of its own.
+
+### Motion
+
+* Every animation takes its spec from `MaterialTheme.motionScheme` (expressive): the *spatial* specs, which bounce a little, for things that move or change size, and the *effects* specs for colour, fading, and whole pages and screens, where a bounce would show what is behind.
+* **Screens:** a card marked with `Modifier.growsInto(route)` grows into the screen it opens and back. Otherwise the upper screen slides a little to the side while fading. The screen below only fades and never moves, so that everything around a shrinking card stays where it is. The two sections fade into each other. While the user drags a screen back, it moves evenly with the finger (`followFinger`), the only exception to the rule above.
+* **Tabs** swipe sideways, and their line follows the finger (`rememberTabPagerState` with `CountedTabRow`).
+* **Shapes answer to touch:** cards get rounder while pressed (`pressShape`, `ListSegment`), and buttons and icon buttons squarer (`ButtonDefaults.shapes()`, `IconButtonDefaults.shapes()`).
+* Nothing waits for an animation, nothing moves by itself, and everything changes at once when Android's animations are off.
 
 ---
 
 ## 4. Shared Components (`:core:ui`)
 
 1. **`KitchenLabSearchBar`**
-   * Pill-shaped (`height >= 52.dp`), `surfaceContainerLow` fill, leading search icon, trailing clear button when non-empty.
+   * Pill-shaped (`height >= 56.dp`), `surfaceContainerLowest` fill, leading search icon, trailing clear button when non-empty.
 2. **`MetricStripCard`** (Active Fermentation Banner)
-   * `secondaryContainer` background with `1.dp` `secondary` subtle border.
-   * Displays 3 equal-width tabular columns separated by vertical hairlines: **Stage** | **Remaining** | **Target Temp**.
-   * Mirrors the Android 17 Live Update (`MetricStyle`) layout for visual continuity.
+   * Filled with `secondary`: the **Stage** on top, and under it the **Remaining** time and **Target Temp** in `headlineLarge`, to be read from across the kitchen.
+   * The same three values as in the Android 17 Live Update (`MetricStyle`).
 3. **`TactileStepperCard`**
    * Used for Ball Count, Ball Weight, Dimensions.
    * Label on top, large tabular value in center, `-` and `+` circular `48.dp` icon buttons on left/right.
 4. **`IngredientRow`**
-   * Checkable row (`minHeight = 52.dp`) with custom rounded checkbox, ingredient name (left, `weight(1f)`), optional baker's % pill, and bold tabular gram value (right). Can have a small second line, and no checkbox where there is nothing to tick.
-   * Checked state applies `0.5f` alpha + strikethrough on label.
+   * Checkable row (`minHeight = 52.dp`) with custom rounded checkbox, whose tick springs in, an optional icon of the kind of ingredient, ingredient name (left, `weight(1f)`), optional baker's % pill, and bold tabular gram value (right). Can have a small second line, and no checkbox where there is nothing to tick.
+   * Checked state applies `0.7f` alpha + strikethrough on label.
 5. **`PrepTimelineItem`**
-   * Vertical timeline rail (`2.dp` line + circular node dot; active node in `secondary`, completed in `outlineVariant`, upcoming in `primary`).
-   * Shows clock time (e.g., `Fri 18:00`), step title, duration, and target temperature badge.
+   * Vertical rail (`3.dp` line) with the step's icon on a `ShapeIcon`: active in `secondary` on a burst, upcoming in `primaryContainer`, and completed as a grey circle with a tick instead.
+   * A card with the clock time (e.g., `Fri 18:00`), step title, duration, and target temperature badge. The active one is filled with `secondaryContainer` and has a `ProgressWave` that shows how much of the step is over.
 6. **`EmptyState`**
    * Used wherever a screen or tab has nothing to show. Centered in the free space, above the keyboard if it is open.
    * `56.dp` icon in a `112.dp` `primaryContainer` circle, a `titleLarge` title and an optional `bodyMedium` hint on what to do next.
@@ -107,6 +128,10 @@
    * The archive screen of either section: a top bar, a search bar and cards with the date and year, `RatingStars`, title, a summary line and up to two lines of the note. An `EmptyState` says how something gets there, without a search bar.
 11. **`LastResultCard`**
    * `Last time: Sat 26 Dec 2026` with `RatingStars` and the whole note on `secondaryContainer`, so that it stands out from what is planned. Tapping it opens the archived item. Not shown without a result, or in the archive.
+12. **`SegmentedList`** and **`ListSegment`**
+   * Rows that belong together, such as ingredients: one card cut by `2.dp` gaps, round outside and with `6.dp` corners inside. A row turns into a round card of its own while pressed, and stays one on `secondaryContainer` when ticked.
+13. **`ProgressWave`**
+   * Material's wavy progress bar with waves that stand still. A text next to it says the same.
 
 ---
 
@@ -114,20 +139,20 @@
 
 ### Screen 1: Home & Planner Catalog (`:feature:home`)
 
-**Layout:** Search, category chips and tabs fixed at the top, and below them the list of the selected tab, which scrolls by itself. `16.dp` horizontal padding and `12.dp` item spacing.
+**Layout:** The section's name (left out in windows lower than `480.dp`), search, category chips and tabs fixed at the top, and below them the list of the selected tab, which scrolls by itself and can be swiped sideways to the next tab. `16.dp` horizontal padding and `12.dp` item spacing.
 
 1. **Top Search Bar:** `KitchenLabSearchBar` with localized placeholder (*"Search planners or saved plans"*). Filters all tabs at once. An icon button beside it (`ic_history`) opens the archive of bakes.
-2. **Category Filter Row:** Horizontally scrollable `FilterChip` row (`All`, `Pizza`, `Bread`, `Focaccia`, `Pasta` — dynamically populated from `PlannerRegistry`). Filters all tabs too.
+2. **Category Filter Row:** Horizontally scrollable row of connected `ToggleButton`s, of which the chosen one is round (`All`, `Pizza`, `Bread`, `Focaccia`, `Pasta` — dynamically populated from `PlannerRegistry`), each with the icon of its first planner. Filters all tabs too.
 3. **Tabs:** `Baking`, `Plans` and `New plan`, underlined, each with the number of its items in a small `secondaryContainer` pill. `New plan` has one only while filtering. A tab without items shows an `EmptyState`, which says so if a search has matches in other tabs.
    * Home starts on `Baking` if something is baking, else on `Plans`, or on `New plan` if there are none. Saving a plan leads to `Plans`, starting a bake to `Baking`, and ending the last bake back to `Plans`.
 4. **Baking Tab:**
    * **Active Fermentation Banner (Conditional):** `MetricStripCard` shown only when a fermentation timer is running. Tapping opens the active plan's Timeline tab.
-   * Bakes, the next one first, on the same cards as saved plans plus their bake time and a right-aligned progress pill for the shopping list (`1/3 prepped` in `secondaryContainer`). Tapping opens the Timeline tab.
+   * Bakes, the next one first, on cards filled with their category's colour, with their bake time and a `ProgressWave` for the shopping list (`1/3 prepped`). Tapping opens the Timeline tab.
 5. **Plans Tab:** Plans kept as templates, without dates. They stay here while they are being baked.
-   * Vertical list of compact cards showing: Plan Title (`Friday Napoletana`), and batch metadata (`4 balls · 65%`). No progress, since they are only templates.
+   * Vertical list of compact cards showing: the planner's icon, Plan Title (`Friday Napoletana`), and batch metadata (`4 balls · 65%`). No progress, since they are only templates.
 6. **New Plan Tab:** `LazyVerticalGrid` of planners (adaptive columns, 2 on phones).
-   * Cards with `aspectRatio` \~ `1.05f` or min height `132.dp`.
-   * Each card: minimalist 28.dp vector icon in `primaryContainer` circle, planner title (`Pizza Napoletana`, `Teglia alla Romana`), and 1-line spec tag (`60–75% hydr.` / `Pan area · 80% hydr.`).
+   * Cards filled with their category's colour, min height `208.dp`.
+   * Each card: a `72.dp` `ShapeIcon`, planner title (`Pizza Napoletana`, `Teglia alla Romana`), and 1-line spec tag (`60–75% hydr.` / `Pan area · 80% hydr.`).
 7. **Update Card (Conditional):** First in every tab when a newer version is out. `primaryContainer` card with the version, a status line and an `Update` button, disabled while downloading. Progress and installing are left to Android's own notification and dialogs.
 
 ### Screen 2: Pizza Calculator (`:feature:pizza`)
@@ -153,23 +178,23 @@
 
 ### Screen 3: Plan Detail — Checklist & Timeline (`:core:planner`)
 
-**Layout:** `Scaffold` with TopAppBar, tabbed content, and a floating `"Ask Assistant"` extended FAB / pill.
+**Layout:** `Scaffold` with a top bar whose title shrinks into it while scrolling. The header scrolls away, the tabs stay at the top, and their pages can be swiped. A page always starts at its top, even if the last one was scrolled far down. A floating `"Ask Assistant"` extended FAB / pill.
 
 1. **Header Block:**
    * Delete button in the top bar, with a confirmation dialog.
-   * Plan title (`Friday Napoletana`), metadata chips (`4 × 260g`, `65%`, `Biga`).
+   * Plan title (`Friday Napoletana`) in the top bar. Everything else is on one big card in the category's colour: the planner's `ShapeIcon`, the batch (`4 balls × 260 g`), chips (`65%`, `Biga`), and the times and buttons below. The main button takes the whole width.
    * **Saved plan:** the total time (`Takes 24 h from start to baking`) and a `"Start baking"` button.
-   * **While baking:** `Start Wed 19:00 · Bake Sat 19:00`, a prominent `"Start Live Timer"` pill button (`secondary` / Olive Sage fill) and a `"Finish"` text button, which opens the finish sheet and then leads back to Home. The delete button is for a bake started by mistake, and its dialog says that the plan stays.
+   * **While baking:** `Start Wed 19:00 · Bake Sat 19:00`, a prominent `"Start Live Timer"` button and a `"Finish"` text button, which opens the finish sheet and then leads back to Home. The delete button is for a bake started by mistake, and its dialog says that the plan stays.
    * **In the archive:** the day of the bake with its year, the planned `Start … · Bake …` line, and a `ResultCard` above the tabs. The tabs look the same but can only be read: no checkboxes, edit, add, remove or share buttons, and no assistant. Every stage of the timeline is completed.
    * `LastResultCard` is above the tabs, on a saved plan and while baking.
    * **Start Baking Sheet:** day and time steppers (30 min) for both the start and the bake. Moving one moves the other by the same amount, since the dough's total time is fixed. Opens on the first 19:00 that leaves enough time. A start in the past shows a warning in `error`; a bake time in the past also disables the button.
-2. **Tab Switcher:** Segmented control switching between **Toppings**, **Dough** and **Timeline**.
+2. **Tab Switcher:** The same underlined tabs as on Home, for **Toppings**, **Dough** and **Timeline**.
 3. **Toppings Tab:**
-   * **Pizzas** (or **Pans**): one card for each ball or pan with its number, the name of its toppings and what is in them. Tapping opens the toppings sheet.
-   * **Shopping list:** `IngredientRow`s with total grams and `for 4 pizzas`, ticked with instant Room persistence while baking and without checkboxes in a saved plan, and `"+ Add item"`. A share button is next to the heading, disabled when there is nothing left to buy. Only items added by hand have a remove button. A line above says that essentials aren't listed.
+   * **Pizzas** (or **Pans**): one `ListSegment` for each ball or pan with its number, the name of its toppings and what is in them. Tapping opens the toppings sheet.
+   * **Shopping list:** `IngredientRow`s with total grams and `for 4 pizzas`, ticked with instant Room persistence while baking and without checkboxes in a saved plan, and an `Add item` button. While baking, a `ProgressWave` above the rows shows how much is ready (`1 of 3 ready`). A share button is next to the heading, disabled when there is nothing left to buy. Only items added by hand have a remove button. A line above says that essentials aren't listed.
    * **Toppings sheet:** the classic and own sets, the current one ticked, each with an edit button, and `"+ Create your own"`. Choosing one closes the sheet.
    * **Toppings editor:** covers the screen, so that a swipe can't lose what was typed. A name, then for each ingredient its name, grams for this ball or pan and an `Always at home` chip. Own sets can be deleted and changed classics restored.
-   * **Dough Tab:** Flour, Water, Salt, Yeast and Oil as rows without a checkbox, with a line above saying what goes into the biga, or how much dough each of several pans gets.
+   * **Dough Tab:** Flour, Water, Salt, Yeast and Oil as `ListSegment`s without a checkbox, with a line above saying what goes into the biga, or how much dough each of several pans gets.
 4. **Timeline Tab:**
    * Vertical list of `PrepTimelineItem`s with dates and the current stage highlighted while baking. Otherwise each shows how long after the start it begins (`After 2 h`).
 5. **Assistant Action:**
@@ -178,7 +203,7 @@
 
 ### Screens 4–6: Recipes (`:feature:recipes`)
 
-**Bottom Bar:** Material 3 `NavigationBar` with `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height.
+**Bottom Bar:** Material 3 `ShortNavigationBar` with `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height. It slides away over the screens, so that nothing is laid out again.
 
 1. **Recipe List:** `KitchenLabSearchBar` and the same tabs as in DoughLab fixed at the top, and below them the list of the selected tab. Search filters both tabs, and a tab without items shows an `EmptyState`, which says so if a search has matches in the other one. Icon buttons beside the search open the tags and the archive (`ic_history`).
    * Opens on `Planned` if something is planned, else on `Recipes`. Planning a recipe leads to `Planned`, and finishing the last one or saving a new recipe to `Recipes`.

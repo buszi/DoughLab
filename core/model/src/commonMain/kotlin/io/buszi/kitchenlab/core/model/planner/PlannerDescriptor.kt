@@ -33,6 +33,12 @@ interface PlannerDescriptor {
     /** [stepTitle] in 6 characters or fewer, for places as narrow as a Live Update. */
     suspend fun stepShortTitle(titleKey: String): String
 
+    /** Icon of a step in this planner's timelines, or null for a common one. */
+    fun stepIcon(titleKey: String): DrawableResource? = null
+
+    /** Icon of an ingredient in this planner's plans, or null for a common one, as for names typed by the user. */
+    fun ingredientIcon(nameKey: String): DrawableResource? = null
+
     /** Localized name of an ingredient in this planner's plans. Names typed by the user are returned as they are. */
     suspend fun ingredientName(nameKey: String): String
 

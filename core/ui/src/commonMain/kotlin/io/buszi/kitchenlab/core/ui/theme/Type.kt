@@ -30,7 +30,7 @@ internal fun kitchenLabTypography(): Typography {
     return remember(family) { typographyOf(family) }
 }
 
-/** DESIGN.md section 3 sets six styles; the rest keep Material's metrics with the app's font. */
+/** DESIGN.md section 3 sets eight styles; the rest keep Material's metrics with the app's font. */
 private fun typographyOf(family: FontFamily): Typography {
     fun TextStyle.inFamily() = copy(fontFamily = family)
     return with(Typography()) {
@@ -38,10 +38,10 @@ private fun typographyOf(family: FontFamily): Typography {
             displayLarge = displayLarge.inFamily(),
             displayMedium = displayMedium.inFamily(),
             displaySmall = displaySmall.inFamily(),
-            headlineLarge = headlineLarge.inFamily(),
+            headlineLarge = headlineLarge.inFamily().copy(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold),
             headlineMedium = headlineMedium.inFamily().copy(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold),
             headlineSmall = headlineSmall.inFamily(),
-            titleLarge = titleLarge.inFamily(),
+            titleLarge = titleLarge.inFamily().copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
             titleMedium = titleMedium.inFamily().copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
             titleSmall = titleSmall.inFamily(),
             bodyLarge = bodyLarge.inFamily().copy(fontSize = 16.sp, fontWeight = FontWeight.Normal),

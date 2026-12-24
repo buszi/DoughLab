@@ -2,6 +2,7 @@
 
 import base64
 import json
+import re
 import shlex
 import subprocess
 import time
@@ -115,9 +116,24 @@ class AppDriver:
         self.wait_until(lambda: not self.is_shown(tag), f"{tag} to disappear")
 
     def tap(self, tag: str):
-        """Scrolls to the element if needed."""
+        """Scrolls to the element if needed. Waits until it stands still, since moving pages take the taps on them."""
         self.scroll_to(tag)
+        bounds = []
+
+        def stands_still() -> bool:
+            bounds.append(self.attribute(tag, "bounds"))
+            return bounds[-2:-1] == bounds[-1:]
+
+        self.wait_until(stands_still, f"{tag} to stand still")
         self._on_element(tag, "POST", "click", {})
+
+    def tap_quickly(self, *tags: str):
+        """Taps one after another without waiting for the app in between."""
+        taps = []
+        for tag in tags:
+            left, top, right, bottom = map(int, re.findall(r"\d+", self.attribute(tag, "bounds")))
+            taps.append(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
+        self.adb("shell", "; ".join(taps))
 
     def type(self, tag: str, text: str):
         self._on_element(tag, "POST", "value", {"text": text})
@@ -153,6 +169,14 @@ class AppDriver:
             gesture = {"elementId": self._find(container), "direction": direction, "percent": 0.5, "speed": 4000}
             self._call("POST", f"{self.session}/execute/sync", {"script": "mobile: scrollGesture", "args": [gesture]})
         self.wait_for(tag)
+
+    def swipe_sideways(self, to: str):
+        """Swipes to the `next` or `previous` tab, below the middle of the screen, where only its content is."""
+        size = self.adb("shell", "wm", "size").split()[-1]
+        width, height = (int(side) for side in size.split("x"))
+        left, right = str(width // 6), str(width * 5 // 6)
+        start, end = (right, left) if to == "next" else (left, right)
+        self.adb("shell", "input", "swipe", start, str(height * 3 // 4), end, str(height * 3 // 4), "250")
 
     def back_until(self, tag: str):
         """Goes back until something shows, since the first time may only hide the keyboard."""

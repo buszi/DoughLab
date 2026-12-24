@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.kitchenlab.core.planner.plan.model.PlanLook
 import io.buszi.kitchenlab.core.planner.plan.model.TimelineStepUi
 import io.buszi.kitchenlab.core.planner.plan.previewPlan
 import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
@@ -22,7 +23,7 @@ import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun TimelineTab(steps: List<TimelineStepUi>, names: Map<String, String>, modifier: Modifier = Modifier) {
+internal fun TimelineTab(steps: List<TimelineStepUi>, names: Map<String, String>, look: PlanLook, modifier: Modifier = Modifier) {
     val dates = rememberDateFormat()
     Column(modifier.testTag("timeline")) {
         steps.forEachIndexed { index, step ->
@@ -30,9 +31,11 @@ internal fun TimelineTab(steps: List<TimelineStepUi>, names: Map<String, String>
                 time = step.startAt?.let { dates.weekdayAndTime(it) } ?: offsetText(step.offsetMinutes),
                 title = names[step.titleKey] ?: step.titleKey,
                 status = step.status,
+                icon = look.iconOf(step.titleKey),
                 modifier = Modifier.testTag(step.titleKey),
                 duration = step.durationMinutes?.let { durationText(it) },
                 temperature = step.temperatureCelsius?.let { celsiusText(it) },
+                progress = step.progress,
                 isFirst = index == 0,
                 isLast = index == steps.lastIndex,
             )
@@ -52,8 +55,8 @@ private fun TimelineTabPreview() {
     val savedPlan = previewPlan(PreviewDoughConfig(), isBaking = false)
     PreviewSurface {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(32.dp)) {
-            TimelineTab(plan.steps, plan.names)
-            TimelineTab(savedPlan.steps, savedPlan.names)
+            TimelineTab(plan.steps, plan.names, plan.look)
+            TimelineTab(savedPlan.steps, savedPlan.names, savedPlan.look)
         }
     }
 }

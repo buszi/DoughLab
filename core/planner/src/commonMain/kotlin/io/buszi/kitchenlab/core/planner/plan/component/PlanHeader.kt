@@ -1,18 +1,26 @@
 package io.buszi.kitchenlab.core.planner.plan.component
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -24,6 +32,10 @@ import io.buszi.kitchenlab.core.planner.plan.previewPlan
 import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.kitchenlab.core.planner.resources.Res
 import io.buszi.kitchenlab.core.planner.resources.bake_start
+import io.buszi.kitchenlab.core.planner.resources.ic_bake
+import io.buszi.kitchenlab.core.planner.resources.ic_finish
+import io.buszi.kitchenlab.core.planner.resources.ic_stop
+import io.buszi.kitchenlab.core.planner.resources.ic_timer
 import io.buszi.kitchenlab.core.planner.resources.plan_duration
 import io.buszi.kitchenlab.core.planner.resources.preferment_biga
 import io.buszi.kitchenlab.core.planner.resources.schedule_start_and_bake
@@ -31,14 +43,23 @@ import io.buszi.kitchenlab.core.planner.resources.timer_notifications_off
 import io.buszi.kitchenlab.core.planner.resources.timer_start
 import io.buszi.kitchenlab.core.planner.resources.timer_stop
 import io.buszi.kitchenlab.core.planner.text.batchText
+import io.buszi.kitchenlab.core.ui.component.ShapeIcon
 import io.buszi.kitchenlab.core.ui.format.durationText
 import io.buszi.kitchenlab.core.ui.format.percentText
 import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.finish
+import io.buszi.kitchenlab.core.ui.resources.ic_event
+import io.buszi.kitchenlab.core.ui.resources.ic_schedule
+import io.buszi.kitchenlab.core.ui.resources.ic_water
+import io.buszi.kitchenlab.core.ui.resources.ic_yeast
 import io.buszi.kitchenlab.core.ui.theme.PillShape
 import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.core.ui.theme.colors
+import io.buszi.kitchenlab.core.ui.theme.shape
 import io.buszi.kitchenlab.core.ui.theme.tabular
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
@@ -53,95 +74,139 @@ internal fun PlanHeader(
     onStopTimer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        plan.config?.let { config ->
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Chip(batchText(config.batch), testTag = "plan_batch")
-                Chip(percentText(config.hydrationPercent), testTag = "plan_hydration")
-                if (config.usesBiga) Chip(stringResource(Res.string.preferment_biga), testTag = "plan_biga")
+    val colors = plan.look.category.colors
+    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = colors.container, contentColor = colors.onContainer) {
+        Column(
+            modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Batch(plan)
+            Schedule(plan)
+            Actions(plan, onScheduleBake, onFinishBake, onStartTimer, onStopTimer)
+            if (plan.timer == PlanTimer.RUNNING && areNotificationsOff) {
+                Text(
+                    text = stringResource(Res.string.timer_notifications_off),
+                    modifier = Modifier.testTag("timer_notifications_off"),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
-        }
-        plan.archived?.let {
-            Text(
-                text = rememberDateFormat().dayAndYear(it.cookedAt),
-                modifier = Modifier.testTag("plan_baked_on"),
-                style = MaterialTheme.typography.titleMedium.tabular(),
-            )
-        }
-        val startAt = plan.steps.firstOrNull()?.startAt
-        val bakeAt = plan.steps.lastOrNull()?.startAt
-        if (startAt != null && bakeAt != null) {
-            val dates = rememberDateFormat()
-            Text(
-                text = stringResource(Res.string.schedule_start_and_bake, dates.weekdayAndTime(startAt), dates.weekdayAndTime(bakeAt)),
-                modifier = Modifier.testTag("plan_schedule"),
-                style = MaterialTheme.typography.labelLarge.tabular(),
-            )
-        } else if (plan.steps.isNotEmpty()) {
-            Text(
-                text = stringResource(Res.string.plan_duration, durationText(plan.steps.last().offsetMinutes)),
-                modifier = Modifier.testTag("plan_duration"),
-                style = MaterialTheme.typography.labelLarge.tabular(),
-            )
-            Button(
-                onClick = onScheduleBake,
-                modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_start_baking"),
-            ) {
-                Text(stringResource(Res.string.bake_start))
-            }
-        }
-        when (plan.timer) {
-            PlanTimer.UNAVAILABLE -> Unit
-            PlanTimer.READY -> Button(
-                onClick = onStartTimer,
-                modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_start_live_timer"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary,
-                ),
-            ) {
-                Text(stringResource(Res.string.timer_start))
-            }
-            PlanTimer.RUNNING -> OutlinedButton(
-                onClick = onStopTimer,
-                modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_stop_live_timer"),
-            ) {
-                Text(stringResource(Res.string.timer_stop))
-            }
-        }
-        if (plan.isBaking) {
-            TextButton(
-                onClick = onFinishBake,
-                modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_finish_bake"),
-            ) {
-                Text(stringResource(CoreRes.string.finish))
-            }
-        }
-        if (plan.timer == PlanTimer.RUNNING && areNotificationsOff) {
-            Text(
-                text = stringResource(Res.string.timer_notifications_off),
-                modifier = Modifier.testTag("timer_notifications_off"),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
 
 @Composable
-private fun Chip(text: String, testTag: String) {
-    Text(
-        text = text,
+private fun Batch(plan: PlanDetailUiState.Ready) {
+    val colors = plan.look.category.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        plan.look.icon?.let { ShapeIcon(painterResource(it), colors.accent, colors.onAccent, size = 72.dp, shape = plan.look.category.shape) }
+        plan.config?.let { config ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(batchText(config.batch), Modifier.testTag("plan_batch"), style = MaterialTheme.typography.titleLarge.tabular())
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Chip(percentText(config.hydrationPercent), CoreRes.drawable.ic_water, testTag = "plan_hydration")
+                    if (config.usesBiga) Chip(stringResource(Res.string.preferment_biga), CoreRes.drawable.ic_yeast, testTag = "plan_biga")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Schedule(plan: PlanDetailUiState.Ready) {
+    val dates = rememberDateFormat()
+    plan.archived?.let { Fact(dates.dayAndYear(it.cookedAt), CoreRes.drawable.ic_event, testTag = "plan_baked_on") }
+    val startAt = plan.steps.firstOrNull()?.startAt
+    val bakeAt = plan.steps.lastOrNull()?.startAt
+    if (startAt != null && bakeAt != null) {
+        Fact(
+            text = stringResource(Res.string.schedule_start_and_bake, dates.weekdayAndTime(startAt), dates.weekdayAndTime(bakeAt)),
+            icon = CoreRes.drawable.ic_schedule,
+            testTag = "plan_schedule",
+        )
+    } else if (plan.steps.isNotEmpty()) {
+        Fact(
+            text = stringResource(Res.string.plan_duration, durationText(plan.steps.last().offsetMinutes)),
+            icon = CoreRes.drawable.ic_schedule,
+            testTag = "plan_duration",
+        )
+    }
+}
+
+@Composable
+private fun Fact(text: String, icon: DrawableResource, testTag: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
+        Text(text, Modifier.testTag(testTag), style = MaterialTheme.typography.labelLarge.tabular())
+    }
+}
+
+/** The main button takes the whole width, to be easy to hit with floury hands. */
+@Composable
+private fun Actions(
+    plan: PlanDetailUiState.Ready,
+    onScheduleBake: () -> Unit,
+    onFinishBake: () -> Unit,
+    onStartTimer: () -> Unit,
+    onStopTimer: () -> Unit,
+) {
+    val colors = plan.look.category.colors
+    // They turn squarer while they are pressed.
+    val shapes = ButtonDefaults.shapes()
+    val mainModifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+    val mainColors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
+    val isSavedPlan = plan.steps.isNotEmpty() && plan.steps.first().startAt == null
+    if (isSavedPlan) {
+        Button(onScheduleBake, shapes, mainModifier.testTag("btn_start_baking"), colors = mainColors) {
+            ButtonIcon(Res.drawable.ic_bake)
+            Text(stringResource(Res.string.bake_start))
+        }
+    }
+    if (!plan.isBaking) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        when (plan.timer) {
+            PlanTimer.UNAVAILABLE -> Unit
+            PlanTimer.READY -> Button(onStartTimer, shapes, mainModifier.testTag("btn_start_live_timer"), colors = mainColors) {
+                ButtonIcon(Res.drawable.ic_timer)
+                Text(stringResource(Res.string.timer_start))
+            }
+            PlanTimer.RUNNING -> OutlinedButton(
+                onClick = onStopTimer,
+                shapes = shapes,
+                modifier = mainModifier.testTag("btn_stop_live_timer"),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onContainer),
+                border = BorderStroke(1.dp, colors.accent),
+            ) {
+                ButtonIcon(Res.drawable.ic_stop)
+                Text(stringResource(Res.string.timer_stop))
+            }
+        }
+        TextButton(
+            onClick = onFinishBake,
+            shapes = shapes,
+            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget).testTag("btn_finish_bake"),
+            colors = ButtonDefaults.textButtonColors(contentColor = colors.onContainer),
+        ) {
+            ButtonIcon(Res.drawable.ic_finish)
+            Text(stringResource(CoreRes.string.finish))
+        }
+    }
+}
+
+@Composable
+private fun Chip(text: String, icon: DrawableResource, testTag: String) {
+    Row(
         modifier = Modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerLow, PillShape)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .testTag(testTag),
-        style = MaterialTheme.typography.labelLarge.tabular(),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest, PillShape)
+            .padding(start = 8.dp, top = 6.dp, end = 12.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, Modifier.testTag(testTag), style = MaterialTheme.typography.labelLarge.tabular(), color = MaterialTheme.colorScheme.onSurface)
+    }
 }
 
 @PreviewLightDark

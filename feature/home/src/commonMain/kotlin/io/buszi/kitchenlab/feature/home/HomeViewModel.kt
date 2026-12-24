@@ -140,17 +140,22 @@ class HomeViewModel(
                     ingredientCount = it.ingredientCount,
                     route = planner?.descriptor?.planRoute(it.id, showTimeline = it.targetBakeAt != null),
                     bakeAt = it.targetBakeAt,
+                    category = planner?.descriptor?.category ?: PlannerCategory.OTHER,
+                    icon = planner?.descriptor?.iconRes,
                 )
             }
             .partition { it.bakeAt != null }
         return HomeUiState(
             isLoading = false,
             categories = planners.map { it.descriptor.category }.distinct().sorted(),
+            categoryIcons = planners.groupBy { it.descriptor.category }.mapValues { (_, inCategory) -> inCategory.first().descriptor.iconRes },
             selectedCategory = category,
             planners = planners
                 .filter { category == null || it.descriptor.category == category }
                 .filter { search.matches(it.title, it.subtitle, it.keywords) }
-                .map { PlannerCardUi(it.descriptor.id, it.title, it.subtitle, it.descriptor.iconRes, it.descriptor.route) },
+                .map {
+                    PlannerCardUi(it.descriptor.id, it.title, it.subtitle, it.descriptor.iconRes, it.descriptor.route, it.descriptor.category)
+                },
             activePlans = activePlans.sortedBy { it.bakeAt },
             savedPlans = savedPlans,
             activeTimer = activeTimer,
