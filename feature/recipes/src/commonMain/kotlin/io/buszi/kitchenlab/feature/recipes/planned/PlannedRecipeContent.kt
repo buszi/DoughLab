@@ -34,8 +34,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
+import io.buszi.kitchenlab.core.ui.component.FinishSheet
 import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.finish
 import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
 import io.buszi.kitchenlab.core.ui.resources.ic_delete
 import io.buszi.kitchenlab.core.ui.theme.Spacing
@@ -46,11 +48,11 @@ import io.buszi.kitchenlab.feature.recipes.component.recipeIngredients
 import io.buszi.kitchenlab.feature.recipes.component.recipeSteps
 import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
 import io.buszi.kitchenlab.feature.recipes.planned.component.DeletePlannedDialog
-import io.buszi.kitchenlab.feature.recipes.planned.component.FinishDialog
 import io.buszi.kitchenlab.feature.recipes.planned.model.PlannedRecipeUiState
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.planned_delete
-import io.buszi.kitchenlab.feature.recipes.resources.planned_finish
+import io.buszi.kitchenlab.feature.recipes.resources.planned_finish_message
+import io.buszi.kitchenlab.feature.recipes.resources.planned_finish_title
 import io.buszi.kitchenlab.feature.recipes.resources.planned_for
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_back
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_clear_ticks
@@ -85,7 +87,7 @@ internal fun PlannedRecipeContent(
                 },
                 actions = {
                     TextButton({ isFinishing = true }, Modifier.testTag("btn_finish_planned"), enabled = isReady) {
-                        Text(stringResource(Res.string.planned_finish))
+                        Text(stringResource(CoreRes.string.finish))
                     }
                     IconButton(
                         onClick = { isDeleting = true },
@@ -109,15 +111,16 @@ internal fun PlannedRecipeContent(
             }
         }
     }
-    if (isFinishing) {
-        FinishDialog(
-            onConfirm = {
-                isFinishing = false
-                onEvent(PlannedRecipeEvent.Finish)
-            },
-            onDismiss = { isFinishing = false },
-        )
-    }
+    FinishSheet(
+        isOpen = isFinishing,
+        title = stringResource(Res.string.planned_finish_title),
+        message = stringResource(Res.string.planned_finish_message),
+        onFinish = { result ->
+            isFinishing = false
+            onEvent(PlannedRecipeEvent.Finish(result))
+        },
+        onDismiss = { isFinishing = false },
+    )
     if (isDeleting) {
         DeletePlannedDialog(
             onConfirm = {

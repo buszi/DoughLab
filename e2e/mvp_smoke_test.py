@@ -778,15 +778,32 @@ servings: 4
         app.scroll_in("recipe_content", "recipe_heading")
         app.expect_text("planned_progress", scaled["progress"].format(0))
 
-        app.tap("btn_finish_planned")
-        app.tap("btn_cancel")
-        app.tap("btn_finish_planned")
-        app.tap("btn_confirm_finish")
+        self.finish("btn_finish_planned", rating=4, note="More sage")
         app.wait_for("recipe_card")
         self.assertFalse(app.is_shown("planned_recipe_card"))
         app.tap("recipe_card")
         app.wait_for("btn_plan_recipe")
         self.assertEqual(original, texts())
+
+    def finish(self, button: str, rating: int, note: str):
+        """Finishes what is open with a result, which is still there after a stray swipe and after Android ends the app."""
+        app = self.app
+        app.tap(button)
+        app.wait_for("btn_confirm_finish")
+        app.tap(f"rating_{rating}")
+        app.type("input_result_note", note)
+        app.back_until(button)
+        app.tap(button)
+
+        def expect_result():
+            app.expect_text("input_result_note", note)
+            app.wait_until(lambda: app.attribute(f"rating_{rating}", "checked") == "true", f"{rating} stars")
+
+        expect_result()
+        app.return_after_process_death()
+        expect_result()
+        app.tap("btn_confirm_finish")
+        app.wait_until_gone("btn_confirm_finish")
 
     def fill(self, tag: str, text: str):
         self.find(tag)
@@ -838,7 +855,7 @@ servings: 4
         self.assertEqual("false", app.attribute("ingredient_tomatoes", "checkable"), "Only bakes have something to tick")
         app.tap("btn_start_baking")
         app.tap("btn_confirm_baking")
-        app.wait_for("btn_end_baking")
+        app.wait_for("btn_finish_bake")
         app.tap("tab_toppings")
         for ingredient in ("ingredient_tomatoes", "ingredient_basil"):
             app.scroll_to(ingredient)
@@ -880,7 +897,7 @@ servings: 4
         # The bake gets a copy, so its pizzas can change without the plan's.
         app.tap("btn_start_baking")
         app.tap("btn_confirm_baking")
-        app.wait_for("btn_end_baking")
+        app.wait_for("btn_finish_bake")
         app.tap("tab_toppings")
         app.tap("portion_1")
         app.tap("topping_set_margherita")
@@ -892,9 +909,9 @@ servings: 4
         shared = app.shared_lines()
         self.assertFalse([line for line in shared if line.startswith("San Marzano")], "What is bought isn't shared")
         self.assertIn("Porcini – 45 g", shared)
-        app.scroll_to("btn_end_baking")
-        app.tap("btn_end_baking")
-        app.tap("btn_confirm_end_baking")
+        app.scroll_to("btn_finish_bake")
+        app.tap("btn_finish_bake")
+        app.tap("btn_confirm_finish")
         app.tap("saved_plan_card")
         app.scroll_to("ingredient_spicy_salami")
         app.tap("btn_back")
@@ -993,7 +1010,17 @@ servings: 4
         app.expect_text("stepper_bake_hour_value", "19:30")
         app.tap("btn_confirm_baking")
         app.wait_for("btn_start_live_timer")
-        self.assertFalse(app.is_shown("btn_delete_plan"), "A bake is ended, so that it isn't mistaken for the plan")
+
+        # One started by mistake is deleted, and the plan stays.
+        app.tap("btn_delete_plan")
+        app.tap("btn_cancel")
+        app.tap("btn_delete_plan")
+        app.tap("btn_confirm_delete")
+        app.tap("saved_plan_card")
+        app.tap("btn_start_baking")
+        app.tap("stepper_start_hour_plus")
+        app.tap("btn_confirm_baking")
+        app.wait_for("btn_start_live_timer")
 
         app.restart()
         app.wait_for("active_plan_card")
@@ -1015,9 +1042,8 @@ servings: 4
         app.tap("home_tab_baking")
         app.tap("active_plan_card")
         app.wait_for("timeline")
-        app.tap("btn_end_baking")
-        app.tap("btn_confirm_end_baking")
-        # Ending the bake leads home, where the plan is still saved with all its inputs.
+        self.finish("btn_finish_bake", rating=5, note="Bake it longer")
+        # Finishing the bake leads home, where the plan is still saved with all its inputs.
         app.wait_for("saved_plan_card")
         self.assertFalse(app.is_shown("active_plan_card"))
         app.tap("saved_plan_card")

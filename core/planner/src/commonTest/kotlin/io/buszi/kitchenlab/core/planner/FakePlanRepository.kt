@@ -44,9 +44,11 @@ class FakePlanRepository : PlanRepository {
         return id
     }
 
-    override suspend fun finishBake(bakeId: String) = error("Not used")
+    override suspend fun finishBake(bakeId: String) =
+        plans.update { plans -> plans.map { if (it.id == bakeId) it.copy(finishedAt = Instant.DISTANT_FUTURE) else it } }
 
-    override suspend fun setBakeResult(bakeId: String, result: CookingResult) = error("Not used")
+    override suspend fun setBakeResult(bakeId: String, result: CookingResult) =
+        plans.update { plans -> plans.map { if (it.id == bakeId) it.copy(result = result) else it } }
 
     override suspend fun addIngredient(planId: String, ingredient: IngredientItem) = plans.update { plans ->
         plans.map { if (it.id == planId) it.copy(ingredients = it.ingredients + ingredient.copy(id = ingredient.nameKey)) else it }

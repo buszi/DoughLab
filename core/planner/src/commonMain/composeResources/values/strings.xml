@@ -100,9 +100,11 @@
     <string name="assistant_action_allow">Yes</string>
     <string name="assistant_action_refuse">No</string>
     <string name="bake_start">Start baking</string>
-    <string name="bake_end">End baking</string>
-    <string name="bake_end_title">End this bake?</string>
-    <string name="bake_end_message">The bake, its timer and its shopping list will be gone. Your saved plans stay as they are.</string>
+    <string name="bake_finish_title">Finish this bake?</string>
+    <string name="bake_finish_message">It goes to the archive, and its timer stops. Your saved plans stay as they are.</string>
+    <string name="bake_delete">Delete bake</string>
+    <string name="bake_delete_title">Delete this bake?</string>
+    <string name="bake_delete_message">The bake, its timer and its shopping list will be gone for good. Your saved plans stay as they are.</string>
     <string name="bake_schedule_start">Start</string>
     <string name="bake_schedule_hint">Takes %1$s from start to baking. Change either one and the other follows.</string>
     <string name="plan_duration">Takes %1$s from start to baking</string>

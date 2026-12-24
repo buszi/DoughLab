@@ -96,6 +96,10 @@
 6. **`EmptyState`**
    * Used wherever a screen or tab has nothing to show. Centered in the free space, above the keyboard if it is open.
    * `56.dp` icon in a `112.dp` `primaryContainer` circle, a `titleLarge` title and an optional `bodyMedium` hint on what to do next.
+7. **`RatingInput`**
+   * Five stars with `48.dp` touch targets, filled in `primary` up to the chosen one. Tapping the chosen one again takes the rating away.
+8. **`FinishSheet`**
+   * The same for bakes and planned recipes: what finishing does, `RatingInput`, a note for next time and a `Finish` button, which works with both empty. What was typed is still there after a swipe closes the sheet.
 
 ---
 
@@ -145,10 +149,10 @@
 **Layout:** `Scaffold` with TopAppBar, tabbed content, and a floating `"Ask Assistant"` extended FAB / pill.
 
 1. **Header Block:**
-   * Delete button in the top bar of a saved plan, with a confirmation dialog.
+   * Delete button in the top bar, with a confirmation dialog.
    * Plan title (`Friday Napoletana`), metadata chips (`4 × 260g`, `65%`, `Biga`).
    * **Saved plan:** the total time (`Takes 24 h from start to baking`) and a `"Start baking"` button.
-   * **While baking:** `Start Wed 19:00 · Bake Sat 19:00`, a prominent `"Start Live Timer"` pill button (`secondary` / Olive Sage fill) and an `"End baking"` text button, which asks first and then leads back to Home. It takes the place of the delete button, so that a bake isn't mistaken for the plan.
+   * **While baking:** `Start Wed 19:00 · Bake Sat 19:00`, a prominent `"Start Live Timer"` pill button (`secondary` / Olive Sage fill) and a `"Finish"` text button, which opens the finish sheet and then leads back to Home. The delete button is for a bake started by mistake, and its dialog says that the plan stays.
    * **Start Baking Sheet:** day and time steppers (30 min) for both the start and the bake. Moving one moves the other by the same amount, since the dough's total time is fixed. Opens on the first 19:00 that leaves enough time. A start in the past shows a warning in `error`; a bake time in the past also disables the button.
 2. **Tab Switcher:** Segmented control switching between **Toppings**, **Dough** and **Timeline**.
 3. **Toppings Tab:**
@@ -180,7 +184,7 @@
    * Ingredients as `IngredientRow`s with the amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label. No checkboxes, since there is nothing to tick until it is planned. A share button is next to the heading.
    * Steps, numbered, with a bold title and large, easily readable text. Scaled amounts in it are bold and use tabular numerals.
 3. **Planned Recipe Screen:**
-   * The title, when to eat it (`Sat 26 Dec, 19:00`) and a progress pill (`3/8 prepped`). `Finish` in the top bar asks first and archives it. The delete button next to it, for one planned by mistake, also asks.
+   * The title, when to eat it (`Sat 26 Dec, 19:00`) and a progress pill (`3/8 prepped`). `Finish` in the top bar opens the finish sheet. The delete button next to it, for one planned by mistake, also asks.
    * The same scaling card. A changed size is saved and the ticks stay.
    * Ingredients with checkboxes, `Clear ticks` next to their heading once something is ticked, and the share button, disabled once everything is. Steps as on the recipe screen.
 4. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.

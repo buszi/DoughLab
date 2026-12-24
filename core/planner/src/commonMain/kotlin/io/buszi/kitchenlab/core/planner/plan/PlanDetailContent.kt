@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.planner.plan.component.AddItemDialog
 import io.buszi.kitchenlab.core.planner.plan.component.DeletePlanDialog
 import io.buszi.kitchenlab.core.planner.plan.component.DoughTab
-import io.buszi.kitchenlab.core.planner.plan.component.EndBakingDialog
 import io.buszi.kitchenlab.core.planner.plan.component.PlanHeader
 import io.buszi.kitchenlab.core.planner.plan.component.StartBakingSheet
 import io.buszi.kitchenlab.core.planner.plan.component.TimelineTab
@@ -42,6 +41,9 @@ import io.buszi.kitchenlab.core.planner.plan.model.PlanTab
 import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.kitchenlab.core.planner.resources.Res
 import io.buszi.kitchenlab.core.planner.resources.ask_assistant
+import io.buszi.kitchenlab.core.planner.resources.bake_delete
+import io.buszi.kitchenlab.core.planner.resources.bake_finish_message
+import io.buszi.kitchenlab.core.planner.resources.bake_finish_title
 import io.buszi.kitchenlab.core.planner.resources.delete_plan
 import io.buszi.kitchenlab.core.planner.resources.ic_sparkle
 import io.buszi.kitchenlab.core.planner.resources.navigate_back
@@ -50,6 +52,7 @@ import io.buszi.kitchenlab.core.planner.resources.tab_dough
 import io.buszi.kitchenlab.core.planner.resources.tab_timeline
 import io.buszi.kitchenlab.core.planner.resources.tab_toppings
 import io.buszi.kitchenlab.core.ui.component.EmptyState
+import io.buszi.kitchenlab.core.ui.component.FinishSheet
 import io.buszi.kitchenlab.core.ui.component.SegmentedControl
 import io.buszi.kitchenlab.core.ui.component.SegmentedOption
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
@@ -76,11 +79,11 @@ internal fun PlanDetailContent(
     var isAddingItem by rememberSaveable { mutableStateOf(false) }
     var isDeleting by rememberSaveable { mutableStateOf(false) }
     var openPortion by rememberSaveable { mutableStateOf<Int?>(null) }
-    var isEndingBake by rememberSaveable { mutableStateOf(false) }
+    var isFinishing by rememberSaveable { mutableStateOf(false) }
     val plan = uiState as? PlanDetailUiState.Ready
 
     Scaffold(
-        topBar = { PlanTopBar(title = plan?.title.orEmpty(), onBack, onDelete = { isDeleting = true }.takeIf { plan?.isBaking == false }) },
+        topBar = { PlanTopBar(plan, onBack, onDelete = { isDeleting = true }) },
         floatingActionButton = {
             if (plan != null && onAskAssistant != null) {
                 ExtendedFloatingActionButton(
@@ -95,7 +98,7 @@ internal fun PlanDetailContent(
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
             when (uiState) {
-                PlanDetailUiState.Loading, PlanDetailUiState.Deleted -> Unit
+                PlanDetailUiState.Loading, PlanDetailUiState.Closed -> Unit
                 PlanDetailUiState.NotFound -> EmptyState(
                     icon = painterResource(CoreRes.drawable.ic_search),
                     title = stringResource(Res.string.plan_not_found),
@@ -114,7 +117,7 @@ internal fun PlanDetailContent(
                         plan = uiState,
                         areNotificationsOff = areNotificationsOff,
                         onScheduleBake = { onEvent(PlanDetailEvent.ScheduleBake) },
-                        onEndBaking = { isEndingBake = true },
+                        onFinishBake = { isFinishing = true },
                         onStartTimer = onStartTimer,
                         onStopTimer = { onEvent(PlanDetailEvent.StopTimer) },
                     )
@@ -156,18 +159,20 @@ internal fun PlanDetailContent(
         if (plan != null) ToppingsSheet(plan, portion, onEvent, onClose = { openPortion = null })
     }
     plan?.newBake?.let { StartBakingSheet(it, onEvent) }
-    if (isEndingBake) {
-        EndBakingDialog(
-            onEnd = {
-                isEndingBake = false
-                onEvent(PlanDetailEvent.DeletePlan)
-            },
-            onDismiss = { isEndingBake = false },
-        )
-    }
+    FinishSheet(
+        isOpen = isFinishing,
+        title = stringResource(Res.string.bake_finish_title),
+        message = stringResource(Res.string.bake_finish_message),
+        onFinish = { result ->
+            isFinishing = false
+            onEvent(PlanDetailEvent.FinishBake(result))
+        },
+        onDismiss = { isFinishing = false },
+    )
     if (isDeleting && plan != null) {
         DeletePlanDialog(
             planTitle = plan.title,
+            isBake = plan.isBaking,
             onDelete = {
                 isDeleting = false
                 onEvent(PlanDetailEvent.DeletePlan)
@@ -179,11 +184,11 @@ internal fun PlanDetailContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlanTopBar(title: String, onBack: () -> Unit, onDelete: (() -> Unit)?) {
+private fun PlanTopBar(plan: PlanDetailUiState.Ready?, onBack: () -> Unit, onDelete: () -> Unit) {
     TopAppBar(
         title = {
             Text(
-                text = title,
+                text = plan?.title.orEmpty(),
                 modifier = Modifier.testTag("plan_title"),
                 style = MaterialTheme.typography.headlineMedium,
                 maxLines = 1,
@@ -196,9 +201,9 @@ private fun PlanTopBar(title: String, onBack: () -> Unit, onDelete: (() -> Unit)
             }
         },
         actions = {
-            if (onDelete != null) {
+            if (plan != null) {
                 IconButton(onClick = onDelete, modifier = Modifier.testTag("btn_delete_plan")) {
-                    Icon(painterResource(CoreRes.drawable.ic_delete), stringResource(Res.string.delete_plan))
+                    Icon(painterResource(CoreRes.drawable.ic_delete), stringResource(if (plan.isBaking) Res.string.bake_delete else Res.string.delete_plan))
                 }
             }
         },

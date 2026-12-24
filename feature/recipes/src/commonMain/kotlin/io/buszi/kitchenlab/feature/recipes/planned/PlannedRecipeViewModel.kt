@@ -44,7 +44,11 @@ internal class PlannedRecipeViewModel(
                 chosenSize.value = (uiState.value as? PlannedRecipeUiState.Ready)?.scaled?.sizeAfter(event.change) ?: return
             is PlannedRecipeEvent.TickIngredient -> viewModelScope.launch { repository.setIngredientChecked(id, event.ingredientId, event.isTicked) }
             PlannedRecipeEvent.ClearTicks -> viewModelScope.launch { repository.clearChecks(id) }
-            PlannedRecipeEvent.Finish -> viewModelScope.launch { repository.finish(id) }
+            is PlannedRecipeEvent.Finish -> viewModelScope.launch {
+                // First, because the screen closes once the recipe is finished.
+                repository.setResult(id, event.result)
+                repository.finish(id)
+            }
             PlannedRecipeEvent.Delete -> viewModelScope.launch { repository.delete(id) }
         }
     }

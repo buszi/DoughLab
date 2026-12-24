@@ -9,8 +9,8 @@ sealed interface PlanDetailUiState {
 
     data object NotFound : PlanDetailUiState
 
-    /** The user has just deleted the plan or ended the bake here, so the screen should close. */
-    data object Deleted : PlanDetailUiState
+    /** The user has just deleted the plan, or deleted or finished the bake here, so the screen should close. */
+    data object Closed : PlanDetailUiState
 
     /**
      * @property config null if the saved inputs can't be read. The shopping list still works then.

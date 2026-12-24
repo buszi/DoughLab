@@ -3,6 +3,7 @@ package io.buszi.kitchenlab.core.planner.plan
 import androidx.lifecycle.SavedStateHandle
 import io.buszi.kitchenlab.core.math.dough.DoughIngredientKeys
 import io.buszi.kitchenlab.core.math.dough.DoughStepKeys
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.planner.FakePlanRepository
 import io.buszi.kitchenlab.core.planner.FakeSessionTracker
@@ -24,6 +25,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -185,7 +187,7 @@ class PlanDetailViewModelTest {
     @Test
     fun deletesThePlan() = test(isBaking = false) {
         viewModel.onEvent(PlanDetailEvent.DeletePlan)
-        assertEquals(PlanDetailUiState.Deleted, viewModel.uiState.value)
+        assertEquals(PlanDetailUiState.Closed, viewModel.uiState.value)
         assertEquals(emptyList(), repository.plans.value)
     }
 
@@ -235,7 +237,7 @@ class PlanDetailViewModelTest {
     }
 
     @Test
-    fun endingABakeKeepsThePlanAndStopsItsTimer() = test {
+    fun deletingABakeKeepsThePlanAndStopsItsTimer() = test {
         assertTrue(ready.isBaking)
         assertEquals(bakeAt, ready.steps.last().startAt)
         val plan = repository.plans.value.first()
@@ -244,9 +246,37 @@ class PlanDetailViewModelTest {
         viewModel.onEvent(PlanDetailEvent.StartTimer)
         viewModel.onEvent(PlanDetailEvent.DeletePlan)
 
-        assertEquals(PlanDetailUiState.Deleted, viewModel.uiState.value)
+        assertEquals(PlanDetailUiState.Closed, viewModel.uiState.value)
         assertNull(sessionTracker.activeSession.value)
         assertEquals(listOf(plan), repository.plans.value)
+    }
+
+    @Test
+    fun finishingABakeArchivesItWithItsResultAndStopsItsTimer() = test {
+        val plan = repository.plans.value.first()
+        viewModel.onEvent(PlanDetailEvent.CheckIngredient(ready.shoppingList.first().id, checked = true))
+        viewModel.onEvent(PlanDetailEvent.StartTimer)
+        val bake = repository.plans.value.last()
+        viewModel.onEvent(PlanDetailEvent.FinishBake(CookingResult(4, "Less yeast")))
+
+        assertEquals(PlanDetailUiState.Closed, viewModel.uiState.value)
+        assertNull(sessionTracker.activeSession.value)
+        val finished = repository.plans.value.last()
+        assertNotNull(finished.finishedAt)
+        assertEquals(listOf(plan, bake.copy(finishedAt = finished.finishedAt, result = CookingResult(4, "Less yeast"))), repository.plans.value)
+    }
+
+    @Test
+    fun finishingNeedsNoResultAndLeavesAnotherTimerRunning() = test {
+        viewModel.onEvent(PlanDetailEvent.StartTimer)
+        val other = sessionTracker.activeSession.value!!.copy(planId = "3")
+        sessionTracker.start(other)
+        viewModel.onEvent(PlanDetailEvent.FinishBake(CookingResult()))
+
+        assertEquals(PlanDetailUiState.Closed, viewModel.uiState.value)
+        assertEquals(other, sessionTracker.activeSession.value)
+        assertEquals(CookingResult(), repository.plans.value.last().result)
+        assertNotNull(repository.plans.value.last().finishedAt)
     }
 
     @Test

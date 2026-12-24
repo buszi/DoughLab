@@ -109,6 +109,12 @@ class PlanDetailViewModel(
             PlanDetailEvent.StartBaking -> startBaking()
             PlanDetailEvent.StartTimer -> startTimer()
             PlanDetailEvent.StopTimer -> sessionTracker.stop()
+            is PlanDetailEvent.FinishBake -> {
+                stopOwnTimer()
+                // First, because the screen closes once the bake is finished.
+                planRepository.setBakeResult(planId, event.result)
+                planRepository.finishBake(planId)
+            }
             PlanDetailEvent.DeletePlan -> {
                 isDeleting = true
                 stopOwnTimer()
@@ -199,7 +205,8 @@ class PlanDetailViewModel(
         choices: Pair<BakeDraft, List<ToppingSetUi>>,
     ): PlanDetailUiState {
         val (draft, toppingSets) = choices
-        if (plan == null) return if (isDeleting) PlanDetailUiState.Deleted else PlanDetailUiState.NotFound
+        if (plan == null) return if (isDeleting) PlanDetailUiState.Closed else PlanDetailUiState.NotFound
+        if (plan.finishedAt != null) return PlanDetailUiState.Closed
         val planner = plan.planner()
         val config = plan.readConfig()
         val portions = config?.run { toppingsFrom(plan.toppings).zip(toppingScales) { set, scale -> set.scaled(scale) } }.orEmpty()

@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 import org.koin.core.annotation.Provided
@@ -93,27 +94,16 @@ class HomeViewModel(
     }
 
     fun onTabSelect(tab: HomeTab) {
-        mutableSelection.value = HomeSelection(tab)
+        mutableSelection.update { it.copy(tab = tab) }
     }
 
     fun onUpdateClick() = appUpdater.install()
 
-    /** Picks the first tab, and later shows the tab of a plan just saved, or a bake just started, on another screen. */
+    /** Picks the first tab, and later follows what was saved, started or finished on another screen. */
     private suspend fun followPlans() {
-        var known: List<SavedPlanSummary>? = null
         planRepository.observePlans().collect { plans ->
-            val knownIds = known?.map { it.id }?.toSet()
-            val added = if (knownIds == null) emptyList() else plans.filter { it.id !in knownIds }
-            val isBaking = plans.any { it.targetBakeAt != null }
-            val wasBaking = known?.any { it.targetBakeAt != null } == true
-            val tab = mutableSelection.value.tab
-            known = plans
-            when {
-                tab == null -> onTabSelect(if (isBaking) HomeTab.BAKING else if (plans.isNotEmpty()) HomeTab.PLANS else HomeTab.CREATE)
-                added.any { it.targetBakeAt != null } -> onTabSelect(HomeTab.BAKING)
-                added.isNotEmpty() -> onTabSelect(HomeTab.PLANS)
-                tab == HomeTab.BAKING && wasBaking && !isBaking -> onTabSelect(HomeTab.PLANS)
-            }
+            val (bakes, saved) = plans.partition { it.targetBakeAt != null }
+            mutableSelection.update { it.follow(saved.map { plan -> plan.id }.toSet(), bakes.map { bake -> bake.id }.toSet()) }
         }
     }
 

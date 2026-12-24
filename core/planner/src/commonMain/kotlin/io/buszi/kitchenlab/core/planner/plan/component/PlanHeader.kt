@@ -22,7 +22,6 @@ import io.buszi.kitchenlab.core.planner.plan.model.PlanTimer
 import io.buszi.kitchenlab.core.planner.plan.previewPlan
 import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.kitchenlab.core.planner.resources.Res
-import io.buszi.kitchenlab.core.planner.resources.bake_end
 import io.buszi.kitchenlab.core.planner.resources.bake_start
 import io.buszi.kitchenlab.core.planner.resources.plan_duration
 import io.buszi.kitchenlab.core.planner.resources.preferment_biga
@@ -35,10 +34,12 @@ import io.buszi.kitchenlab.core.ui.format.durationText
 import io.buszi.kitchenlab.core.ui.format.percentText
 import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.finish
 import io.buszi.kitchenlab.core.ui.theme.PillShape
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /** What the plan makes and how long it takes. While it is being baked, also when, and its live timer. */
 @Composable
@@ -46,7 +47,7 @@ internal fun PlanHeader(
     plan: PlanDetailUiState.Ready,
     areNotificationsOff: Boolean,
     onScheduleBake: () -> Unit,
-    onEndBaking: () -> Unit,
+    onFinishBake: () -> Unit,
     onStartTimer: () -> Unit,
     onStopTimer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -105,10 +106,10 @@ internal fun PlanHeader(
         }
         if (plan.isBaking) {
             TextButton(
-                onClick = onEndBaking,
-                modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_end_baking"),
+                onClick = onFinishBake,
+                modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_finish_bake"),
             ) {
-                Text(stringResource(Res.string.bake_end))
+                Text(stringResource(CoreRes.string.finish))
             }
         }
         if (plan.timer == PlanTimer.RUNNING && areNotificationsOff) {
@@ -150,5 +151,5 @@ private fun PlanHeaderPreview() {
 
 @Composable
 private fun PreviewHeader(plan: PlanDetailUiState.Ready, areNotificationsOff: Boolean = false) {
-    PlanHeader(plan, areNotificationsOff, onScheduleBake = {}, onEndBaking = {}, onStartTimer = {}, onStopTimer = {})
+    PlanHeader(plan, areNotificationsOff, onScheduleBake = {}, onFinishBake = {}, onStartTimer = {}, onStopTimer = {})
 }

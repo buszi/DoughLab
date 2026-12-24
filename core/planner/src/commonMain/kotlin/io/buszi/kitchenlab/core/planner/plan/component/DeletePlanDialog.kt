@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.buszi.kitchenlab.core.planner.resources.Res
+import io.buszi.kitchenlab.core.planner.resources.bake_delete_message
+import io.buszi.kitchenlab.core.planner.resources.bake_delete_title
 import io.buszi.kitchenlab.core.planner.resources.delete_plan_message
 import io.buszi.kitchenlab.core.planner.resources.delete_plan_title
 import io.buszi.kitchenlab.core.planner.resources.dialog_cancel
@@ -18,13 +20,14 @@ import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.testing.exposeTestTags
 import org.jetbrains.compose.resources.stringResource
 
+/** @param isBake whether it is one bake of a plan, so that the user knows the plan itself stays. */
 @Composable
-internal fun DeletePlanDialog(planTitle: String, onDelete: () -> Unit, onDismiss: () -> Unit) {
+internal fun DeletePlanDialog(planTitle: String, isBake: Boolean, onDelete: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.exposeTestTags(),
-        title = { Text(stringResource(Res.string.delete_plan_title)) },
-        text = { Text(stringResource(Res.string.delete_plan_message, planTitle)) },
+        title = { Text(stringResource(if (isBake) Res.string.bake_delete_title else Res.string.delete_plan_title)) },
+        text = { Text(if (isBake) stringResource(Res.string.bake_delete_message) else stringResource(Res.string.delete_plan_message, planTitle)) },
         confirmButton = {
             TextButton(
                 onClick = onDelete,
@@ -45,5 +48,11 @@ internal fun DeletePlanDialog(planTitle: String, onDelete: () -> Unit, onDismiss
 @PreviewLightDark
 @Composable
 private fun DeletePlanDialogPreview() {
-    PreviewSurface { DeletePlanDialog("Friday Napoletana", {}, {}) }
+    PreviewSurface { DeletePlanDialog("Friday Napoletana", isBake = false, {}, {}) }
+}
+
+@PreviewLightDark
+@Composable
+private fun DeleteBakeDialogPreview() {
+    PreviewSurface { DeletePlanDialog("Friday Napoletana", isBake = true, {}, {}) }
 }

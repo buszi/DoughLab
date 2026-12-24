@@ -42,7 +42,7 @@ fun PlanDetailScreen(
     }
 
     LaunchedEffect(uiState) {
-        if (uiState == PlanDetailUiState.Deleted) currentOnBack()
+        if (uiState == PlanDetailUiState.Closed) currentOnBack()
     }
     LaunchedEffect(viewModel) {
         viewModel.startedBakeIds.collect { currentOnBakeStarted(it) }

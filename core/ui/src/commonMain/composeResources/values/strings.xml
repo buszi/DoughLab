@@ -42,4 +42,8 @@
     <string name="date_day">Day</string>
     <string name="date_time">Time</string>
     <string name="share_list">Share list</string>
+    <string name="finish">Finish</string>
+    <string name="result_rating">How did it turn out?</string>
+    <string name="result_rating_value">%1$d out of 5</string>
+    <string name="result_note">Note for next time</string>
 </resources>

@@ -619,7 +619,7 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 ### Task 16.2: Finishing With a Result (`:core:ui`, `:core:planner`, `:feature:recipes`)
 
-* \[ \] **Task 16.2 Complete**
+* \[x\] **Task 16.2 Complete**
 * **Scope:**
   * `End baking` becomes `Finish`, which archives the bake and stops its timer. A separate delete button, which asks first, is for a bake started by mistake, as on a planned recipe.
   * On both screens `Finish` opens the same sheet from `:core:ui`, with the rating and the note. It can be confirmed with both empty.

@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.feature.recipes.planned
 
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
 import io.buszi.kitchenlab.core.recipe.model.Quantity
@@ -17,6 +18,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -83,10 +85,22 @@ class PlannedRecipeViewModelTest {
     @Test
     fun finishingArchivesIt() = test {
         viewModel.onEvent(PlannedRecipeEvent.TickIngredient("squash", isTicked = true))
-        viewModel.onEvent(PlannedRecipeEvent.Finish)
+        viewModel.onEvent(PlannedRecipeEvent.Finish(CookingResult(4, "More sage")))
         assertEquals(PlannedRecipeUiState.Closed, viewModel.uiState.value)
         assertNotNull(saved.finishedAt)
+        assertEquals(CookingResult(4, "More sage"), saved.result)
+        val other = repository.planned.value.last()
+        assertEquals(null to CookingResult(), other.finishedAt to other.result)
         assertEquals(setOf("squash"), saved.checkedIngredientIds)
+    }
+
+    @Test
+    fun finishingNeedsNoResult() = test {
+        assertNull(saved.finishedAt)
+        viewModel.onEvent(PlannedRecipeEvent.Finish(CookingResult()))
+        assertEquals(PlannedRecipeUiState.Closed, viewModel.uiState.value)
+        assertNotNull(saved.finishedAt)
+        assertEquals(CookingResult(), saved.result)
     }
 
     @Test

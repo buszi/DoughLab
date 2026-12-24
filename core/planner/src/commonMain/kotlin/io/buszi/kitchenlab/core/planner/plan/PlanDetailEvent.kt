@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.core.planner.plan
 
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.model.topping.ToppingSet
 
 sealed interface PlanDetailEvent {
@@ -39,6 +40,9 @@ sealed interface PlanDetailEvent {
 
     data object StopTimer : PlanDetailEvent
 
-    /** Deletes what is open here: a saved plan, or a bake that is over. */
+    /** Archives the bake that is open here with how it turned out. */
+    data class FinishBake(val result: CookingResult) : PlanDetailEvent
+
+    /** Deletes what is open here: a saved plan, or a bake started by mistake. */
     data object DeletePlan : PlanDetailEvent
 }
