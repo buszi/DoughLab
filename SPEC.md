@@ -248,6 +248,9 @@ A skill the user imports into the Gemini app (`gemini/kitchenlab-recipe/SKILL.md
 * **Problems:** the reader returns all of them at once (`ImportedRecipe.problems`), with line numbers. The app shows them above a preview and copies them as a message in the app's language. The skill corrects them and writes the whole recipe again.
 * **Sharing:** KitchenLab is in Android's share menu for plain text, which goes the same way as pasted text. `ShareActivity` passes it to the only `MainActivity`, so the app never runs as a second copy inside another app's task.
 
+* **Changing a saved recipe** (Phase 19): `RecipeChangePrompt` gives the user a prompt to paste in Gemini, with the recipe written by `RecipeTextWriter` in the same format and short rules, so it works without the skill. Gemini talks about the change first and writes the whole recipe when the user says so. The answer comes back the usual way, but the preview shows what changed and saving updates the same recipe. Its copies already planned or archived don't change. The user's own tags aren't in the prompt and stay on the recipe.
+* **Writing:** the reader must give back what the writer wrote. Only line breaks in a text and the characters `|` and `{ }` are replaced, and amounts are rounded as in the editor.
+
 ### 5.7 Home (`:feature:home`)
 
 The first tab of the bottom bar, where the app opens. It shows only what is active in both sections, never templates.
@@ -260,6 +263,12 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 * **Shopping list:** one for everything that isn't over yet, opened from a card that says how many things are left to buy. It is grouped by bake and recipe, in the planned size, and shows what wasn't ticked when it was opened. Ticking ticks it in the bake or recipe itself. Ticked ones stay on the list until it is closed, so that a mistake can be undone. The same ingredient of two dishes stays two rows, because names are free text and units differ. All that is still to buy can be shared at once, as in 5.2 C.
 * **Opening:** an item opens on top of Home, so back returns there. The same bake or recipe can then be open in its own section too. Each copy has a state of its own, and finishing or deleting it in one place closes it in the other.
 * **Updates of the app** are offered here.
+
+### 5.8 Cooking Mode (`:feature:recipes`, Phase 20)
+
+* **Steps:** `Cook` on a planned recipe shows one step per page in large text, in the planned size, and keeps the screen on. The current step is saved with the planned recipe. All ingredients are in a sheet, not matched to steps. Neither templates nor archived recipes have it.
+* **Times:** `DurationRecognizer` finds them in the steps' texts when they are shown. They are never saved and never scale.
+* **Timers:** a time in a step starts a timer named after it, a range with its shorter end. Several run at once next to the dough timer (5.4). Each rings until it is stopped or gets another minute, also on a locked phone, and survives a restart of the app or phone.
 
 ---
 

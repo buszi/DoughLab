@@ -41,7 +41,10 @@ object RecipeTextReader {
     /** Null if there is no recipe in the text. */
     fun read(text: String): ImportedRecipe? {
         val lines = recipeLines(text)
-        val firstList = lines.indexOfFirst { it.isListMark }
+        // "### Steps" is a section with an unlucky name, unless Gemini wrote all the marks that way.
+        val hasOwnMarks = lines.any { it.isListMark && !it.isSection }
+        fun Line.startsList() = isListMark && !(hasOwnMarks && isSection)
+        val firstList = lines.indexOfFirst { it.startsList() }
         if (firstList < 0) return null
 
         val (details, before) = lines.take(firstList).filter { it.text.isNotEmpty() }
@@ -60,7 +63,7 @@ object RecipeTextReader {
         for (line in lines.drop(firstList)) {
             when {
                 line.text.isEmpty() -> isAfterGap = true
-                line.isListMark -> isInSteps = stepsMark.matches(line.text)
+                line.startsList() -> isInSteps = stepsMark.matches(line.text)
                 heading.matches(line.text) -> {
                     val sectionTitle = heading.matchEntire(line.text)!!.groupValues[1]
                     if (sectionTitle.isNotBlank()) (if (isInSteps) steps else ingredients) += ImportedLine.Heading(line.number, sectionTitle)
@@ -116,6 +119,8 @@ object RecipeTextReader {
     }
 
     private val Line.isListMark get() = ingredientsMark.matches(text) || stepsMark.matches(text)
+
+    private val Line.isSection get() = text.startsWith("###")
 
     /** Without the chat around a code block, if the recipe is in one. */
     private fun recipeLines(text: String): List<Line> {

@@ -804,14 +804,101 @@ The app opens on DoughLab, so what is planned in Recipes is easy to miss. A new 
 
 Every task updates SPEC.md, DESIGN.md and CLAUDE.md, and passes the end-to-end suite on a shrunk build. 18.2 and 18.3 also get previews and screenshots in both themes, both languages and large text, and the user tries them in the test app before release.
 
+## Phase 19: Edit a Recipe With Gemini
+
+A saved recipe goes to Gemini as a prompt, the user talks the change through, and the answer is pasted back into the same recipe after a look at what changed. See `SPEC.md` section 5.6. Phases 19 and 20 are released together, after 20.4.
+
+**Decisions:**
+
+* Copy and paste through the clipboard. No documented way was found to open Gemini with a prompt filled in.
+* The prompt works without the skill, so nobody has to upload a new one.
+* Nothing is saved before the editor's Save, as with every pasted recipe.
+
+### Task 19.1: Prompt (`:core:recipe`)
+
+* \[ \] **Task 19.1 Complete**
+* **Scope:**
+  * `RecipeTextWriter` writes a saved recipe in the format `RecipeTextReader` reads.
+  * `RecipeChangePrompt` puts it in a prompt with short format rules. Gemini first talks about the change and writes the whole recipe only when the user says so, in the recipe's language.
+* **Acceptance Criteria:**
+  * `commonTest` covers that writing and reading back loses nothing: sections, ranges, every unit, words, and amounts that don't scale.
+  * The user makes two real changes in Gemini on their phone. The answers can be read without problems, and lines nobody talked about are the same. If not, the phase stops here.
+
+### Task 19.2: Copy and Paste Back (`:feature:recipes`)
+
+* \[ \] **Task 19.2 Complete**
+* **Scope:**
+  * `Change with Gemini` on the recipe screen opens a screen with `Copy prompt` and `Paste from clipboard`. An answer shared to KitchenLab is taken there too.
+  * Saving updates the same recipe. Planned copies and the archive stay as they are, and so do the user's own tags, which Gemini doesn't know.
+* **Acceptance Criteria:**
+  * `commonTest` covers updating the recipe, keeping own tags, and a text without a recipe.
+  * The waiting screen and the pasted answer survive process death.
+
+### Task 19.3: What Changed (`:core:recipe`, `:feature:recipes`)
+
+* \[ \] **Task 19.3 Complete**
+* **Scope:**
+  * The preview marks ingredients and steps that were added, removed or changed, with the old amount next to the new one, and changes of the title, servings, description and tags.
+  * Ingredients are matched by name, so a renamed one shows as removed and added.
+* **Acceptance Criteria:**
+  * `commonTest` covers each kind of change and a recipe without any.
+  * End-to-end tests change a recipe this way on a shrunk build, in EN and PL.
+
+## Phase 20: Cooking Mode
+
+A planned recipe can be followed step by step at the counter, with timers. See `SPEC.md` section 5.8.
+
+**Decisions:**
+
+* Only planned recipes have it. There is no `Cook now` on a recipe itself.
+* The app doesn't guess which ingredients belong to a step, because Polish word endings make that unreliable.
+* Timers ring like the one in a clock app, until they are stopped.
+
+### Task 20.1: Steps (`:core:database`, `:feature:recipes`)
+
+* \[ \] **Task 20.1 Complete**
+* **Scope:**
+  * `Cook` on a planned recipe opens one step per page in large text, in the planned size, with progress and the section's name. Swiping or large buttons move between steps, and all ingredients are in a sheet. The screen stays on.
+  * The current step is saved with the planned recipe (database version 4 to 5, with a migration). The last page leads to `Finish`.
+* **Acceptance Criteria:**
+  * Device tests cover the migration with data and saving the step.
+  * Closing the app and coming back opens the same step. An archived recipe has no `Cook`.
+
+### Task 20.2: Finding Times (`:core:recipe`)
+
+* \[ \] **Task 20.2 Complete**
+* **Scope:**
+  * `DurationRecognizer` finds times such as `20 min`, `1,5 godziny`, `1 h 30 min` and `20–25 min` in English and Polish texts. Nothing is saved, so it works on all recipes at once. Times never scale.
+* **Acceptance Criteria:**
+  * `commonTest` covers both languages, ranges, combined times, several in one text, and numbers that aren't times.
+
+### Task 20.3: Timers (`:core:model`, `:androidApp`, `:feature:recipes`)
+
+* \[ \] **Task 20.3 Complete**
+* **Scope:**
+  * Tapping a time in a step starts a timer named after the step. A range starts with the shorter time. The user can also set a time of their own and add minutes.
+  * Several run at once and are shown on every page. Each rings until it is stopped or a minute is added, also on a locked phone, and survives a restart of the app or phone. The dough timer runs next to them.
+* **Acceptance Criteria:**
+  * `commonTest` covers starting, adding time, ringing and stopping.
+  * On the Pixel 7 Pro, two timers and a dough timer ring on time with the phone locked and the app closed.
+
+### Task 20.4: Final Pass (all modules)
+
+* \[ \] **Task 20.4 Complete**
+* **Acceptance Criteria:**
+  * Previews and screenshots in both themes, both languages and large text.
+  * End-to-end tests cook a planned recipe with a timer on a shrunk build, in EN and PL.
+  * The user tries both phases in the test app before the release.
+
+Every task updates SPEC.md, DESIGN.md and CLAUDE.md where they are affected.
+
 ---
 
 ## Later, Not Planned Yet
 
 * Search across both sections, and *Make it again* on Home with the best-rated bakes and recipes.
 * Photos in the archive, and baking or cooking again straight from it.
-* **Editing a saved recipe with Gemini:** the recipe screen hands the recipe to Gemini in the format of Phase 13, and pasting the result back updates that recipe, after a preview of what changed. Research first whether the app can open Gemini with the prompt already filled in. Until then, pasting always makes a new recipe.
 * **Gemini saving recipes directly:** needs acceptance into Google's Connected Apps preview, a paid developer account and every version uploaded to Google Play's internal testing. Publishing isn't needed. Judged too complicated for now.
 * **Recipe from a link or free text:** read the recipe data many sites embed in their pages first, and use on-device AI only for the rest. The result always opens in the editor before it is saved.
 * Pasta dough calculator in the Dough section, linked from recipes such as lasagna. `DoughConfig` first needs to allow doughs without yeast and fermentation.
-* Assistant on the recipe screen, and step timers.
+* Assistant on the recipe screen.
