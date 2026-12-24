@@ -9,7 +9,7 @@ Build a local-first, modular culinary planning mobile application starting with 
 Although the initial target is **Android only (`minSdk = 37`, Android 17)**, the project MUST be structured as a **Kotlin Multiplatform (KMP) + Compose Multiplatform (CMP)** application:
 
 * 100% of business logic, domain math, persistence schemas, ViewModels, localization resources, and Compose UI MUST live in `commonMain`.
-* Android-specific code (`androidMain` / `:androidApp`) is strictly limited to: Application entry point, Activity host, `actual` Room `DatabaseBuilderFactory` (using OS SQLite), Android 17 Live Updates (`MetricStyle`) timer notifications, ringing cooking timers, in-app updates, and Android AI integrations (`AppFunctions` / Gemini).
+* Android-specific code (`androidMain` / `:androidApp`) is strictly limited to: Application entry point, Activity host, `actual` Room `DatabaseBuilderFactory` (using OS SQLite), copies of photos (`AndroidPhotoFiles`), Android 17 Live Updates (`MetricStyle`) timer notifications, ringing cooking timers, in-app updates, and Android AI integrations (`AppFunctions` / Gemini).
 * Future expansion targets (iOS, Desktop JVM, Ktor Self-Hosted Sync + MCP Server) MUST be addable by declaring new KMP targets and thin platform adapters without rewriting domain or UI code.
 
 ---
@@ -272,6 +272,14 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 * **Timers:** a time in a step starts a timer named after it, a range with its shorter end. The user can also set a time of their own. Several run at once next to the dough timer (5.4), and cooking mode shows all of them, also those of another recipe. Each rings until it is stopped or gets another minute, also on a locked phone, and survives a restart of the app or phone. One that ended more than an hour before a restart is dropped. Finishing or deleting the planned recipe stops its timers.
 * **Ringing:** `KitchenTimers` in `:core:model` is the logic, behind the `KitchenTimerTracker` interface. On Android an exact alarm wakes the app, which starts a foreground service of the type `systemExempted`, open to apps with exact alarms. It plays the user's alarm sound at the alarm volume and vibrates. Each running timer is a Live Update, and each ringing one a notification with `Stop` and `+1 min`. Tapping either opens cooking mode in the Recipes section, on top of what is open there. Without permission for notifications the timers still ring, but can be stopped only in the app.
 
+### 5.9 Photos (Phase 21)
+
+* **Whose:** a finished bake or planned recipe can have several photos, taken with the phone's camera app or chosen from its gallery. They are added while finishing it, or later from the archive. The app needs no permission for either.
+* **Main photo:** the first one of an item, unless the user picks another. The archive shows it.
+* **Picture:** a recipe or dough plan shows one photo from the times it was made, and so do the planned recipes and bakes copied from it. It is the one the user picked (`Use for the recipe` or `plan`), or else the main photo of the newest finished item that has any. A bake that doesn't know its plan can't give it a picture. Deleting a picked photo leaves the choice to the app again. Without photos, the icons stay.
+* **Files:** `PhotoFiles` in `:core:database` keeps a copy as a JPEG, upright, at most 2048 px on its longer side and without the original's metadata, such as the location. The original is never changed. A photo is copied as soon as it is chosen and belongs to the item only once the sheet is confirmed. `PhotoRepository.cleanUp` runs when the app is opened: it deletes files that belong to nothing and are over a day old, and forgets photos whose file is missing, as after restoring a cloud backup.
+* **Backup:** photos are excluded from Android's cloud backup (`data_extraction_rules.xml`), because it stops for the whole app above 25 MB. They are copied when moving directly to another phone.
+
 ---
 
 ## 6. Data Layer (`:core:database`)
@@ -336,6 +344,12 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
 8. `RecipeTagEntity` (one row for each tag of a recipe)
    * `recipeId: String` (FK -> `RecipeEntity.id`, `ON DELETE CASCADE`)
    * `tagId: String` (FK -> `TagEntity.id`, `ON DELETE CASCADE`)
+9. `PhotoEntity` (a photo of a finished bake or recipe, added in version 6)
+   * `id: String` (UUID, also the name of its file)
+   * `bakeId: String?` (FK -> `SavedPlanEntity.id`, `ON DELETE CASCADE`) or `plannedRecipeId: String?` (FK -> `PlannedRecipeEntity.id`, `ON DELETE CASCADE`), and the other one is null
+   * `sortOrder: Int`
+   * `isMain: Boolean` (picked as the main photo of its item; at most one of them)
+   * `isPicture: Boolean` (picked as the picture of the recipe or plan; at most one of all times it was made)
 
 Built-in tags that are missing are added whenever the database is opened. Planned recipes have no tags.
 

@@ -4,11 +4,13 @@ import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
+import io.buszi.kitchenlab.core.database.dao.PhotoDao
 import io.buszi.kitchenlab.core.database.dao.PlanDao
 import io.buszi.kitchenlab.core.database.dao.PlannedRecipeDao
 import io.buszi.kitchenlab.core.database.dao.RecipeDao
 import io.buszi.kitchenlab.core.database.dao.TagDao
 import io.buszi.kitchenlab.core.database.dao.ToppingSetDao
+import io.buszi.kitchenlab.core.database.entity.PhotoEntity
 import io.buszi.kitchenlab.core.database.entity.PlanIngredientEntity
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeCheckEntity
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeEntity
@@ -28,13 +30,15 @@ import io.buszi.kitchenlab.core.database.entity.ToppingSetEntity
         PlannedRecipeCheckEntity::class,
         TagEntity::class,
         RecipeTagEntity::class,
+        PhotoEntity::class,
     ],
-    version = 5,
+    version = 6,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = RecipeChecksRemoval::class),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4, spec = BakeNotesRemoval::class),
         AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -44,4 +48,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
     abstract fun plannedRecipeDao(): PlannedRecipeDao
     abstract fun tagDao(): TagDao
+    abstract fun photoDao(): PhotoDao
 }

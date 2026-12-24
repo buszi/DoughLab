@@ -1,10 +1,12 @@
 package io.buszi.kitchenlab.core.database.repository
 
+import io.buszi.kitchenlab.core.database.dao.PhotoDao
 import io.buszi.kitchenlab.core.database.dao.PlannedRecipeDao
 import io.buszi.kitchenlab.core.database.dao.RecipeDao
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeCheckEntity
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeEntity
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeWithChecks
+import io.buszi.kitchenlab.core.database.photo.PhotoFiles
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import kotlin.time.Clock
@@ -19,6 +21,8 @@ import org.koin.core.annotation.Single
 internal class RoomPlannedRecipeRepository(
     private val dao: PlannedRecipeDao,
     private val recipeDao: RecipeDao,
+    private val photoDao: PhotoDao,
+    private val photoFiles: PhotoFiles,
     private val clock: Clock,
 ) : PlannedRecipeRepository {
 
@@ -64,7 +68,11 @@ internal class RoomPlannedRecipeRepository(
 
     override suspend fun setResult(id: String, result: CookingResult) = dao.setResult(id, result.rating, result.note.trim())
 
-    override suspend fun delete(id: String) = dao.delete(id)
+    override suspend fun delete(id: String) {
+        val photoIds = photoDao.idsOf(id)
+        dao.delete(id)
+        photoFiles.delete(photoIds)
+    }
 
     private fun PlannedRecipeWithChecks.toPlannedRecipe(): PlannedRecipe {
         val size = ChosenSizeJson.decode(planned.sizeJson)

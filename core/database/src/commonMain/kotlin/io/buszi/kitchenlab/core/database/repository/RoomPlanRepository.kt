@@ -1,6 +1,8 @@
 package io.buszi.kitchenlab.core.database.repository
 
+import io.buszi.kitchenlab.core.database.dao.PhotoDao
 import io.buszi.kitchenlab.core.database.dao.PlanDao
+import io.buszi.kitchenlab.core.database.photo.PhotoFiles
 import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
 import io.buszi.kitchenlab.core.model.plan.PlanDraft
 import io.buszi.kitchenlab.core.model.plan.SavedPlan
@@ -17,6 +19,8 @@ import org.koin.core.annotation.Single
 @Single(binds = [PlanRepository::class])
 internal class RoomPlanRepository(
     private val planDao: PlanDao,
+    private val photoDao: PhotoDao,
+    private val photoFiles: PhotoFiles,
     private val clock: Clock,
 ) : PlanRepository {
 
@@ -73,7 +77,11 @@ internal class RoomPlanRepository(
 
     override suspend fun deleteIngredient(ingredientId: String) = planDao.deleteIngredient(ingredientId)
 
-    override suspend fun deletePlan(planId: String) = planDao.deletePlan(planId)
+    override suspend fun deletePlan(planId: String) {
+        val photoIds = photoDao.idsOf(planId)
+        planDao.deletePlan(planId)
+        photoFiles.delete(photoIds)
+    }
 
     private suspend fun save(plan: SavedPlan) = planDao.savePlan(
         plan = plan.toEntity(),

@@ -806,7 +806,7 @@ Every task updates SPEC.md, DESIGN.md and CLAUDE.md, and passes the end-to-end s
 
 ## Phase 19: Edit a Recipe With Gemini
 
-A saved recipe goes to Gemini as a prompt, the user talks the change through, and the answer is pasted back into the same recipe after a look at what changed. See `SPEC.md` section 5.6. Phases 19 and 20 are released together, after 20.4.
+A saved recipe goes to Gemini as a prompt, the user talks the change through, and the answer is pasted back into the same recipe after a look at what changed. See `SPEC.md` section 5.6. Phases 19 to 21 are released together, after 21.4.
 
 **Decisions:**
 
@@ -884,11 +884,63 @@ A planned recipe can be followed step by step at the counter, with timers. See `
 
 ### Task 20.4: Final Pass (all modules)
 
-* \[ \] **Task 20.4 Complete**
+* \[x\] **Task 20.4 Complete**
 * **Acceptance Criteria:**
   * Previews and screenshots in both themes, both languages and large text.
   * End-to-end tests cook a planned recipe with a timer on a shrunk build, in EN and PL.
   * The user tries both phases in the test app before the release.
+
+Every task updates SPEC.md, DESIGN.md and CLAUDE.md where they are affected.
+
+## Phase 21: Photos of What You Made
+
+Finished bakes and recipes can have photos, and one of them becomes the picture of the recipe or dough plan. See `SPEC.md` section 5.9. Released together with Phases 19 and 20.
+
+**Decisions:**
+
+* Several photos per finished item, added and removed while finishing it or later from the archive.
+* One is the item's main photo: the first one, until the user picks another.
+* One is the picture of the recipe or plan, from any time it was made. Until the user picks one, it is the main photo of the newest item that has any. If a picked photo is deleted, the app chooses by itself again.
+* Without photos everything looks as before.
+* The phone's camera app and the system's photo picker are used, so the app needs no permission.
+* Photos stay out of Android's cloud backup, which stops for the whole app above 25 MB. A server of the user's own is to replace that backup in a later release.
+
+### Task 21.1: Saving Photos (`:core:model`, `:core:database`, `:androidApp`)
+
+* \[x\] **Task 21.1 Complete**
+* **Scope:**
+  * The app keeps its own copy of a photo, turned upright, scaled down to about 2000 px and without location data.
+  * Photos have a table of their own, which also holds both choices (database version 5 to 6, with a migration). Deleting an item deletes its files, and files left over from a sheet that was never confirmed are cleaned up.
+* **Acceptance Criteria:**
+  * Device tests cover the migration with data, adding, both choices, deleting a chosen photo, deleting an item and cleaning up.
+  * Device tests cover that a copy is upright, scaled and has no location.
+
+### Task 21.2: Adding and Seeing Photos in the Archive (`:core:ui`, `:core:planner`, `:feature:dough`, `:feature:recipes`)
+
+* \[ \] **Task 21.2 Complete**
+* **Scope:**
+  * Coil loads photos in the background at the size they are shown in.
+  * The finish and edit sheets get `Take photo`, `Choose photo` (several at once) and a row of previews. What was typed survives the trip to the camera, also if Android ends the app meanwhile.
+  * Archive cards show the main photo in place of the icon. An opened item shows it large on top, with the others in a row below. A tap opens a photo full screen, where the user swipes between them, makes one the main photo or the picture of the recipe or plan, and deletes it.
+* **Acceptance Criteria:**
+  * Both ways of adding a photo work on the Pixel 7 Pro, and a long archive scrolls smoothly there.
+
+### Task 21.3: Picture of the Recipe and Plan (`:core:ui`, `:core:planner`, `:feature:*`)
+
+* \[ \] **Task 21.3 Complete**
+* **Scope:**
+  * A wide photo on top of the header of a recipe, planned recipe, saved plan and bake, with the text below it.
+  * A small photo in place of the icon in the lists of both sections and on Home.
+* **Acceptance Criteria:**
+  * A picked photo appears everywhere at once, and deleting it brings back the automatic one or the icon.
+
+### Task 21.4: Final Pass (all modules)
+
+* \[ \] **Task 21.4 Complete**
+* **Acceptance Criteria:**
+  * Previews and screenshots in both themes, both languages and large text.
+  * End-to-end tests add a photo and use it as a picture on a shrunk build, in EN and PL.
+  * The user tries it in the test app before the release.
 
 Every task updates SPEC.md, DESIGN.md and CLAUDE.md where they are affected.
 
@@ -897,7 +949,8 @@ Every task updates SPEC.md, DESIGN.md and CLAUDE.md where they are affected.
 ## Later, Not Planned Yet
 
 * Search across both sections, and *Make it again* on Home with the best-rated bakes and recipes.
-* Photos in the archive, and baking or cooking again straight from it.
+* Baking or cooking again straight from the archive. Photos of a recipe that wasn't cooked yet, and cropping them.
+* **Backup on the user's own server:** a small backend on their NAS for all data, photos included, replacing Android's backup. To be discussed separately, for a release of its own.
 * **Gemini saving recipes directly:** needs acceptance into Google's Connected Apps preview, a paid developer account and every version uploaded to Google Play's internal testing. Publishing isn't needed. Judged too complicated for now.
 * **Recipe from a link or free text:** read the recipe data many sites embed in their pages first, and use on-device AI only for the rest. The result always opens in the editor before it is saved.
 * Pasta dough calculator in the Dough section, linked from recipes such as lasagna. `DoughConfig` first needs to allow doughs without yeast and fermentation.

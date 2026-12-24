@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Without rules for a transfer to another phone, everything is copied there, photos included. -->
+<data-extraction-rules>
+    <!-- Above 25 MB, Android would back up nothing of the app. The folder belongs to AndroidPhotoFiles. -->
+    <cloud-backup>
+        <exclude domain="file" path="photos/" />
+    </cloud-backup>
+</data-extraction-rules>

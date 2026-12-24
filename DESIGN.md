@@ -132,24 +132,30 @@
    * `RatingStars` shows a rating to read, with `20.dp` stars. `ResultCard` shows it with the whole note and an edit button, or says that there is neither.
 10. **`ArchiveContent`**
    * The archive screen of either section: a top bar, a search bar and white cards with the icon the bake or recipe has elsewhere, title, a summary line, the date and year, `RatingStars` and up to two lines of the note on `surfaceContainerLow`. A card grows into the archived item. An `EmptyState` says how something gets there, without a search bar.
-11. **`LastResultCard`**
+11. **Photos** (Phase 21)
+   * Photos are cropped to fill their place, except full screen, and fade in over `surfaceContainerHigh`. Text never lies on a photo.
+   * In the finish and edit sheets, `Take photo` and `Choose photo` stand side by side above a row of `80.dp` previews, each with a remove button.
+   * An archive card or list shows a photo in place of its icon, in the icon's size and shape.
+   * An archived item has its main photo on top, `4:3` with `extraLarge` corners, and the others in a row of `80.dp` ones below. A recipe, plan or anything copied from it has its picture on top of the header card, `16:9`.
+   * Full screen, a photo is shown whole on black, and the others are a swipe away. The top bar closes it and deletes the photo, and two buttons at the bottom make it the main photo or the picture of the recipe or plan. A chosen one is filled.
+12. **`LastResultCard`**
    * `Last time: Sat 26 Dec 2026` with `RatingStars` and the whole note on `secondaryContainer`, so that it stands out from what is planned. Tapping it opens the archived item. Not shown without a result, or in the archive.
-12. **`SegmentedList`** and **`ListSegment`**
+13. **`SegmentedList`** and **`ListSegment`**
    * Rows that belong together, such as ingredients: one card cut by `2.dp` gaps, round outside and with `6.dp` corners inside. A row turns into a round card of its own while pressed, and stays one on `secondaryContainer` when ticked.
-13. **`ProgressWave`**
+14. **`ProgressWave`**
    * Material's wavy progress bar with waves that stand still. A text next to it says the same.
-14. **`KitchenLabSheet`** with **`SheetContent`** and **`SheetButton`**
+15. **`KitchenLabSheet`** with **`SheetContent`** and **`SheetButton`**
    * Every bottom sheet: an icon on a `56.dp` `ShapeIcon` beside a `headlineMedium` title, an optional line on what the sheet is for, and one main button as wide as the sheet (`56.dp`). It always opens fully.
-15. **`KitchenLabDialog`**
+16. **`KitchenLabDialog`**
    * Every dialog: an icon, a title, a text or input, a text button to cancel and a filled one to confirm, which is in `error` if something will be gone for good.
-16. **`SegmentedControl`** and **`PresetChips`**
+17. **`SegmentedControl`** and **`PresetChips`**
    * `SegmentedControl` picks one of a few options with connected buttons, of which the chosen one is round. `PresetChips` are quick picks for a number, and the chosen one is squarer. Both in `primary` when chosen, else `surfaceContainerHigh`.
-17. **`SliderCard`**
+18. **`SliderCard`**
    * Label with an optional icon, a large `RollingText` value, a slider and optional `PresetChips`.
-18. **`ProportionBar`** and **`FermentationBar`** (`:core:planner`)
+19. **`ProportionBar`** and **`FermentationBar`** (`:core:planner`)
    * Parts next to each other, as wide as their share. The smallest stay wide enough to be seen, and an icon shows only where it fits. Screen readers skip it, so a text nearby must say the same.
    * `FermentationBar` shows the first rise, the fridge and the final rise. Warm parts are `tertiaryContainer`, the cold one `secondaryContainer`.
-19. **`Unfold`** and **`SlideIn`**
+20. **`Unfold`** and **`SlideIn`**
    * `Unfold` opens and closes a part of a screen that isn't always there, and moves what is below it.
    * `SlideIn` brings in something new from the side, such as a message in a chat.
 
