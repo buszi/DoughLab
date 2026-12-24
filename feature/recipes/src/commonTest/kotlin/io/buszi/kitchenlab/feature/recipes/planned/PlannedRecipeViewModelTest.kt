@@ -9,6 +9,7 @@ import io.buszi.kitchenlab.core.recipe.model.Recipe
 import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
+import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
@@ -110,6 +111,19 @@ class PlannedRecipeViewModelTest {
         viewModel.onEvent(PlannedRecipeEvent.Delete)
         assertEquals(PlannedRecipeUiState.Closed, viewModel.uiState.value)
         assertEquals(listOf("2"), repository.planned.value.map { it.id })
+    }
+
+    @Test
+    fun showsHowTheSameRecipeTurnedOutTheLastTime() = test {
+        assertNull(state.lastResult)
+        val last = first.copy(id = "last", plannedFor = dinner - 7.days, finishedAt = dinner, result = CookingResult(4, "More sage"))
+        repository.planned.value = listOf(first, last, last.copy(id = "other", recipeId = "other", plannedFor = dinner))
+        assertEquals(LastResultUi("last", dinner - 7.days, CookingResult(4, "More sage")), state.lastResult)
+
+        repository.delete("last")
+        assertNull(state.lastResult)
+        repository.planned.value = listOf(first.copy(finishedAt = dinner), last)
+        assertNull(state.lastResult)
     }
 
     @Test

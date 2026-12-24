@@ -1,6 +1,8 @@
 package io.buszi.kitchenlab.feature.recipes.recipe
 
 import androidx.lifecycle.SavedStateHandle
+import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
@@ -8,6 +10,7 @@ import io.buszi.kitchenlab.core.recipe.model.Quantity
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
+import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.RecipeRoute
@@ -21,6 +24,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -123,6 +127,24 @@ class RecipeViewModelTest {
         assertNull(state.newPlan)
         viewModel.onEvent(RecipeEvent.StartPlanning)
         assertFalse(state.newPlan!!.scaled.isScaled)
+    }
+
+    @Test
+    fun showsHowItTurnedOutTheLastTime() = test {
+        assertNull(state.lastResult)
+        fun finished(id: String, day: Int, result: CookingResult) =
+            PlannedRecipe(id, "1", "Barley", recipe, ChosenSize(), now - day.days, emptySet(), now, finishedAt = now, result)
+        plannedRepository.planned.value = listOf(
+            finished("old", 9, CookingResult(3, "More sage")),
+            finished("latest", 2, CookingResult(4)),
+            finished("without", 1, CookingResult()),
+            finished("other", 1, CookingResult(1)).copy(recipeId = "2"),
+        )
+        assertEquals(LastResultUi("latest", now - 2.days, CookingResult(4)), state.lastResult)
+        plannedRepository.delete("latest")
+        assertEquals("old", state.lastResult?.id)
+        plannedRepository.delete("old")
+        assertNull(state.lastResult)
     }
 
     @Test

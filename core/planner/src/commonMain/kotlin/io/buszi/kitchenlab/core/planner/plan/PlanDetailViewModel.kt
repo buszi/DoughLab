@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.ai.assistant.CulinaryAssistant
 import io.buszi.kitchenlab.core.database.repository.PlanRepository
 import io.buszi.kitchenlab.core.database.repository.ToppingSetRepository
+import io.buszi.kitchenlab.core.database.repository.observeLastResultFor
 import io.buszi.kitchenlab.core.math.dough.DoughConfig
 import io.buszi.kitchenlab.core.math.dough.DoughIngredientKeys
 import io.buszi.kitchenlab.core.math.dough.DoughPlanner
@@ -30,6 +31,7 @@ import io.buszi.kitchenlab.core.planner.plan.model.TimelineStepUi
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetOrigin
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetUi
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
+import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.core.ui.component.PrepTimelineStatus
 import io.buszi.respawn.respawnMutableStateFlow
 import kotlin.time.Duration.Companion.minutes
@@ -41,6 +43,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -86,7 +89,7 @@ class PlanDetailViewModel(
         planRepository.observePlan(planId),
         sessionTracker.activeSession,
         timeCalculator.everyMinute(),
-        combine(mutableBakeDraft, observeToppingSets(), ::Pair),
+        combine(mutableBakeDraft, observeToppingSets(), observeLastResult(), ::Triple),
         ::createState,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanDetailUiState.Loading)
 
@@ -142,6 +145,12 @@ class PlanDetailViewModel(
                 } + saved.filter { it.id !in classicIds }.map { ToppingSetUi(it, ToppingSetOrigin.OWN) }
             }
         }
+
+    private fun observeLastResult(): Flow<LastResultUi?> = planRepository.observePlan(planId)
+        // Ticking an ingredient changes the plan too, but not where its last result comes from.
+        .distinctUntilChangedBy { plan -> plan?.run { listOf(targetBakeAt, sourcePlanId, finishedAt) } }
+        .flatMapLatest { plan -> plan?.let { planRepository.observeLastResultFor(it) } ?: flowOf(null) }
+        .map { last -> last?.bakedAt?.let { LastResultUi(last.id, it, last.result) } }
 
     private suspend fun chooseToppings(event: PlanDetailEvent.ChooseToppings) {
         val chosen = observeToppingSets().first().find { it.set.id == event.setId }?.set ?: return
@@ -206,9 +215,9 @@ class PlanDetailViewModel(
         plan: SavedPlan?,
         session: FermentationSession?,
         now: Instant,
-        choices: Pair<BakeDraft, List<ToppingSetUi>>,
+        others: Triple<BakeDraft, List<ToppingSetUi>, LastResultUi?>,
     ): PlanDetailUiState {
-        val (draft, toppingSets) = choices
+        val (draft, toppingSets, lastResult) = others
         if (plan == null) return if (isClosing) PlanDetailUiState.Closed else PlanDetailUiState.NotFound
         val archived = plan.bakedAt?.let { ArchivedUi(it, plan.result) }
         if (archived != null && isClosing) return PlanDetailUiState.Closed
@@ -235,6 +244,7 @@ class PlanDetailViewModel(
             isBaking = plan.targetBakeAt != null && archived == null,
             newBake = draft.bakeAt?.let { config?.schedule(bakeAt = it, now) },
             archived = archived,
+            lastResult = lastResult,
         )
     }
 

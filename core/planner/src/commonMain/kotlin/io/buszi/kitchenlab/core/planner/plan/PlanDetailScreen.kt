@@ -18,6 +18,7 @@ import org.koin.core.parameter.parametersOf
 /**
  * A saved plan, or one bake of it.
  *
+ * @param onOpenBake receives the id of a bake in the archive.
  * @param onBakeStarted receives the id of the new bake, which should take the plan's place.
  */
 @Composable
@@ -25,6 +26,7 @@ fun PlanDetailScreen(
     planId: String,
     initialTab: PlanTab,
     onBack: () -> Unit,
+    onOpenBake: (bakeId: String) -> Unit,
     onBakeStarted: (bakeId: String) -> Unit,
     viewModel: PlanDetailViewModel = koinViewModel { parametersOf(planId) },
 ) {
@@ -52,6 +54,7 @@ fun PlanDetailScreen(
         onEvent = viewModel::onEvent,
         onStartTimer = requestNotifications,
         onAskAssistant = { isAskingAssistant = true }.takeIf { viewModel.canAskAssistant },
+        onOpenBake = onOpenBake,
         onBack = onBack,
         initialTab = initialTab,
         areNotificationsOff = areNotificationsOff,

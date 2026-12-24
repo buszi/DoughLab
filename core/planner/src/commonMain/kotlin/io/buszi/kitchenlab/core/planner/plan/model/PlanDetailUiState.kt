@@ -4,6 +4,7 @@ import io.buszi.kitchenlab.core.math.dough.DoughConfig
 import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
 import io.buszi.kitchenlab.core.model.topping.ToppingSet
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
+import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 
 sealed interface PlanDetailUiState {
     data object Loading : PlanDetailUiState
@@ -22,6 +23,7 @@ sealed interface PlanDetailUiState {
      * @property steps chronological; empty without a [config].
      * @property isBaking whether this is a bake that isn't finished, so there is something to tick.
      * @property archived set only for a finished bake, which can be read but not changed, except for its result.
+     * @property lastResult how the last bake of the same plan turned out, or null if none has a result.
      * @property newBake the schedule being picked, or null if the user isn't starting to bake.
      */
     data class Ready(
@@ -37,6 +39,7 @@ sealed interface PlanDetailUiState {
         val isBaking: Boolean,
         val newBake: BakeScheduleUi? = null,
         val archived: ArchivedUi? = null,
+        val lastResult: LastResultUi? = null,
     ) : PlanDetailUiState {
         private val knownToppings get() = toppingSets.flatMap { it.set.toppings } + portions.flatMap { it.toppings }
 

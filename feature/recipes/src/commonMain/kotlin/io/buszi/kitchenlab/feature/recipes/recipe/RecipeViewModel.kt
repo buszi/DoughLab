@@ -8,6 +8,7 @@ import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import io.buszi.kitchenlab.feature.recipes.RecipeRoute
+import io.buszi.kitchenlab.feature.recipes.archive.toLastResult
 import io.buszi.kitchenlab.feature.recipes.recipe.model.NewPlanDraft
 import io.buszi.kitchenlab.feature.recipes.recipe.model.NewPlanUi
 import io.buszi.kitchenlab.feature.recipes.recipe.model.RecipeUiState
@@ -48,9 +49,10 @@ internal class RecipeViewModel(
     val uiState: StateFlow<RecipeUiState> = combine(
         recipeRepository.observeRecipe(route.recipeId),
         mutableDraft,
+        plannedRecipeRepository.observeLastWithResult(route.recipeId),
         timeCalculator.everyMinute(),
-    ) { saved, draft, _ ->
-        saved?.recipe?.let { RecipeUiState.Ready(it, createPlan(it, draft), saved.tags) } ?: RecipeUiState.Missing
+    ) { saved, draft, last, _ ->
+        saved?.recipe?.let { RecipeUiState.Ready(it, createPlan(it, draft), saved.tags, last?.toLastResult()) } ?: RecipeUiState.Missing
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeUiState.Loading)
 
     fun onEvent(event: RecipeEvent) {

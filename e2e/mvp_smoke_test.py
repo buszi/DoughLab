@@ -1059,9 +1059,20 @@ servings: 4
         self.assertFalse(app.is_shown("active_plan_card"))
         app.tap("saved_plan_card")
         app.expect_text("plan_title", "Sunday teglia")
+        # The note written after one bake shows on the plan and on the next bake, and leads to the archive.
+        app.expect_text("last_result_note", "Bake it longer")
         app.tap("btn_start_baking")
         app.tap("btn_confirm_baking")
         app.wait_for("btn_start_live_timer")
+        app.expect_text("last_result_note", "Bake it longer")
+        app.wait_for("last_result_rating")
+        app.tap("last_result")
+        app.expect_text("result_note", "Bake it longer")
+        self.assertFalse(app.is_shown("last_result"))
+        app.tap("btn_delete_plan")
+        app.tap("btn_confirm_delete")
+        app.wait_for("btn_finish_bake")
+        app.wait_until_gone("last_result")
 
     def test_finished_bake_is_kept_in_the_archive_in_english(self):
         self.check_bake_archive("en-US", title="Sunday teglia", summary="1 pan · 80%", note="Bake it longer", query="LONGER", changed="Less yeast")
@@ -1190,6 +1201,22 @@ servings: 4
         app.expect_text("result_note", "Less salt")
         app.tap("btn_back")
         app.tap("btn_back")
+
+        # The note shows on the recipe and the next time it is planned, and leads to the archive.
+        app.tap("recipe_card")
+        app.expect_text("last_result_note", "Less salt")
+        app.tap("btn_plan_recipe")
+        app.tap("btn_confirm_plan")
+        app.wait_for("btn_finish_planned")
+        app.expect_text("last_result_note", "Less salt")
+        app.tap("last_result")
+        app.expect_text("archived_size", size)
+        self.assertFalse(app.is_shown("last_result"))
+        app.tap("btn_back")
+        app.wait_for("btn_finish_planned")
+        app.tap("btn_delete_planned")
+        app.tap("btn_confirm_delete")
+        app.wait_for("recipe_card")
 
         app.tap("recipe_card")
         app.tap("btn_edit_recipe")

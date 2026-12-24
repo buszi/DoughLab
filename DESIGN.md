@@ -105,6 +105,8 @@
    * `RatingStars` shows a rating to read, with `20.dp` stars. `ResultCard` shows it with the whole note and an edit button, or says that there is neither.
 10. **`ArchiveContent`**
    * The archive screen of either section: a top bar, a search bar and cards with the date and year, `RatingStars`, title, a summary line and up to two lines of the note. An `EmptyState` says how something gets there, without a search bar.
+11. **`LastResultCard`**
+   * `Last time: Sat 26 Dec 2026` with `RatingStars` and the whole note on `secondaryContainer`, so that it stands out from what is planned. Tapping it opens the archived item. Not shown without a result, or in the archive.
 
 ---
 
@@ -159,6 +161,7 @@
    * **Saved plan:** the total time (`Takes 24 h from start to baking`) and a `"Start baking"` button.
    * **While baking:** `Start Wed 19:00 · Bake Sat 19:00`, a prominent `"Start Live Timer"` pill button (`secondary` / Olive Sage fill) and a `"Finish"` text button, which opens the finish sheet and then leads back to Home. The delete button is for a bake started by mistake, and its dialog says that the plan stays.
    * **In the archive:** the day of the bake with its year, the planned `Start … · Bake …` line, and a `ResultCard` above the tabs. The tabs look the same but can only be read: no checkboxes, edit, add, remove or share buttons, and no assistant. Every stage of the timeline is completed.
+   * `LastResultCard` is above the tabs, on a saved plan and while baking.
    * **Start Baking Sheet:** day and time steppers (30 min) for both the start and the bake. Moving one moves the other by the same amount, since the dough's total time is fixed. Opens on the first 19:00 that leaves enough time. A start in the past shows a warning in `error`; a bake time in the past also disables the button.
 2. **Tab Switcher:** Segmented control switching between **Toppings**, **Dough** and **Timeline**.
 3. **Toppings Tab:**
@@ -185,12 +188,14 @@
 2. **Recipe Screen:**
    * Title, and an edit action in the top bar. Under the title the description, and the tags as `surfaceContainerLow` pills that can't be tapped.
    * The servings and a `Plan` button under the title. A recipe is a template, always shown in its original size.
+   * `LastResultCard` under the `Plan` button.
    * **Plan sheet:** the scaling card, which starts at the original size, and day and time steppers (30 min) for when to eat. Opens on the next 19:00 at least an hour away. A time in the past shows a warning in `error` and disables the button. Planning leads to the planned recipe, which takes the recipe's place in the back stack.
    * Scaling card: the main ingredient and the servings as `TactileStepperCard`s that move together. Tapping a value lets the user type it, always in grams or milliliters and never in kilograms or liters. The number the user chose is shown as it is, and only what is calculated from it is rounded. While scaled, the card shows the factor (`× 1.6`) and a button back to the original.
    * Ingredients as `IngredientRow`s with the amount, the note as the second line and optional section headings. Text-only quantities have a small `Won't scale` label. No checkboxes, since there is nothing to tick until it is planned. A share button is next to the heading.
    * Steps, numbered, with a bold title and large, easily readable text. Scaled amounts in it are bold and use tabular numerals.
 3. **Planned Recipe Screen:**
    * The title, when to eat it (`Sat 26 Dec, 19:00`) and a progress pill (`3/8 prepped`). `Finish` in the top bar opens the finish sheet. The delete button next to it, for one planned by mistake, also asks.
+   * `LastResultCard`, above the scaling card.
    * The same scaling card. A changed size is saved and the ticks stay.
    * Ingredients with checkboxes, `Clear ticks` next to their heading once something is ticked, and the share button, disabled once everything is. Steps as on the recipe screen.
    * **In the archive:** under the title the day with its year, the size (`Pearl barley 800 g · about 13 servings`) and a `ResultCard`. No scaling card, checkboxes, progress or share button, and only the delete button in the top bar.

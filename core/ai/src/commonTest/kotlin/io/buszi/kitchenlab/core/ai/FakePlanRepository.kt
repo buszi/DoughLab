@@ -22,7 +22,10 @@ class FakePlanRepository : PlanRepository {
 
     override fun observeFinishedBakes(): Flow<List<SavedPlanSummary>> = error("Not used")
 
-    override fun observeLastBakeWithResult(planId: String): Flow<SavedPlanSummary?> = error("Not used")
+    override fun observeLastBakeWithResult(planId: String): Flow<SavedPlanSummary?> = plans.map { plans ->
+        plans.filter { it.sourcePlanId == planId && it.finishedAt != null && it.result != CookingResult() }.maxByOrNull { it.bakedAt!! }
+            ?.run { SavedPlanSummary(id, plannerId, title, targetBakeAt, configJson, 0, 0, finishedAt, result) }
+    }
 
     override fun observePlan(planId: String): Flow<SavedPlan?> = plans.map { plans -> plans.find { it.id == planId } }
 
@@ -39,13 +42,15 @@ class FakePlanRepository : PlanRepository {
         val plan = plans.value.find { it.id == planId } ?: return null
         val id = "${plans.value.size + 1}"
         val ingredients = plan.ingredients.map { it.copy(id = "$id-${it.id}", isChecked = false) }
-        plans.value += plan.copy(id = id, targetBakeAt = bakeAt, ingredients = ingredients)
+        plans.value += plan.copy(id = id, targetBakeAt = bakeAt, ingredients = ingredients, sourcePlanId = planId)
         return id
     }
 
-    override suspend fun finishBake(bakeId: String) = error("Not used")
+    override suspend fun finishBake(bakeId: String) =
+        plans.update { plans -> plans.map { if (it.id == bakeId) it.copy(finishedAt = Instant.DISTANT_FUTURE) else it } }
 
-    override suspend fun setBakeResult(bakeId: String, result: CookingResult) = error("Not used")
+    override suspend fun setBakeResult(bakeId: String, result: CookingResult) =
+        plans.update { plans -> plans.map { if (it.id == bakeId) it.copy(result = result) else it } }
 
     override suspend fun addIngredient(planId: String, ingredient: IngredientItem) =
         updateIngredients { it + ingredient.copy(id = ingredient.nameKey) }

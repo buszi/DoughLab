@@ -21,7 +21,9 @@ internal class FakePlannedRecipeRepository(
     override fun observeFinishedRecipes(): Flow<List<PlannedRecipe>> =
         planned.map { all -> all.filter { it.finishedAt != null }.sortedByDescending { it.cookedAt } }
 
-    override fun observeLastWithResult(recipeId: String): Flow<PlannedRecipe?> = error("Not used")
+    override fun observeLastWithResult(recipeId: String): Flow<PlannedRecipe?> = observeFinishedRecipes().map { finished ->
+        finished.firstOrNull { it.recipeId == recipeId && it.result != CookingResult() }
+    }
 
     override fun observePlannedRecipe(id: String): Flow<PlannedRecipe?> = planned.map { all -> all.find { it.id == id } }
 

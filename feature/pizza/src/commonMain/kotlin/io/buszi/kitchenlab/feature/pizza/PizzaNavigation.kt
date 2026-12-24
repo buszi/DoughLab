@@ -31,7 +31,7 @@ val pizzaRoutes = SerializersModule {
 }
 
 /** @param onReplace receives the route that should take the current one's place: a plan just saved, or a bake just started. */
-fun EntryProviderScope<NavKey>.pizzaEntries(onBack: () -> Unit, onReplace: (route: NavKey) -> Unit) {
+fun EntryProviderScope<NavKey>.pizzaEntries(onOpen: (route: NavKey) -> Unit, onBack: () -> Unit, onReplace: (route: NavKey) -> Unit) {
     entry<PizzaCalculatorRoute> { route ->
         PizzaCalculatorScreen(
             plannerId = route.plannerId,
@@ -44,6 +44,7 @@ fun EntryProviderScope<NavKey>.pizzaEntries(onBack: () -> Unit, onReplace: (rout
             planId = route.planId,
             initialTab = if (route.showTimeline) PlanTab.TIMELINE else PlanTab.TOPPINGS,
             onBack = onBack,
+            onOpenBake = { bakeId -> onOpen(PizzaPlanRoute(bakeId)) },
             onBakeStarted = { bakeId -> onReplace(PizzaPlanRoute(bakeId, showTimeline = true)) },
         )
     }

@@ -30,7 +30,7 @@ val focacciaRoutes = SerializersModule {
 }
 
 /** @param onReplace receives the route that should take the current one's place: a plan just saved, or a bake just started. */
-fun EntryProviderScope<NavKey>.focacciaEntries(onBack: () -> Unit, onReplace: (route: NavKey) -> Unit) {
+fun EntryProviderScope<NavKey>.focacciaEntries(onOpen: (route: NavKey) -> Unit, onBack: () -> Unit, onReplace: (route: NavKey) -> Unit) {
     entry<FocacciaCalculatorRoute> {
         FocacciaCalculatorScreen(
             onBack = onBack,
@@ -42,6 +42,7 @@ fun EntryProviderScope<NavKey>.focacciaEntries(onBack: () -> Unit, onReplace: (r
             planId = route.planId,
             initialTab = if (route.showTimeline) PlanTab.TIMELINE else PlanTab.TOPPINGS,
             onBack = onBack,
+            onOpenBake = { bakeId -> onOpen(FocacciaPlanRoute(bakeId)) },
             onBakeStarted = { bakeId -> onReplace(FocacciaPlanRoute(bakeId, showTimeline = true)) },
         )
     }

@@ -55,4 +55,5 @@
     <string name="result_empty">No rating or note yet</string>
     <string name="result_edit">Edit rating and note</string>
     <string name="result_save">Save</string>
+    <string name="last_result">Last time: %1$s</string>
 </resources>

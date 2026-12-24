@@ -2,11 +2,16 @@ package io.buszi.kitchenlab.core.ai.usecase
 
 import io.buszi.kitchenlab.core.ai.model.DoughAmounts
 import io.buszi.kitchenlab.core.ai.model.PlanStep
+import io.buszi.kitchenlab.core.database.repository.PlanRepository
+import io.buszi.kitchenlab.core.database.repository.observeLastResultFor
 import io.buszi.kitchenlab.core.math.dough.Biga
+import io.buszi.kitchenlab.core.model.plan.SavedPlanSummary
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import org.koin.core.annotation.Factory
 
 /**
@@ -17,18 +22,21 @@ import org.koin.core.annotation.Factory
 class DescribeSavedPlanUseCase(
     private val getPlan: GetSavedPlanUseCase,
     private val getChecklist: GetSavedPlanChecklistUseCase,
+    private val planRepository: PlanRepository,
     private val timeCalculator: TimeCalculator,
 ) {
     /** @throws NoSuchElementException if the plan doesn't exist or can't be read. */
     suspend operator fun invoke(planId: String): String {
         val plan = getPlan(planId)
         val dough = plan.dough
+        val lastBake = planRepository.observePlan(plan.planId).first()?.let { planRepository.observeLastResultFor(it).first() }
         return buildString {
             appendLine("Title: ${plan.title}")
             if (plan.summary.isNotEmpty()) appendLine("Summary: ${plan.summary}")
             plan.startAt?.let { appendLine("Start: ${format(it)}") }
             plan.bakeAt?.let { appendLine("Bake: ${format(it)}") }
                 ?: appendLine("This is a saved plan and not a bake, so it has no dates. The user picks them with the \"Start baking\" button.")
+            lastBake?.let { appendLine(lastResultText(it)) }
             appendLine("Whole dough: ${format(dough.totalDoughGrams)} g, hydration ${format(dough.hydrationPercent)}%")
             if (dough.doughPerPanGrams.isNotEmpty()) {
                 appendLine("Dough for each pan: ${dough.doughPerPanGrams.joinToString { "${format(it)} g" }}")
@@ -60,6 +68,14 @@ class DescribeSavedPlanUseCase(
                 plan.steps.forEach { appendLine("- ${format(it)}") }
             }
         }.trim()
+    }
+
+    /** On one line, so that nothing in the note looks like another part of the plan. */
+    private fun lastResultText(bake: SavedPlanSummary): String {
+        val date = bake.bakedAt?.let { " on ${format(it)}" }.orEmpty()
+        val rating = bake.result.rating?.let { "rated $it out of ${CookingResult.RATINGS.last}" }
+        val note = bake.result.note.split(Regex("\\s+")).joinToString(" ").ifBlank { null }?.let { "the user's note says \"$it\"" }
+        return "Last time this plan was baked$date: ${listOfNotNull(rating, note).joinToString()}"
     }
 
     private fun format(step: PlanStep): String {

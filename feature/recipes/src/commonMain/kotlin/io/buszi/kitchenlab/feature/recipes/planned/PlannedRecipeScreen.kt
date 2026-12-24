@@ -10,9 +10,11 @@ import io.buszi.kitchenlab.feature.recipes.planned.model.PlannedRecipeUiState
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+/** @param onOpenArchived receives the id of a finished planned recipe. */
 @Composable
 internal fun PlannedRecipeScreen(
     route: PlannedRecipeRoute,
+    onOpenArchived: (plannedRecipeId: String) -> Unit,
     onBack: () -> Unit,
     viewModel: PlannedRecipeViewModel = koinViewModel { parametersOf(route) },
 ) {
@@ -22,5 +24,5 @@ internal fun PlannedRecipeScreen(
     LaunchedEffect(uiState) {
         if (uiState == PlannedRecipeUiState.Closed) currentOnBack()
     }
-    PlannedRecipeContent(uiState, viewModel::onEvent, onBack)
+    PlannedRecipeContent(uiState, viewModel::onEvent, onOpenArchived, onBack)
 }

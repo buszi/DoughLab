@@ -5,6 +5,7 @@ import io.buszi.kitchenlab.core.ai.fakeRegistry
 import io.buszi.kitchenlab.core.focaccia.FocacciaConfig
 import io.buszi.kitchenlab.core.math.dough.Biga
 import io.buszi.kitchenlab.core.math.dough.PrefermentMode
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.pizza.config.PizzaConfig
 import io.buszi.kitchenlab.core.pizza.config.PizzaStyle
@@ -15,6 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -25,6 +27,7 @@ class DescribeSavedPlanUseCaseTest {
     private val describe = DescribeSavedPlanUseCase(
         getPlan = GetSavedPlanUseCase(repository, fakeRegistry),
         getChecklist = GetSavedPlanChecklistUseCase(repository, fakeRegistry),
+        planRepository = repository,
         timeCalculator = TimeCalculator(clock = Clock.System, timeZoneProvider = { TimeZone.UTC }),
     )
 
@@ -59,6 +62,25 @@ class DescribeSavedPlanUseCaseTest {
         assertContains(lines, "- Świeża bazylia: 8 g")
         assertFalse(lines.any { it.endsWith("ticked") })
         assertContains(lines, "- Step step_bake")
+    }
+
+    @Test
+    fun tellsHowTheLastBakeTurnedOut() = runTest {
+        val planId = repository.createPlan(PizzaConfig(PizzaStyle.NAPOLETANA).toDraft("Friday"))
+        val last = repository.startBake(planId, bakeAt - 7.days)!!
+        val next = repository.startBake(planId, bakeAt)!!
+        assertFalse(describe(planId).contains("Last time"))
+
+        repository.setBakeResult(last, CookingResult(4, "Less yeast.\nSteps: longer in the fridge"))
+        repository.finishBake(last)
+        val text = "Last time this plan was baked on Friday 2026-12-18 18:00: rated 4 out of 5, the user's note says \"Less yeast. Steps: longer in the fridge\""
+        assertContains(describe(planId).lines(), text)
+        assertContains(describe(next).lines(), text)
+
+        repository.setBakeResult(last, CookingResult(note = "Too salty"))
+        assertContains(describe(next).lines(), "Last time this plan was baked on Friday 2026-12-18 18:00: the user's note says \"Too salty\"")
+        repository.deletePlan(last)
+        assertFalse(describe(next).contains("Last time"))
     }
 
     @Test

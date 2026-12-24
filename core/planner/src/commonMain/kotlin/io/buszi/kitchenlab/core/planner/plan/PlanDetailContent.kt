@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.planner.plan.component.AddItemDialog
 import io.buszi.kitchenlab.core.planner.plan.component.DeletePlanDialog
 import io.buszi.kitchenlab.core.planner.plan.component.DoughTab
@@ -51,9 +52,11 @@ import io.buszi.kitchenlab.core.planner.resources.plan_not_found
 import io.buszi.kitchenlab.core.planner.resources.tab_dough
 import io.buszi.kitchenlab.core.planner.resources.tab_timeline
 import io.buszi.kitchenlab.core.planner.resources.tab_toppings
+import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.core.ui.component.EditResultSheet
 import io.buszi.kitchenlab.core.ui.component.EmptyState
 import io.buszi.kitchenlab.core.ui.component.FinishSheet
+import io.buszi.kitchenlab.core.ui.component.LastResultCard
 import io.buszi.kitchenlab.core.ui.component.ResultCard
 import io.buszi.kitchenlab.core.ui.component.SegmentedControl
 import io.buszi.kitchenlab.core.ui.component.SegmentedOption
@@ -62,6 +65,7 @@ import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
 import io.buszi.kitchenlab.core.ui.resources.ic_delete
 import io.buszi.kitchenlab.core.ui.resources.ic_search
 import io.buszi.kitchenlab.core.ui.theme.Spacing
+import kotlin.time.Instant
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
@@ -73,6 +77,7 @@ internal fun PlanDetailContent(
     onEvent: (PlanDetailEvent) -> Unit,
     onStartTimer: () -> Unit,
     onAskAssistant: (() -> Unit)?,
+    onOpenBake: (bakeId: String) -> Unit,
     onBack: () -> Unit,
     initialTab: PlanTab = PlanTab.TOPPINGS,
     areNotificationsOff: Boolean = false,
@@ -124,6 +129,7 @@ internal fun PlanDetailContent(
                         onStartTimer = onStartTimer,
                         onStopTimer = { onEvent(PlanDetailEvent.StopTimer) },
                     )
+                    uiState.lastResult?.let { LastResultCard(it, onClick = { onOpenBake(it.id) }) }
                     uiState.archived?.let { ResultCard(it.result, onEdit = { isEditingResult = true }) }
                     SegmentedControl(
                         options = listOf(
@@ -228,23 +234,30 @@ private fun PlanTopBar(plan: PlanDetailUiState.Ready?, onBack: () -> Unit, onDel
 @Composable
 private fun SavedBigaDoughPreview() {
     val plan = previewPlan(PreviewDoughConfig(usesBiga = true), isBaking = false)
-    PreviewSurface { PlanDetailContent(plan, {}, {}, {}, {}, initialTab = PlanTab.DOUGH) }
+    PreviewSurface { PlanDetailContent(plan, {}, {}, {}, {}, {}, initialTab = PlanTab.DOUGH) }
+}
+
+@PreviewLightDark
+@Composable
+private fun LastResultPreview() {
+    val last = LastResultUi("1", Instant.parse("2026-12-19T18:00:00Z"), CookingResult(4, "Less yeast next time"))
+    PreviewSurface { PlanDetailContent(previewPlan(PreviewDoughConfig()).copy(lastResult = last), {}, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun ArchivedBakePreview() {
-    PreviewSurface { PlanDetailContent(previewArchivedBake, {}, {}, {}, {}) }
+    PreviewSurface { PlanDetailContent(previewArchivedBake, {}, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun PansTimelinePreview() {
-    PreviewSurface { PlanDetailContent(previewPlan(PreviewDoughConfig.twoPans), {}, {}, {}, {}, initialTab = PlanTab.TIMELINE) }
+    PreviewSurface { PlanDetailContent(previewPlan(PreviewDoughConfig.twoPans), {}, {}, {}, {}, {}, initialTab = PlanTab.TIMELINE) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NotFoundPreview() {
-    PreviewSurface { PlanDetailContent(PlanDetailUiState.NotFound, {}, {}, {}, {}) }
+    PreviewSurface { PlanDetailContent(PlanDetailUiState.NotFound, {}, {}, {}, {}, {}) }
 }

@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.feature.recipes.recipe.model
 
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.recipe.model.Recipe
+import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 
 internal sealed interface RecipeUiState {
     data object Loading : RecipeUiState
@@ -13,6 +14,12 @@ internal sealed interface RecipeUiState {
      * @property recipe in its original size. It is a template, so it is scaled only while planning.
      * @property newPlan what the user has chosen so far, or null if they aren't planning the recipe.
      * @property tags in the order they are shown.
+     * @property lastResult how it turned out the last time, or null if it never got a result.
      */
-    data class Ready(val recipe: Recipe, val newPlan: NewPlanUi? = null, val tags: List<RecipeTag> = emptyList()) : RecipeUiState
+    data class Ready(
+        val recipe: Recipe,
+        val newPlan: NewPlanUi? = null,
+        val tags: List<RecipeTag> = emptyList(),
+        val lastResult: LastResultUi? = null,
+    ) : RecipeUiState
 }

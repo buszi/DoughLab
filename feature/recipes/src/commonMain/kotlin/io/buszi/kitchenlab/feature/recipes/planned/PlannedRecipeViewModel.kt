@@ -6,19 +6,28 @@ import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
+import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
+import io.buszi.kitchenlab.feature.recipes.archive.toLastResult
 import io.buszi.kitchenlab.feature.recipes.planned.model.PlannedRecipeUiState
 import io.buszi.kitchenlab.feature.recipes.scaling.inSize
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 import org.koin.core.annotation.InjectedParam
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @KoinViewModel
 internal class PlannedRecipeViewModel(
     @InjectedParam private val route: PlannedRecipeRoute,
@@ -32,7 +41,7 @@ internal class PlannedRecipeViewModel(
     private var isFinishing = false
 
     val uiState: StateFlow<PlannedRecipeUiState> =
-        combine(repository.observePlannedRecipe(route.plannedRecipeId), chosenSize, ::createState)
+        combine(repository.observePlannedRecipe(route.plannedRecipeId), chosenSize, observeLastResult(), ::createState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlannedRecipeUiState.Loading)
 
     init {
@@ -59,10 +68,16 @@ internal class PlannedRecipeViewModel(
         }
     }
 
-    private fun createState(planned: PlannedRecipe?, chosen: ChosenSize?): PlannedRecipeUiState {
+    private fun observeLastResult(): Flow<LastResultUi?> = repository.observePlannedRecipe(route.plannedRecipeId)
+        .map { planned -> planned?.takeIf { it.finishedAt == null }?.recipeId }
+        .distinctUntilChanged()
+        .flatMapLatest { recipeId -> recipeId?.let { repository.observeLastWithResult(it) } ?: flowOf(null) }
+        .map { it?.toLastResult() }
+
+    private fun createState(planned: PlannedRecipe?, chosen: ChosenSize?, lastResult: LastResultUi?): PlannedRecipeUiState {
         val archived = planned?.cookedAt?.let { ArchivedUi(it, planned.result) }
         if (planned == null || archived != null && isFinishing) return PlannedRecipeUiState.Closed
         val recipe = planned.recipe ?: return PlannedRecipeUiState.Unreadable(planned.title, archived)
-        return PlannedRecipeUiState.Ready(recipe.inSize(chosen ?: planned.size), planned.plannedFor, planned.checkedIngredientIds, archived)
+        return PlannedRecipeUiState.Ready(recipe.inSize(chosen ?: planned.size), planned.plannedFor, planned.checkedIngredientIds, archived, lastResult)
     }
 }

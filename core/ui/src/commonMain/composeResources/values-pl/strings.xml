@@ -55,4 +55,5 @@
     <string name="result_empty">Nie ma jeszcze oceny ani notatki</string>
     <string name="result_edit">Zmień ocenę i notatkę</string>
     <string name="result_save">Zapisz</string>
+    <string name="last_result">Ostatnio: %1$s</string>
 </resources>

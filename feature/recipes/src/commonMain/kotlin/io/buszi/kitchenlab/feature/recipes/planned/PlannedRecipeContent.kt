@@ -38,6 +38,7 @@ import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.core.ui.component.EditResultSheet
 import io.buszi.kitchenlab.core.ui.component.FinishSheet
+import io.buszi.kitchenlab.core.ui.component.LastResultCard
 import io.buszi.kitchenlab.core.ui.component.ResultCard
 import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
@@ -50,6 +51,7 @@ import io.buszi.kitchenlab.feature.recipes.component.ProgressPill
 import io.buszi.kitchenlab.feature.recipes.component.ShareIngredientsButton
 import io.buszi.kitchenlab.feature.recipes.component.recipeIngredients
 import io.buszi.kitchenlab.feature.recipes.component.recipeSteps
+import io.buszi.kitchenlab.feature.recipes.component.sampleLastResult
 import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
 import io.buszi.kitchenlab.feature.recipes.format.sizeText
 import io.buszi.kitchenlab.feature.recipes.planned.component.DeletePlannedDialog
@@ -75,6 +77,7 @@ import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 internal fun PlannedRecipeContent(
     uiState: PlannedRecipeUiState,
     onEvent: (PlannedRecipeEvent) -> Unit,
+    onOpenArchived: (plannedRecipeId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -112,7 +115,13 @@ internal fun PlannedRecipeContent(
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()).consumeWindowInsets(insets), contentAlignment = Alignment.TopCenter) {
             when (uiState) {
-                is PlannedRecipeUiState.Ready -> PlannedRecipeList(uiState, onEvent, onEditResult = { isEditingResult = true }, bottomPadding = insets.calculateBottomPadding() + 32.dp)
+                is PlannedRecipeUiState.Ready -> PlannedRecipeList(
+                    state = uiState,
+                    onEvent = onEvent,
+                    onEditResult = { isEditingResult = true },
+                    onOpenArchived = onOpenArchived,
+                    bottomPadding = insets.calculateBottomPadding() + 32.dp,
+                )
                 is PlannedRecipeUiState.Unreadable -> Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = Spacing.screenHorizontal)) {
                     PlannedTitle(uiState.title)
                     uiState.archived?.let { ArchivedDetails(it, size = null, onEditResult = { isEditingResult = true }) }
@@ -156,7 +165,13 @@ internal fun PlannedRecipeContent(
 }
 
 @Composable
-private fun PlannedRecipeList(state: PlannedRecipeUiState.Ready, onEvent: (PlannedRecipeEvent) -> Unit, onEditResult: () -> Unit, bottomPadding: Dp) {
+private fun PlannedRecipeList(
+    state: PlannedRecipeUiState.Ready,
+    onEvent: (PlannedRecipeEvent) -> Unit,
+    onEditResult: () -> Unit,
+    onOpenArchived: (plannedRecipeId: String) -> Unit,
+    bottomPadding: Dp,
+) {
     val archived = state.archived
     LazyColumn(
         modifier = Modifier.widthIn(max = 640.dp).fillMaxSize().testTag("recipe_content"),
@@ -165,6 +180,9 @@ private fun PlannedRecipeList(state: PlannedRecipeUiState.Ready, onEvent: (Plann
         item(key = "title") {
             PlannedTitle(state.scaled.recipe.title)
             if (archived != null) ArchivedDetails(archived, sizeText(state.scaled), onEditResult) else DateAndProgress(state)
+        }
+        state.lastResult?.let { last ->
+            item(key = "last_result") { LastResultCard(last, onClick = { onOpenArchived(last.id) }, Modifier.padding(bottom = 16.dp)) }
         }
         if (archived == null) {
             item(key = "scaling") { ScalingCard(state.scaled, onEvent = { onEvent(PlannedRecipeEvent.ChangeSize(it)) }) }
@@ -237,7 +255,7 @@ private fun DateAndProgress(state: PlannedRecipeUiState.Ready) {
 @Composable
 private fun PlannedRecipePreview() {
     val scaled = sampleRecipe.inSize(ChosenSize(800.0, "1", RecipeUnit.GRAM))
-    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Ready(scaled, Instant.parse("2026-12-26T18:00:00Z"), setOf("2")), {}, {}) }
+    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Ready(scaled, Instant.parse("2026-12-26T18:00:00Z"), setOf("2"), lastResult = sampleLastResult), {}, {}, {}) }
 }
 
 @PreviewLightDark
@@ -245,11 +263,11 @@ private fun PlannedRecipePreview() {
 private fun ArchivedRecipePreview() {
     val scaled = sampleRecipe.inSize(ChosenSize(800.0, "1", RecipeUnit.GRAM))
     val cookedAt = Instant.parse("2026-12-26T18:00:00Z")
-    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Ready(scaled, cookedAt, setOf("2"), ArchivedUi(cookedAt, CookingResult(4, "More sage"))), {}, {}) }
+    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Ready(scaled, cookedAt, setOf("2"), ArchivedUi(cookedAt, CookingResult(4, "More sage"))), {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun UnreadablePlannedRecipePreview() {
-    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Unreadable("From a newer version"), {}, {}) }
+    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Unreadable("From a newer version"), {}, {}, {}) }
 }

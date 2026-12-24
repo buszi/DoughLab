@@ -19,6 +19,7 @@ import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetOrigin
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetUi
 import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
+import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.core.ui.component.PrepTimelineStatus
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -30,6 +31,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -278,6 +280,47 @@ class PlanDetailViewModelTest {
         assertEquals(other, sessionTracker.activeSession.value)
         assertEquals(CookingResult(), repository.plans.value.last().result)
         assertNotNull(repository.plans.value.last().finishedAt)
+    }
+
+    /** Bakes the first plan and finishes it with [result]. */
+    private suspend fun bakeBefore(bakeAt: Instant, result: CookingResult): String {
+        val id = repository.startBake("1", bakeAt)!!
+        repository.setBakeResult(id, result)
+        repository.finishBake(id)
+        return id
+    }
+
+    @Test
+    fun aSavedPlanShowsItsLatestResult() = test(isBaking = false) {
+        assertNull(ready.lastResult)
+        val first = bakeBefore(bakeAt - 9.days, CookingResult(3, "Less yeast"))
+        val second = bakeBefore(bakeAt - 2.days, CookingResult(4))
+        bakeBefore(bakeAt - 1.days, CookingResult())
+        assertEquals(LastResultUi(second, bakeAt - 2.days, CookingResult(4)), ready.lastResult)
+
+        repository.deletePlan(second)
+        assertEquals(LastResultUi(first, bakeAt - 9.days, CookingResult(3, "Less yeast")), ready.lastResult)
+        repository.deletePlan(first)
+        assertNull(ready.lastResult)
+    }
+
+    @Test
+    fun aBakeShowsTheLastResultOfItsPlan() = test {
+        val last = bakeBefore(bakeAt - 7.days, CookingResult(note = "Less yeast"))
+        assertEquals(LastResultUi(last, bakeAt - 7.days, CookingResult(note = "Less yeast")), ready.lastResult)
+
+        // The plan can be gone, but the bake still remembers it.
+        repository.deletePlan("1")
+        assertEquals(last, ready.lastResult?.id)
+        archive(CookingResult(5), finishedAt = bakeAt)
+        assertNull(ready.lastResult)
+    }
+
+    @Test
+    fun aBakeThatDoesNotKnowItsPlanShowsNoLastResult() = test {
+        bakeBefore(bakeAt - 7.days, CookingResult(4))
+        repository.plans.update { plans -> plans.map { it.copy(sourcePlanId = if (it.id == openedId) null else it.sourcePlanId) } }
+        assertNull(ready.lastResult)
     }
 
     /** As if the bake that is open had been finished before. */

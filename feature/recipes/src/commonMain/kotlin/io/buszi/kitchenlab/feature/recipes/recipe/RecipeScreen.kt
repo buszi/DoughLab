@@ -10,12 +10,16 @@ import io.buszi.kitchenlab.feature.recipes.recipe.model.RecipeUiState
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** @param onPlanned receives the id of the new copy, which should take the recipe's place. */
+/**
+ * @param onPlanned receives the id of the new copy, which should take the recipe's place.
+ * @param onOpenArchived receives the id of a finished planned recipe.
+ */
 @Composable
 internal fun RecipeScreen(
     route: RecipeRoute,
     onEdit: () -> Unit,
     onPlanned: (plannedRecipeId: String) -> Unit,
+    onOpenArchived: (plannedRecipeId: String) -> Unit,
     onBack: () -> Unit,
     viewModel: RecipeViewModel = koinViewModel { parametersOf(route) },
 ) {
@@ -29,5 +33,5 @@ internal fun RecipeScreen(
     LaunchedEffect(viewModel) {
         viewModel.plannedIds.collect { currentOnPlanned(it) }
     }
-    RecipeContent(uiState, viewModel::onEvent, onEdit, onBack)
+    RecipeContent(uiState, viewModel::onEvent, onEdit, onOpenArchived, onBack)
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
 import io.buszi.kitchenlab.core.recipe.model.Quantity
@@ -24,6 +25,7 @@ import io.buszi.kitchenlab.core.recipe.model.RecipeStep
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import io.buszi.kitchenlab.core.recipe.model.StepSection
 import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
+import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.core.ui.component.IngredientRow
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.theme.Spacing
@@ -34,6 +36,7 @@ import io.buszi.kitchenlab.feature.recipes.resources.recipe_ingredients
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_steps
 import io.buszi.kitchenlab.feature.recipes.scaling.ScaledRecipe
 import io.buszi.kitchenlab.feature.recipes.scaling.inSize
+import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -132,6 +135,9 @@ internal val sampleRecipe = Recipe(
     mainIngredientId = "1",
     description = "A creamy one-pot dish of barley and roasted squash.",
 )
+
+/** For previews. */
+internal val sampleLastResult = LastResultUi("1", Instant.parse("2026-12-19T18:00:00Z"), CookingResult(4, "More sage"))
 
 @PreviewLightDark
 @Composable

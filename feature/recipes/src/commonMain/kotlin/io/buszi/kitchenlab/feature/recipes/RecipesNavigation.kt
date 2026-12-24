@@ -77,12 +77,13 @@ fun EntryProviderScope<NavKey>.recipesEntries(onOpen: (NavKey) -> Unit, onBack: 
             route = route,
             onEdit = { onOpen(RecipeEditorRoute(route.recipeId)) },
             onPlanned = { onReplace(PlannedRecipeRoute(it)) },
+            onOpenArchived = { onOpen(PlannedRecipeRoute(it)) },
             onBack = onBack,
         )
     }
     entry<TagListRoute> { TagListScreen(onOpen = { onOpen(TagRoute(it)) }, onOpenNew = { onOpen(TagRoute(it, isNew = true)) }, onBack = onBack) }
     entry<TagRoute> { TagScreen(it, onBack = onBack) }
     entry<RecipeArchiveRoute> { RecipeArchiveScreen(onOpen = { onOpen(PlannedRecipeRoute(it)) }, onBack = onBack) }
-    entry<PlannedRecipeRoute> { PlannedRecipeScreen(it, onBack = onBack) }
+    entry<PlannedRecipeRoute> { PlannedRecipeScreen(it, onOpenArchived = { id -> onOpen(PlannedRecipeRoute(id)) }, onBack = onBack) }
     entry<RecipeEditorRoute> { RecipeEditorScreen(it, onOpenShared = { onOpen(RecipeEditorRoute.forShared()) }, onClose = onBack) }
 }

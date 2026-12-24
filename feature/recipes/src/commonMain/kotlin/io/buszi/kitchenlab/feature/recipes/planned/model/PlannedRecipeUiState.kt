@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.feature.recipes.planned.model
 
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
+import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.feature.recipes.scaling.ScaledRecipe
 import kotlin.time.Instant
 
@@ -16,11 +17,15 @@ internal sealed interface PlannedRecipeUiState {
     /** It can only be deleted. If it is [archived], its result can still be changed. */
     data class Unreadable(val title: String, override val archived: ArchivedUi? = null) : PlannedRecipeUiState
 
-    /** @property tickedIds ingredients that are ready. */
+    /**
+     * @property tickedIds ingredients that are ready.
+     * @property lastResult how the same recipe turned out the last time. Null in the archive, or if it never got a result.
+     */
     data class Ready(
         val scaled: ScaledRecipe,
         val plannedFor: Instant,
         val tickedIds: Set<String>,
         override val archived: ArchivedUi? = null,
+        val lastResult: LastResultUi? = null,
     ) : PlannedRecipeUiState
 }

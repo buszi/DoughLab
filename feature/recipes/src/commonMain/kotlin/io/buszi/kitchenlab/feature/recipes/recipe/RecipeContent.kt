@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
+import io.buszi.kitchenlab.core.ui.component.LastResultCard
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
 import io.buszi.kitchenlab.core.ui.resources.ic_edit
@@ -37,6 +38,7 @@ import io.buszi.kitchenlab.feature.recipes.component.ShareIngredientsButton
 import io.buszi.kitchenlab.feature.recipes.component.TagLabels
 import io.buszi.kitchenlab.feature.recipes.component.recipeIngredients
 import io.buszi.kitchenlab.feature.recipes.component.recipeSteps
+import io.buszi.kitchenlab.feature.recipes.component.sampleLastResult
 import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
 import io.buszi.kitchenlab.feature.recipes.component.sampleTags
 import io.buszi.kitchenlab.feature.recipes.recipe.component.PlanSheet
@@ -59,6 +61,7 @@ internal fun RecipeContent(
     uiState: RecipeUiState,
     onEvent: (RecipeEvent) -> Unit,
     onEdit: () -> Unit,
+    onOpenArchived: (plannedRecipeId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -106,6 +109,9 @@ internal fun RecipeContent(
                     if (uiState.tags.isNotEmpty()) TagLabels(uiState.tags, "recipe_tag", Modifier.padding(bottom = 12.dp))
                 }
                 item(key = "plan") { PlanCard(uiState.recipe.servings, onPlan = { onEvent(RecipeEvent.StartPlanning) }) }
+                uiState.lastResult?.let { last ->
+                    item(key = "last_result") { LastResultCard(last, onClick = { onOpenArchived(last.id) }, Modifier.padding(top = 16.dp)) }
+                }
                 val original = uiState.recipe.inSize(ChosenSize())
                 recipeIngredients(original, titleAction = { ShareIngredientsButton(original, Modifier.align(Alignment.Bottom)) })
                 recipeSteps(uiState.recipe.stepSections)
@@ -134,5 +140,5 @@ private fun PlanCard(servings: Double, onPlan: () -> Unit) {
 @PreviewLightDark
 @Composable
 private fun RecipePreview() {
-    PreviewSurface { RecipeContent(RecipeUiState.Ready(sampleRecipe, tags = sampleTags), {}, {}, {}) }
+    PreviewSurface { RecipeContent(RecipeUiState.Ready(sampleRecipe, tags = sampleTags, lastResult = sampleLastResult), {}, {}, {}, {}) }
 }
