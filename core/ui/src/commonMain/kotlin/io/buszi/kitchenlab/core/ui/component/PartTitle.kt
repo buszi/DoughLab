@@ -1,4 +1,4 @@
-package io.buszi.kitchenlab.feature.recipes.component
+package io.buszi.kitchenlab.core.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -14,18 +14,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
-import io.buszi.kitchenlab.feature.recipes.resources.Res
-import io.buszi.kitchenlab.feature.recipes.resources.ic_steps
+import io.buszi.kitchenlab.core.ui.resources.Res
+import io.buszi.kitchenlab.core.ui.resources.ic_basket
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-/** Starts the ingredients or the steps of a recipe. */
+/** Starts a part of a screen, such as the ingredients of a recipe or the shopping list of a plan. */
 @Composable
-internal fun PartTitle(text: String, modifier: Modifier = Modifier, icon: DrawableResource? = null) {
-    Row(modifier.padding(top = 20.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+fun PartTitle(text: String, modifier: Modifier = Modifier, icon: DrawableResource? = null, spaceAbove: Dp = 20.dp) {
+    Row(modifier.padding(top = spaceAbove, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         icon?.let { Icon(painterResource(it), contentDescription = null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary) }
         Text(
             text = text,
@@ -41,5 +42,5 @@ internal fun PartTitle(text: String, modifier: Modifier = Modifier, icon: Drawab
 @PreviewLightDark
 @Composable
 private fun PartTitlePreview() {
-    PreviewSurface { PartTitle("Steps", icon = Res.drawable.ic_steps) }
+    PreviewSurface { PartTitle("Ingredients", icon = Res.drawable.ic_basket) }
 }

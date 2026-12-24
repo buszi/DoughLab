@@ -1,4 +1,8 @@
 <resources>
-    <color name="olive_sage">#5C6E58</color>
+    <!-- The launcher icon. -->
     <color name="terracotta">#B9532E</color>
+    <!-- Accents of the dough categories, as in the app's theme. -->
+    <color name="category_pizza">#B04F2C</color>
+    <color name="category_focaccia">#7A5C2E</color>
+    <color name="category_other">#5C6E58</color>
 </resources>

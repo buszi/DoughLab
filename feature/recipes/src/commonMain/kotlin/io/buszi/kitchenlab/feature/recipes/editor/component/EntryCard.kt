@@ -184,7 +184,7 @@ private fun Summary(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            color = if (entry is DraftEntry.Heading) MaterialTheme.colorScheme.primary else Color.Unspecified,
+            color = if (entry is DraftEntry.Heading) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

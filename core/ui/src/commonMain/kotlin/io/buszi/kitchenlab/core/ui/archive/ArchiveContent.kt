@@ -37,6 +37,7 @@ import io.buszi.kitchenlab.core.ui.archive.model.ArchiveUiState
 import io.buszi.kitchenlab.core.ui.component.EmptyState
 import io.buszi.kitchenlab.core.ui.component.KitchenLabSearchBar
 import io.buszi.kitchenlab.core.ui.component.itemMotion
+import io.buszi.kitchenlab.core.ui.navigation.growsInto
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.Res
 import io.buszi.kitchenlab.core.ui.resources.archive
@@ -57,6 +58,8 @@ import org.jetbrains.compose.resources.stringResource
  * The archive of either section: what was made, when, and how it turned out.
  *
  * @param emptyHint how something gets here.
+ * @param routeOf what an item opens, so that its card grows into it, or null.
+ * @param badge the icon of an item.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -67,6 +70,8 @@ fun ArchiveContent(
     onOpen: (id: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    routeOf: (id: String) -> Any? = { null },
+    badge: @Composable (id: String) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -120,7 +125,9 @@ fun ArchiveContent(
                         ),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(uiState.items, key = { it.id }) { ArchiveCard(it, onClick = { onOpen(it.id) }, itemMotion().testTag("archive_card")) }
+                        items(uiState.items, key = { it.id }) {
+                            ArchiveCard(it, onClick = { onOpen(it.id) }, itemMotion().growsInto(routeOf(it.id)).testTag("archive_card")) { badge(it.id) }
+                        }
                     }
                 }
             }

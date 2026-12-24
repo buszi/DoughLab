@@ -32,6 +32,8 @@ import io.buszi.kitchenlab.core.planner.plan.previewArchivedBake
 import io.buszi.kitchenlab.core.planner.plan.previewPlan
 import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.kitchenlab.core.planner.resources.Res
+import io.buszi.kitchenlab.core.planner.resources.ic_dough_balls
+import io.buszi.kitchenlab.core.planner.resources.ic_pans
 import io.buszi.kitchenlab.core.planner.resources.section_pans
 import io.buszi.kitchenlab.core.planner.resources.section_pizzas
 import io.buszi.kitchenlab.core.planner.resources.section_shopping
@@ -43,6 +45,7 @@ import io.buszi.kitchenlab.core.planner.resources.topping_remove
 import io.buszi.kitchenlab.core.ui.component.ButtonIcon
 import io.buszi.kitchenlab.core.ui.component.IngredientRow
 import io.buszi.kitchenlab.core.ui.component.ListSegment
+import io.buszi.kitchenlab.core.ui.component.PartTitle
 import io.buszi.kitchenlab.core.ui.component.ProgressWave
 import io.buszi.kitchenlab.core.ui.component.SegmentedList
 import io.buszi.kitchenlab.core.ui.component.SegmentedListScope
@@ -52,6 +55,7 @@ import io.buszi.kitchenlab.core.ui.component.Unfold
 import io.buszi.kitchenlab.core.ui.format.gramsText
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_add
+import io.buszi.kitchenlab.core.ui.resources.ic_basket
 import io.buszi.kitchenlab.core.ui.resources.ic_close
 import io.buszi.kitchenlab.core.ui.resources.ic_edit
 import io.buszi.kitchenlab.core.ui.share.listLine
@@ -78,8 +82,12 @@ internal fun ToppingsTab(
     val isReadOnly = plan.archived != null
     Column(modifier) {
         if (plan.portions.isNotEmpty()) {
-            SectionHeader(if (batch is DoughBatch.Pans) Res.string.section_pans else Res.string.section_pizzas)
-            SegmentedList(Modifier.padding(vertical = 8.dp)) {
+            PartTitle(
+                text = stringResource(if (batch is DoughBatch.Pans) Res.string.section_pans else Res.string.section_pizzas),
+                icon = if (batch is DoughBatch.Pans) Res.drawable.ic_pans else Res.drawable.ic_dough_balls,
+                spaceAbove = 0.dp,
+            )
+            SegmentedList(Modifier.padding(vertical = 4.dp)) {
                 plan.portions.forEachIndexed { index, set ->
                     PortionCard(
                         index = index,
@@ -94,8 +102,8 @@ internal fun ToppingsTab(
                 }
             }
         }
-        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SectionHeader(Res.string.section_shopping, Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.Bottom) {
+            PartTitle(stringResource(Res.string.section_shopping), Modifier.weight(1f).heightIn(min = Spacing.minTouchTarget), CoreRes.drawable.ic_basket)
             if (!isReadOnly) ShareListButton(plan.title, shoppingLines(plan))
         }
         if (!isReadOnly || plan.shoppingList.isEmpty()) Text(

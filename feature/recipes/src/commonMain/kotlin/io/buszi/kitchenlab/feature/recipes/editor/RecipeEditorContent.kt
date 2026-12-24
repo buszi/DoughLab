@@ -45,13 +45,13 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import io.buszi.kitchenlab.core.ui.component.ButtonIcon
+import io.buszi.kitchenlab.core.ui.component.PartTitle
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_add
 import io.buszi.kitchenlab.core.ui.resources.ic_basket
 import io.buszi.kitchenlab.core.ui.resources.ic_close
 import io.buszi.kitchenlab.core.ui.resources.ic_edit
 import io.buszi.kitchenlab.core.ui.theme.Spacing
-import io.buszi.kitchenlab.feature.recipes.component.PartTitle
 import io.buszi.kitchenlab.feature.recipes.editor.component.DraftTextField
 import io.buszi.kitchenlab.feature.recipes.editor.component.EntryCard
 import io.buszi.kitchenlab.feature.recipes.editor.component.HeadingFields

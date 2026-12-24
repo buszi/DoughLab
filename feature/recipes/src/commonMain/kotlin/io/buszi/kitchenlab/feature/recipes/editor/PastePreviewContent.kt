@@ -50,6 +50,7 @@ import io.buszi.kitchenlab.core.recipe.scaling.exact
 import io.buszi.kitchenlab.core.ui.component.ButtonIcon
 import io.buszi.kitchenlab.core.ui.component.IngredientRow
 import io.buszi.kitchenlab.core.ui.component.ListSegment
+import io.buszi.kitchenlab.core.ui.component.PartTitle
 import io.buszi.kitchenlab.core.ui.component.SegmentedList
 import io.buszi.kitchenlab.core.ui.component.Unfold
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
@@ -59,7 +60,6 @@ import io.buszi.kitchenlab.core.ui.resources.ic_edit
 import io.buszi.kitchenlab.core.ui.resources.ic_star
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
-import io.buszi.kitchenlab.feature.recipes.component.PartTitle
 import io.buszi.kitchenlab.feature.recipes.component.RecipeHeader
 import io.buszi.kitchenlab.feature.recipes.component.SectionTitle
 import io.buszi.kitchenlab.feature.recipes.component.StepItem
@@ -81,7 +81,6 @@ import io.buszi.kitchenlab.feature.recipes.resources.ic_steps
 import io.buszi.kitchenlab.feature.recipes.resources.paste_button
 import io.buszi.kitchenlab.feature.recipes.resources.preview_close
 import io.buszi.kitchenlab.feature.recipes.resources.preview_continue
-import io.buszi.kitchenlab.feature.recipes.resources.preview_description
 import io.buszi.kitchenlab.feature.recipes.resources.preview_main
 import io.buszi.kitchenlab.feature.recipes.resources.preview_none
 import io.buszi.kitchenlab.feature.recipes.resources.preview_servings

@@ -94,7 +94,7 @@ internal fun PlanHeader(
         ) {
             Batch(plan)
             Changing(plan, contentKey = { it.steps.firstOrNull()?.startAt }) { Schedule(it) }
-            Changing(plan, contentKey = { it.isBaking to it.timer }) { Actions(it, onScheduleBake, onFinishBake, onStartTimer, onStopTimer) }
+            if (plan.archived == null) Changing(plan, contentKey = { it.isBaking to it.timer }) { Actions(it, onScheduleBake, onFinishBake, onStartTimer, onStopTimer) }
             if (plan.timer == PlanTimer.RUNNING && areNotificationsOff) {
                 Text(
                     text = stringResource(Res.string.timer_notifications_off),
@@ -119,7 +119,7 @@ private fun Changing(plan: PlanDetailUiState.Ready, contentKey: (PlanDetailUiSta
     ) { shown ->
         // What fades away is no longer there for screen readers and tests.
         val isLeaving = contentKey(shown) != contentKey(plan)
-        Column(if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier) { content(shown) }
+        Column(if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier, Arrangement.spacedBy(8.dp)) { content(shown) }
     }
 }
 

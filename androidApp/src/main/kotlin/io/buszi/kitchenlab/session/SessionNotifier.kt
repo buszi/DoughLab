@@ -9,6 +9,7 @@ import android.content.Context
 import android.graphics.drawable.Icon
 import io.buszi.kitchenlab.MainActivity
 import io.buszi.kitchenlab.R
+import io.buszi.kitchenlab.core.model.planner.PlannerCategory
 import io.buszi.kitchenlab.core.model.planner.PlannerRegistry
 import io.buszi.kitchenlab.core.model.session.FermentationSession
 import io.buszi.kitchenlab.core.model.session.SessionStage
@@ -77,11 +78,18 @@ class SessionNotifier(private val context: Context, private val plannerRegistry:
         )
         return Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setColor(context.getColor(R.color.olive_sage))
+            .setColor(context.getColor(colorOf(session)))
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setShowWhen(false)
             .setContentIntent(openPlan(session))
     }
+
+    private fun colorOf(session: FermentationSession): Int =
+        when (plannerRegistry.planners.find { it.id == session.plannerId }?.category) {
+            PlannerCategory.PIZZA -> R.color.category_pizza
+            PlannerCategory.FOCACCIA -> R.color.category_focaccia
+            else -> R.color.category_other
+        }
 
     private fun openPlan(session: FermentationSession): PendingIntent = PendingIntent.getActivity(
         context,
@@ -91,7 +99,7 @@ class SessionNotifier(private val context: Context, private val plannerRegistry:
     )
 
     private fun stopAction(): Notification.Action = Notification.Action.Builder(
-        Icon.createWithResource(context, R.drawable.ic_notification),
+        Icon.createWithResource(context, R.drawable.ic_stop),
         context.getString(R.string.stop_timer),
         SessionReceiver.pendingIntent(context, SessionReceiver.ACTION_STOP),
     ).build()

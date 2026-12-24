@@ -6,15 +6,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.buszi.kitchenlab.core.ui.archive.ArchiveContent
 import io.buszi.kitchenlab.core.ui.archive.model.ArchiveItemUi
 import io.buszi.kitchenlab.core.ui.archive.model.ArchiveUiState
+import io.buszi.kitchenlab.core.ui.component.ShapeIcon
+import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
 import io.buszi.kitchenlab.feature.recipes.archive.model.FinishedRecipeUi
 import io.buszi.kitchenlab.feature.recipes.format.sizeText
+import io.buszi.kitchenlab.feature.recipes.look.RecipeShape
+import io.buszi.kitchenlab.feature.recipes.look.colors
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_archive_empty_hint
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_unreadable
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -37,6 +43,12 @@ internal fun RecipeArchiveScreen(
         emptyHint = stringResource(Res.string.recipe_archive_empty_hint),
         onOpen = onOpen,
         onBack = onBack,
+        routeOf = ::PlannedRecipeRoute,
+        badge = { id ->
+            uiState.recipes.find { it.id == id }?.look?.let { look ->
+                ShapeIcon(painterResource(look.icon), look.tone.colors.container, look.tone.colors.onContainer, size = 56.dp, shape = RecipeShape)
+            }
+        },
     )
 }
 

@@ -37,6 +37,7 @@ import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.ui.component.ButtonIcon
 import io.buszi.kitchenlab.core.ui.component.LazyListSegment
+import io.buszi.kitchenlab.core.ui.component.PartTitle
 import io.buszi.kitchenlab.core.ui.component.itemMotion
 import io.buszi.kitchenlab.core.ui.navigation.growsInto
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
@@ -45,7 +46,6 @@ import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.recipes.TagRoute
-import io.buszi.kitchenlab.feature.recipes.component.PartTitle
 import io.buszi.kitchenlab.feature.recipes.component.sampleTags
 import io.buszi.kitchenlab.feature.recipes.format.tagGroupName
 import io.buszi.kitchenlab.feature.recipes.format.tagName

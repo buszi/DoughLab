@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.feature.recipes.archive
 
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.model.result.CookingResult
+import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
 import io.buszi.kitchenlab.core.recipe.model.Quantity
@@ -13,6 +14,8 @@ import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
 import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.archive.model.RecipeArchiveUiState
+import io.buszi.kitchenlab.feature.recipes.look.RecipeLook
+import io.buszi.kitchenlab.feature.recipes.look.look
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -36,15 +39,16 @@ class RecipeArchiveViewModelTest {
     private val recipe = Recipe("Barley", 8.0, listOf(IngredientSection(ingredients = listOf(barley))), mainIngredientId = "barley")
     private val dinner = Instant.parse("2026-12-26T18:00:00Z")
     private val barleyDinner = finished("barley", "Barley", recipe, dinner, dinner + 1.days, CookingResult(4, "Więcej szałwii"))
+    private val recipes = FakeRecipeRepository(listOf(FakeRecipeRepository.saved("recipe", recipe, setOf("dinner", "soup"))))
     private val repository = FakePlannedRecipeRepository(
-        FakeRecipeRepository(),
+        recipes,
         listOf(
             finished("early", "Soup", Recipe("Soup", 4.0), dinner + 5.days, dinner - 1.days),
             barleyDinner,
             barleyDinner.copy(id = "planned", finishedAt = null),
         ),
     )
-    private val viewModel by lazy { RecipeArchiveViewModel(repository) }
+    private val viewModel by lazy { RecipeArchiveViewModel(repository, recipes) }
     private val state get() = viewModel.uiState.value
 
     private fun finished(id: String, title: String, recipe: Recipe?, plannedFor: Instant, finishedAt: Instant, result: CookingResult = CookingResult()) =
@@ -73,6 +77,13 @@ class RecipeArchiveViewModelTest {
         val scaled = state.recipes.first().scaled
         assertEquals(DisplayAmount(750.0, null, DisplayUnit.GRAM), scaled?.mainAmount)
         assertEquals(12.0, scaled?.servings?.from)
+    }
+
+    @Test
+    fun looksLikeItsRecipeUntilThatIsDeleted() = test {
+        assertEquals(BuiltInTag.SOUP.look, state.recipes.first().look)
+        recipes.deleteRecipe("recipe")
+        assertEquals(RecipeLook(), state.recipes.first().look)
     }
 
     @Test

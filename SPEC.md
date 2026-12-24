@@ -102,15 +102,6 @@ data class PrepStep(
     val temperatureCelsius: Double? = null
 )
 
-@Serializable
-data class CalculationResult(
-    val plannerId: String,
-    val totalDoughWeightGrams: Double,
-    val effectiveHydrationPercent: Double,
-    val ingredients: List<IngredientItem>,
-    val steps: List<PrepStep>
-)
-
 interface PlannerDescriptor {
     val id: String                          // Stable slug, e.g., "pizza_napoletana", "pizza_teglia"
     val category: PlannerCategory

@@ -48,6 +48,8 @@ fun KitchenLabDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.exposeTestTags(),
+        // On the default, a darker one, the text of the second button has too little contrast.
+        containerColor = colors.surfaceContainerLow,
         icon = {
             ShapeIcon(
                 icon = icon,

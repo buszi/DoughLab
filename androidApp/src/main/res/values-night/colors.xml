@@ -1,0 +1,5 @@
+<resources>
+    <color name="category_pizza">#E07A54</color>
+    <color name="category_focaccia">#DDBF8A</color>
+    <color name="category_other">#8FA38A</color>
+</resources>

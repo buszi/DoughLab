@@ -100,7 +100,6 @@
     <string name="editor_check_hint">Part of this line couldn’t be read, so it was kept as text. Compare it with Gemini’s answer.</string>
     <string name="preview_title">Check the recipe</string>
     <string name="preview_close">Back to the editor</string>
-    <string name="preview_title_label">Title</string>
     <string name="preview_servings">Servings</string>
     <string name="preview_main">Main ingredient</string>
     <string name="preview_none">—</string>
@@ -134,7 +133,7 @@
     <string name="planned_for">%1$s, %2$s</string>
     <string name="planned_progress">%1$d/%2$d prepped</string>
     <string name="planned_finish_title">Finish this recipe?</string>
-    <string name="planned_finish_message">It will be archived and no longer shown as planned. The recipe itself stays as it is.</string>
+    <string name="planned_finish_message">It goes to the archive and is no longer shown as planned. The recipe itself stays as it is.</string>
     <string name="planned_delete">Delete plan</string>
     <string name="planned_delete_title">Delete this plan?</string>
     <string name="planned_delete_message">The plan and its checklist will be gone for good. The recipe itself stays as it is.</string>
@@ -148,7 +147,6 @@
     <string name="editor_description">Description (optional)</string>
     <string name="editor_description_hint">Say in a sentence what the dish is</string>
     <string name="editor_tags_none">Tap to choose</string>
-    <string name="preview_description">Description</string>
     <string name="preview_new_tags">New tags</string>
     <string name="preview_new_tags_hint">KitchenLab doesn’t have these yet. The ones marked here will be added to your own tags. Tap one to leave it out.</string>
     <string name="tag_group_meal">Meal</string>

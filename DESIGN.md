@@ -22,11 +22,11 @@
 | Surface Card | `#FFFFFF` | `surfaceContainerLowest` | Cards, search bar, inactive chips |
 | Warm Stone | `#F3EDE4` | `surfaceContainerLow` / `surfaceVariant` | Input containers |
 | Elevated Stone | `#EAE1D5` | `surfaceContainerHigh` | Pressed states, dividers, slider tracks |
-| Terracotta Oven | `#B9532E` | `primary` | Primary CTAs, active chips, hydration slider, key highlights |
+| Terracotta Oven | `#B04F2C` | `primary` | Primary CTAs, active chips, hydration slider, key highlights |
 | On Primary | `#FFFFFF` | `onPrimary` | Text/icons on Terracotta |
 | Terracotta Tint | `#F9DDD1` | `primaryContainer` | Everything pizza, selected segmented control, active preset chip fill |
 | On Primary Container | `#5C220D` | `onPrimaryContainer` | Text/icons on Terracotta Tint |
-| Olive Sage | `#5C6E58` | `secondary` | Active fermentation status, Live Updates badge, checked states |
+| Olive Sage | `#5C6E58` | `secondary` | Active fermentation status, checked states |
 | Olive Tint | `#D9E4D4` | `secondaryContainer` | The step that is running, count badges |
 | On Secondary Container | `#212B1F` | `onSecondaryContainer` | Text/icons on Olive Tint |
 | Espresso Charcoal | `#1E1A17` | `onBackground` / `onSurface` | Primary headings, gram values |
@@ -52,6 +52,10 @@
 | Dark Border | `#3D3630` | `outlineVariant` |
 
 ### Categories
+
+**Contrast:** text has at least 4.5:1 and icons 3:1 (WCAG AA) in both themes. `primary` reaches that on every surface up to `surfaceContainerLow`. On darker ones, use it only for icons and write in `onSurface` or `onPrimaryContainer`; that is why dialogs are `surfaceContainerLow` instead of Material's default.
+
+**Headings:** the parts of a screen start with `PartTitle` (`titleLarge` with an icon), and groups of inputs with a `titleMedium` heading.
 
 `PlannerCategory.colors` in `:core:ui` gives a container for cards and an accent for the shape behind the icon: pizza is terracotta (`primary`), focaccia wheat (`tertiary`, `#F7E3B8` / `#7A5C2E`), pasta olive (`secondary`), and the others neutral. What is active or done is always olive, whatever the category.
 
@@ -127,7 +131,7 @@
 9. **`RatingStars`** and **`ResultCard`**
    * `RatingStars` shows a rating to read, with `20.dp` stars. `ResultCard` shows it with the whole note and an edit button, or says that there is neither.
 10. **`ArchiveContent`**
-   * The archive screen of either section: a top bar, a search bar and cards with the date and year, `RatingStars`, title, a summary line and up to two lines of the note. An `EmptyState` says how something gets there, without a search bar.
+   * The archive screen of either section: a top bar, a search bar and white cards with the icon the bake or recipe has elsewhere, title, a summary line, the date and year, `RatingStars` and up to two lines of the note on `surfaceContainerLow`. A card grows into the archived item. An `EmptyState` says how something gets there, without a search bar.
 11. **`LastResultCard`**
    * `Last time: Sat 26 Dec 2026` with `RatingStars` and the whole note on `secondaryContainer`, so that it stands out from what is planned. Tapping it opens the archived item. Not shown without a result, or in the archive.
 12. **`SegmentedList`** and **`ListSegment`**
@@ -169,7 +173,7 @@
 6. **New Plan Tab:** `LazyVerticalGrid` of planners (adaptive columns, 2 on phones).
    * Cards filled with their category's colour, min height `208.dp`.
    * Each card: a `72.dp` `ShapeIcon`, planner title (`Pizza Napoletana`, `Teglia alla Romana`), and 1-line spec tag (`60–75% hydr.` / `Pan area · 80% hydr.`).
-7. **Update Card (Conditional):** First in every tab when a newer version is out. `primaryContainer` card with the version, a status line and an `Update` button, disabled while downloading. Progress and installing are left to Android's own notification and dialogs.
+7. **Update Card (Conditional):** First in every tab when a newer version is out. `primaryContainer` card with a download `ShapeIcon`, the version, a status line and an `Update` button, disabled while downloading. With large text the button goes below them. Progress and installing are left to Android's own notification and dialogs.
 
 ### Screen 2: Pizza Calculator (`:feature:pizza`)
 

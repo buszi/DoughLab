@@ -100,7 +100,6 @@
     <string name="editor_check_hint">Części tej linii nie udało się odczytać, więc została jako tekst. Porównaj ją z odpowiedzią Gemini.</string>
     <string name="preview_title">Sprawdź przepis</string>
     <string name="preview_close">Wróć do edytora</string>
-    <string name="preview_title_label">Tytuł</string>
     <string name="preview_servings">Porcje</string>
     <string name="preview_main">Główny składnik</string>
     <string name="preview_none">—</string>
@@ -148,7 +147,6 @@
     <string name="editor_description">Opis (opcjonalnie)</string>
     <string name="editor_description_hint">Napisz w jednym zdaniu, co to za danie</string>
     <string name="editor_tags_none">Dotknij, aby wybrać</string>
-    <string name="preview_description">Opis</string>
     <string name="preview_new_tags">Nowe tagi</string>
     <string name="preview_new_tags_hint">KitchenLab ich jeszcze nie ma. Zaznaczone dołączą do Twoich tagów. Dotknij tagu, aby go pominąć.</string>
     <string name="tag_group_meal">Posiłek</string>

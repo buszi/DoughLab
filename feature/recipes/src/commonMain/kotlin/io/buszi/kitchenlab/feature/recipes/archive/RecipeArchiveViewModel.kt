@@ -4,25 +4,30 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
+import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.model.text.SearchQuery
 import io.buszi.kitchenlab.feature.recipes.archive.model.FinishedRecipeUi
 import io.buszi.kitchenlab.feature.recipes.archive.model.RecipeArchiveUiState
+import io.buszi.kitchenlab.feature.recipes.look.RecipeLook
+import io.buszi.kitchenlab.feature.recipes.look.look
 import io.buszi.kitchenlab.feature.recipes.scaling.inSize
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.koin.android.annotation.KoinViewModel
 
 @KoinViewModel
-internal class RecipeArchiveViewModel(repository: PlannedRecipeRepository) : ViewModel() {
+internal class RecipeArchiveViewModel(repository: PlannedRecipeRepository, recipeRepository: RecipeRepository) : ViewModel() {
 
     private val query = MutableStateFlow("")
 
     /** Scaled only when the archive changes, and not again for every letter of a search. */
-    private val finished = repository.observeFinishedRecipes().map { all -> all.mapNotNull { it.toFinished() } }
+    private val finished = combine(repository.observeFinishedRecipes(), recipeRepository.observeRecipes()) { all, recipes ->
+        val looks = recipes.associate { it.id to it.tags.look() }
+        all.mapNotNull { it.toFinished(looks[it.recipeId] ?: RecipeLook()) }
+    }
 
     val uiState: StateFlow<RecipeArchiveUiState> = combine(finished, query) { recipes, text ->
         val search = SearchQuery(text)
@@ -33,6 +38,6 @@ internal class RecipeArchiveViewModel(repository: PlannedRecipeRepository) : Vie
         query.value = text
     }
 
-    private fun PlannedRecipe.toFinished(): FinishedRecipeUi? =
-        cookedAt?.let { FinishedRecipeUi(id, title, recipe?.inSize(size), it, result) }
+    private fun PlannedRecipe.toFinished(look: RecipeLook): FinishedRecipeUi? =
+        cookedAt?.let { FinishedRecipeUi(id, title, recipe?.inSize(size), it, result, look) }
 }

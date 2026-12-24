@@ -1,0 +1,4 @@
+<resources>
+    <!-- The launcher icon, to tell it from the real app. -->
+    <color name="olive_sage">#5C6E58</color>
+</resources>

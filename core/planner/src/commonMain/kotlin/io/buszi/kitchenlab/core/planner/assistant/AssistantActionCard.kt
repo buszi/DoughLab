@@ -64,6 +64,7 @@ internal fun AssistantActionCard(action: AssistantAction, onConfirm: (isConfirme
                     onClick = { onConfirm(false) },
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_assistant_refuse"),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSecondaryContainer),
                 ) {
                     Text(stringResource(Res.string.assistant_action_refuse))
                 }

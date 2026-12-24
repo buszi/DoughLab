@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import io.buszi.kitchenlab.core.database.repository.PlanRepository
 import io.buszi.kitchenlab.core.model.plan.SavedPlanSummary
+import io.buszi.kitchenlab.core.model.planner.PlannerDescriptor
 import io.buszi.kitchenlab.core.model.planner.PlannerRegistry
 import io.buszi.kitchenlab.core.model.text.SearchQuery
 import io.buszi.kitchenlab.core.model.text.TextResolver
@@ -49,7 +50,10 @@ internal class BakeArchiveViewModel(
     }
 
     /** Null if nothing in this version of the app can show the bake. */
-    fun routeOf(bakeId: String): NavKey? = bakes.value?.find { it.id == bakeId }?.planner()?.planRoute(bakeId)
+    fun routeOf(bakeId: String): NavKey? = plannerOf(bakeId)?.planRoute(bakeId)
+
+    /** Null like [routeOf]. */
+    fun plannerOf(bakeId: String): PlannerDescriptor? = bakes.value?.find { it.id == bakeId }?.planner()
 
     private fun SavedPlanSummary.planner() = registry.planners.find { it.id == plannerId }
 
