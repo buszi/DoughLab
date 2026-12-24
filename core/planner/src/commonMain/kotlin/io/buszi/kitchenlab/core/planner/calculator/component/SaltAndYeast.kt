@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,12 +28,17 @@ import io.buszi.kitchenlab.core.planner.resources.yeast_in_biga
 import io.buszi.kitchenlab.core.planner.resources.yeast_manual
 import io.buszi.kitchenlab.core.planner.resources.yeast_reset
 import io.buszi.kitchenlab.core.ui.component.TactileStepperCard
+import io.buszi.kitchenlab.core.ui.component.Unfold
 import io.buszi.kitchenlab.core.ui.format.percentText
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.ic_salt
+import io.buszi.kitchenlab.core.ui.resources.ic_yeast
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /** The yeast follows the fermentation until it is changed by hand; then a reset button appears. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SaltAndYeast(
     uiState: CalculatorUiState<DoughConfig>,
@@ -50,6 +57,7 @@ fun SaltAndYeast(
                 onDecrease = { onSaltStep(-0.1) },
                 onIncrease = { onSaltStep(0.1) },
                 testTag = "stepper_salt",
+                icon = CoreRes.drawable.ic_salt,
                 modifier = Modifier.weight(1f),
                 decreaseEnabled = saltPercent > saltRange.start,
                 increaseEnabled = saltPercent < saltRange.endInclusive,
@@ -66,14 +74,16 @@ fun SaltAndYeast(
                 onDecrease = { onEvent(CalculatorEvent.DecreaseYeast) },
                 onIncrease = { onEvent(CalculatorEvent.IncreaseYeast) },
                 testTag = "stepper_yeast",
+                icon = CoreRes.drawable.ic_yeast,
                 modifier = Modifier.weight(1f),
                 decreaseEnabled = uiState.yeastPercent > YeastEstimator.FRESH_PERCENT.start,
                 increaseEnabled = uiState.yeastPercent < YeastEstimator.FRESH_PERCENT.endInclusive,
             )
         }
-        if (isManual) {
+        Unfold(isManual) {
             TextButton(
                 onClick = { onEvent(CalculatorEvent.ResetYeast) },
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_yeast_reset"),
             ) {
                 Text(stringResource(Res.string.yeast_reset))

@@ -12,8 +12,9 @@
     <string name="water">Woda</string>
     <string name="olive_oil">Oliwa</string>
     <string name="olive_oil_short">Oliwa</string>
+    <string name="group_size">Wielkość</string>
     <string name="pan_number">Blacha %1$d</string>
-    <string name="pan_add">+ Dodaj blachę</string>
+    <string name="pan_add">Dodaj blachę</string>
     <string name="pan_remove">Usuń blachę %1$d</string>
     <string name="pan_shape_rectangular">Prostokątna</string>
     <string name="pan_shape_round">Okrągła</string>

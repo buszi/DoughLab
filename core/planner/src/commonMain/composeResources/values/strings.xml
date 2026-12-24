@@ -12,8 +12,9 @@
     <string name="water">Water</string>
     <string name="olive_oil">Olive oil</string>
     <string name="olive_oil_short">Oil</string>
+    <string name="group_size">Size</string>
     <string name="pan_number">Pan %1$d</string>
-    <string name="pan_add">+ Add pan</string>
+    <string name="pan_add">Add pan</string>
     <string name="pan_remove">Remove pan %1$d</string>
     <string name="pan_shape_rectangular">Rectangular</string>
     <string name="pan_shape_round">Round</string>

@@ -1,11 +1,15 @@
 package io.buszi.kitchenlab.core.planner.calculator.component
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,11 +19,13 @@ import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.math.pan.Pan
 import io.buszi.kitchenlab.core.math.pan.RectangularPan
 import io.buszi.kitchenlab.core.math.pan.RoundPan
+import io.buszi.kitchenlab.core.planner.plan.component.ButtonIcon
 import io.buszi.kitchenlab.core.planner.resources.Res
 import io.buszi.kitchenlab.core.planner.resources.pan_add
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
-import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.core.ui.resources.ic_add
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /**
  * A card for every pan. There is always at least one, and at most [Pan.MAX_COUNT].
@@ -27,6 +33,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param gramsPerPan the dough for each of the [pans].
  * @param onChange receives a function of the current pans, so that quick taps all count.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PansInput(
     pans: List<Pan>,
@@ -34,12 +41,17 @@ fun PansInput(
     onChange: ((List<Pan>) -> List<Pan>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val scaleCm = pans.maxOf { it.longestCm }
+    Column(
+        modifier = modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         pans.forEachIndexed { index, pan ->
             PanCard(
                 index = index,
                 pan = pan,
                 doughGrams = gramsPerPan[index],
+                scaleCm = scaleCm,
                 onChange = { change -> onChange { all -> all.mapIndexed { i, old -> if (i == index) change(old) else old } } },
                 onRemove = if (pans.size > 1) {
                     { onChange { all -> if (all.size > 1) all.filterIndexed { i, _ -> i != index } else all } }
@@ -50,10 +62,12 @@ fun PansInput(
         }
         if (pans.size < Pan.MAX_COUNT) {
             // Starts as a copy: the next pan is usually a small change away from the last one.
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = { onChange { all -> if (all.size < Pan.MAX_COUNT) all + all.last() else all } },
-                modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget).testTag("btn_add_pan"),
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("btn_add_pan"),
             ) {
+                ButtonIcon(CoreRes.drawable.ic_add)
                 Text(stringResource(Res.string.pan_add))
             }
         }

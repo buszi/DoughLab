@@ -142,6 +142,11 @@
    * `SegmentedControl` picks one of a few options with connected buttons, of which the chosen one is round. `PresetChips` are quick picks for a number, and the chosen one is squarer. Both in `primary` when chosen, else `surfaceContainerHigh`.
 17. **`SliderCard`**
    * Label with an optional icon, a large `RollingText` value, a slider and optional `PresetChips`.
+18. **`ProportionBar`** and **`FermentationBar`** (`:core:planner`)
+   * Parts next to each other, as wide as their share. The smallest stay wide enough to be seen, and an icon shows only where it fits. Screen readers skip it, so a text nearby must say the same.
+   * `FermentationBar` shows the first rise, the fridge and the final rise. Warm parts are `tertiaryContainer`, the cold one `secondaryContainer`.
+19. **`Unfold`**
+   * Opens and closes a part of a screen that isn't always there, and moves what is below it.
 
 ---
 
@@ -170,18 +175,19 @@
 **Layout:** `Scaffold` with TopAppBar, scrollable input body, and a sticky bottom **Live Results Summary** card (or expandable bottom sheet).
 
 1. **Top Bar:** Back button, title (`Pizza Calculator`), and primary `Save Plan` button that asks for a name; the saved plan then replaces the calculator, so Back leads home.
-2. **Mode Switcher:** `SegmentedControl` (`Napoletana` | `Teglia`).
-3. **Input Controls (Napoletana mode):**
+2. **Mode Switcher:** `SegmentedControl` (`Napoletana` | `Teglia`). The inputs of the other style slide in from the side its button is on. Its numbers and the results change at once.
+3. **Input Controls (Napoletana mode):** in groups with a heading (`InputGroup`: `Size` or `Pans`, then `Dough`). Every stepper and slider has an icon.
    * Row of 2 `TactileStepperCard`s: **Ball Count** (`4`) and **Ball Weight** (`260 g`).
    * **Hydration Card:** Bold tabular readout (`65%`) + Material 3 `Slider` (`55..75`) + quick-tap preset chips (`62%`, `65%`, `68%`, `70%`).
    * **Dough Profile Card:**
-     * Preferment segmented chips (`Direct` | `Biga`) + conditional biga flour % slider when Biga is selected.
+     * Preferment segmented chips (`Direct` | `Biga`) + biga flour % slider that unfolds when Biga is selected.
      * Salt compact stepper (`2.8%`).
-   * **Fermentation Summary Row:** Tappable card (`72 h in total: 66 h in the fridge (4°C) and 6 h at room temperature (24°C)`) opening a bottom sheet: total time first, then the first and final rise taken out of it, the calculated fridge time, and temperatures. Dates are picked only when baking starts.
+   * **Fermentation Summary Row:** Tappable card with a `FermentationBar` (`72 h in total: 66 h in the fridge (4°C) and 6 h at room temperature (24°C)`) opening a bottom sheet with the same bar at the top: total time first, then the first and final rise taken out of it, the calculated fridge time, and temperatures. Dates are picked only when baking starts.
 4. **Input Controls (Teglia mode):**
-   * Replaces Ball Count/Weight with a list of pans, each with a Shape toggle (`Rect` | `Round`), its own Dimensions (`40 × 30 cm`), its dough weight and a remove button, plus an `"+ Add pan"` button and a Surface Factor slider (`0.45–0.75 g/cm²`). Adds Olive Oil % stepper (`2.5%`).
+   * Replaces Ball Count/Weight with a list of pans, each with a Shape toggle (`Rect` | `Round`), its own Dimensions (`40 × 30 cm`), its dough weight and a remove button, plus an `Add pan` button and a Surface Factor slider (`0.45–0.75 g/cm²`). Adds Olive Oil % stepper (`2.5%`).
+   * Each pan has a `PanDrawing`: the pan from above in its real proportions, all to the same scale, so that a smaller pan looks smaller. It changes together with the dimensions.
 5. **Live Results Card (Sticky bottom / expandable):**
-   * High-contrast `surfaceContainerLowest` card with `Total Dough: 1,040 g` header and clean tabular rows for Flour, Water, Salt, Yeast (with both grams and `%`). With a biga it expands to a Biga / Final dough table.
+   * High-contrast `surfaceContainerLowest` card with `Total Dough: 1,040 g` header and clean tabular rows for Flour, Water, Salt, Yeast (with both grams and `%`). A `ProportionBar` below the total shows what the dough is made of, in the colours of the ingredients' icons, and the numbers are `RollingText`. With a biga it unfolds to a Biga / Final dough table.
    * When the window is wider than tall, the card sits beside the inputs instead of below them.
 
 **Focaccia Calculator (`:feature:focaccia`):** The same frame without a mode switcher. Inputs as in Teglia mode, with a hydration slider of `70..100` (chips `75%`, `80%`, `90%`, `100%`) and a surface factor of `0.60–1.30 g/cm²`.

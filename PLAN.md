@@ -713,7 +713,7 @@ Every task updates DESIGN.md, has previews in light and dark, and is checked wit
 
 ### Task 17.3: Calculators (`:core:planner`, `:feature:pizza`, `:feature:focaccia`)
 
-* \[ \] **Task 17.3 Complete**
+* \[x\] **Task 17.3 Complete**
 * **Scope:**
   * Pizza and focaccia calculators: grouped inputs with icons, pans drawn to their real proportions, and switching between Napoletana and Teglia with a slide.
   * The results card shows what the dough is made of at a glance, expands smoothly, and its numbers roll while inputs change.

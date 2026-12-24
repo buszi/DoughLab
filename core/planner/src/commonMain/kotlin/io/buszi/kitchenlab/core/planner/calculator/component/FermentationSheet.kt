@@ -26,6 +26,9 @@ import io.buszi.kitchenlab.core.planner.preview.previewState
 import io.buszi.kitchenlab.core.planner.resources.Res
 import io.buszi.kitchenlab.core.planner.resources.final_rise
 import io.buszi.kitchenlab.core.planner.resources.first_rise
+import io.buszi.kitchenlab.core.planner.resources.ic_cold
+import io.buszi.kitchenlab.core.planner.resources.ic_proof
+import io.buszi.kitchenlab.core.planner.resources.ic_rise
 import io.buszi.kitchenlab.core.planner.resources.rises_hint
 import io.buszi.kitchenlab.core.planner.resources.temperature
 import io.buszi.kitchenlab.core.planner.resources.temperature_fridge
@@ -36,13 +39,16 @@ import io.buszi.kitchenlab.core.planner.resources.total_time
 import io.buszi.kitchenlab.core.planner.resources.total_time_hint
 import io.buszi.kitchenlab.core.ui.component.KitchenLabSheet
 import io.buszi.kitchenlab.core.ui.component.PresetChips
+import io.buszi.kitchenlab.core.ui.component.RollingText
 import io.buszi.kitchenlab.core.ui.component.SheetContent
 import io.buszi.kitchenlab.core.ui.component.TactileStepperCard
 import io.buszi.kitchenlab.core.ui.format.celsiusText
 import io.buszi.kitchenlab.core.ui.format.hoursText
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_schedule
+import io.buszi.kitchenlab.core.ui.resources.ic_thermostat
 import io.buszi.kitchenlab.core.ui.theme.tabular
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -73,6 +79,7 @@ private fun FermentationSheetContent(
         title = stringResource(Res.string.total_time),
         message = stringResource(Res.string.total_time_hint),
     ) {
+        FermentationBar(profile)
         PresetChips(
             presets = totalHoursPresets,
             selected = profile.totalHours,
@@ -86,6 +93,7 @@ private fun FermentationSheetContent(
                 value = hoursText(profile.totalHours),
                 onStep = { sign -> onEvent(UpdateFermentation { it.withTotalHours(it.totalHours + sign) }) },
                 testTag = "stepper_total_hours",
+                icon = CoreRes.drawable.ic_schedule,
                 canDecrease = profile.coldHours > 0,
                 canIncrease = profile.totalHours < FermentationProfile.TOTAL_HOURS.endInclusive,
             )
@@ -97,6 +105,7 @@ private fun FermentationSheetContent(
                 value = hoursText(profile.firstRiseHours),
                 onStep = { sign -> onEvent(UpdateFermentation { it.stepFirstRise(by = sign * 0.5) }) },
                 testTag = "stepper_first_rise",
+                icon = Res.drawable.ic_rise,
                 canDecrease = profile.firstRiseHours > FermentationProfile.MIN_RISE_HOURS,
                 canIncrease = profile.coldHours > 0,
             )
@@ -105,12 +114,13 @@ private fun FermentationSheetContent(
                 value = hoursText(profile.finalRiseHours),
                 onStep = { sign -> onEvent(UpdateFermentation { it.stepFinalRise(by = sign * 0.5) }) },
                 testTag = "stepper_final_rise",
+                icon = Res.drawable.ic_proof,
                 canDecrease = profile.finalRiseHours > FermentationProfile.MIN_RISE_HOURS,
                 canIncrease = profile.coldHours > 0,
             )
         }
         Hint(stringResource(Res.string.rises_hint))
-        Text(
+        RollingText(
             text = stringResource(Res.string.time_left_for_fridge, hoursText(profile.coldHours)),
             modifier = Modifier.testTag("fridge_hours"),
             style = MaterialTheme.typography.titleMedium.tabular(),
@@ -124,6 +134,7 @@ private fun FermentationSheetContent(
                     onEvent(UpdateFermentation { it.copy(roomCelsius = it.roomCelsius.step(sign * 1.0, FermentationProfile.ROOM_CELSIUS)) })
                 },
                 testTag = "stepper_room_celsius",
+                icon = CoreRes.drawable.ic_thermostat,
                 canDecrease = profile.roomCelsius > FermentationProfile.ROOM_CELSIUS.start,
                 canIncrease = profile.roomCelsius < FermentationProfile.ROOM_CELSIUS.endInclusive,
             )
@@ -134,6 +145,7 @@ private fun FermentationSheetContent(
                     onEvent(UpdateFermentation { it.copy(coldCelsius = it.coldCelsius.step(sign * 1.0, FermentationProfile.COLD_CELSIUS)) })
                 },
                 testTag = "stepper_cold_celsius",
+                icon = Res.drawable.ic_cold,
                 canDecrease = profile.coldCelsius > FermentationProfile.COLD_CELSIUS.start,
                 canIncrease = profile.coldCelsius < FermentationProfile.COLD_CELSIUS.endInclusive,
             )
@@ -158,6 +170,7 @@ private fun RowScope.Stepper(
     value: String,
     onStep: (Int) -> Unit,
     testTag: String,
+    icon: DrawableResource,
     canDecrease: Boolean = true,
     canIncrease: Boolean = true,
 ) {
@@ -167,6 +180,7 @@ private fun RowScope.Stepper(
         onDecrease = { onStep(-1) },
         onIncrease = { onStep(1) },
         testTag = testTag,
+        icon = icon,
         modifier = Modifier.weight(1f),
         decreaseEnabled = canDecrease,
         increaseEnabled = canIncrease,

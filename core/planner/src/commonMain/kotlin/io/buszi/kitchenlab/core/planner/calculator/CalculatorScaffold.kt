@@ -19,9 +19,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -116,7 +119,7 @@ fun CalculatorScaffold(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CalculatorTopBar(title: String, onBack: () -> Unit, onSaveClick: () -> Unit) {
     TopAppBar(
@@ -130,12 +133,12 @@ private fun CalculatorTopBar(title: String, onBack: () -> Unit, onSaveClick: () 
             )
         },
         navigationIcon = {
-            IconButton(onClick = onBack, modifier = Modifier.testTag("btn_back")) {
+            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag("btn_back")) {
                 Icon(painterResource(CoreRes.drawable.ic_arrow_back), stringResource(Res.string.navigate_back))
             }
         },
         actions = {
-            Button(onClick = onSaveClick, modifier = Modifier.padding(end = 12.dp).testTag("btn_save_plan")) {
+            Button(onClick = onSaveClick, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(end = 12.dp).testTag("btn_save_plan")) {
                 Text(stringResource(Res.string.save_plan))
             }
         },

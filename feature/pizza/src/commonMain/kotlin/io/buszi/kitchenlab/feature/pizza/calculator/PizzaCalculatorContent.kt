@@ -1,6 +1,17 @@
 package io.buszi.kitchenlab.feature.pizza.calculator
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.buszi.kitchenlab.core.pizza.config.PizzaConfig
 import io.buszi.kitchenlab.core.pizza.config.PizzaStyle
@@ -36,18 +47,40 @@ internal fun PizzaCalculatorContent(
             selected = uiState.config.style,
             onSelect = { style -> onChange { it.copy(style = style) } },
         )
-        when (uiState.config.style) {
-            PizzaStyle.NAPOLETANA -> NapoletanaInputs(
-                uiState = uiState,
-                onEvent = onEvent,
-                onChange = { change -> onChange { it.copy(napoletana = change(it.napoletana)) } },
-            )
-            PizzaStyle.TEGLIA -> TegliaInputs(
-                uiState = uiState,
-                onEvent = onEvent,
-                onChange = { change -> onChange { it.copy(teglia = change(it.teglia)) } },
-            )
+        SlidingStyle(uiState) { state ->
+            when (state.config.style) {
+                PizzaStyle.NAPOLETANA -> NapoletanaInputs(
+                    uiState = state,
+                    onEvent = onEvent,
+                    onChange = { change -> onChange { it.copy(napoletana = change(it.napoletana)) } },
+                )
+                PizzaStyle.TEGLIA -> TegliaInputs(
+                    uiState = state,
+                    onEvent = onEvent,
+                    onChange = { change -> onChange { it.copy(teglia = change(it.teglia)) } },
+                )
+            }
         }
+    }
+}
+
+/** The inputs of one style slide out to the side, and those of the other one in, as the buttons above are placed. */
+@Composable
+private fun SlidingStyle(uiState: CalculatorUiState<PizzaConfig>, inputs: @Composable (CalculatorUiState<PizzaConfig>) -> Unit) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedContent(
+        targetState = uiState,
+        transitionSpec = {
+            val direction = if (targetState.config.style > initialState.config.style) 1 else -1
+            slideInHorizontally(motion.defaultEffectsSpec()) { direction * it } + fadeIn(motion.defaultEffectsSpec()) togetherWith
+                slideOutHorizontally(motion.defaultEffectsSpec()) { -direction * it } + fadeOut(motion.defaultEffectsSpec()) using
+                SizeTransform(clip = false) { _, _ -> motion.defaultEffectsSpec() }
+        },
+        contentKey = { it.config.style },
+    ) { state ->
+        // What slides out is no longer there for screen readers and tests. Its numbers stay as they were.
+        val isLeaving = state.config.style != uiState.config.style
+        Box(if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier) { inputs(state) }
     }
 }
 
