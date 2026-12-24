@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.feature.recipes
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import io.buszi.kitchenlab.feature.recipes.archive.RecipeArchiveScreen
 import io.buszi.kitchenlab.feature.recipes.editor.RecipeEditorScreen
 import io.buszi.kitchenlab.feature.recipes.list.RecipeListScreen
 import io.buszi.kitchenlab.feature.recipes.planned.PlannedRecipeScreen
@@ -20,6 +21,11 @@ data object RecipeListRoute : NavKey
 @Serializable
 data class RecipeRoute(val recipeId: String) : NavKey
 
+/** Finished planned recipes. */
+@Serializable
+data object RecipeArchiveRoute : NavKey
+
+/** A planned recipe, or a finished one. */
 @Serializable
 data class PlannedRecipeRoute(val plannedRecipeId: String) : NavKey
 
@@ -48,6 +54,7 @@ val recipesRoutes = SerializersModule {
     polymorphic(NavKey::class) {
         subclass(RecipeListRoute::class)
         subclass(RecipeRoute::class)
+        subclass(RecipeArchiveRoute::class)
         subclass(PlannedRecipeRoute::class)
         subclass(RecipeEditorRoute::class)
         subclass(TagListRoute::class)
@@ -62,6 +69,7 @@ fun EntryProviderScope<NavKey>.recipesEntries(onOpen: (NavKey) -> Unit, onBack: 
             onOpenPlanned = { onOpen(PlannedRecipeRoute(it)) },
             onAdd = { isFromClipboard -> onOpen(RecipeEditorRoute(isFromClipboard = isFromClipboard)) },
             onManageTags = { onOpen(TagListRoute) },
+            onOpenArchive = { onOpen(RecipeArchiveRoute) },
         )
     }
     entry<RecipeRoute> { route ->
@@ -74,6 +82,7 @@ fun EntryProviderScope<NavKey>.recipesEntries(onOpen: (NavKey) -> Unit, onBack: 
     }
     entry<TagListRoute> { TagListScreen(onOpen = { onOpen(TagRoute(it)) }, onOpenNew = { onOpen(TagRoute(it, isNew = true)) }, onBack = onBack) }
     entry<TagRoute> { TagScreen(it, onBack = onBack) }
+    entry<RecipeArchiveRoute> { RecipeArchiveScreen(onOpen = { onOpen(PlannedRecipeRoute(it)) }, onBack = onBack) }
     entry<PlannedRecipeRoute> { PlannedRecipeScreen(it, onBack = onBack) }
     entry<RecipeEditorRoute> { RecipeEditorScreen(it, onOpenShared = { onOpen(RecipeEditorRoute.forShared()) }, onClose = onBack) }
 }

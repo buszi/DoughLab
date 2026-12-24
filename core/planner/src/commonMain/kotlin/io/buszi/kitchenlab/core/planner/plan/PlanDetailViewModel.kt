@@ -21,7 +21,6 @@ import io.buszi.kitchenlab.core.model.session.FermentationSessionTracker
 import io.buszi.kitchenlab.core.model.session.SessionStep
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.model.topping.ToppingSet
-import io.buszi.kitchenlab.core.planner.plan.model.ArchivedBakeUi
 import io.buszi.kitchenlab.core.planner.plan.model.BakeDraft
 import io.buszi.kitchenlab.core.planner.plan.model.BakeScheduleUi
 import io.buszi.kitchenlab.core.planner.plan.model.PlanDetailUiState
@@ -30,6 +29,7 @@ import io.buszi.kitchenlab.core.planner.plan.model.ShoppingItemUi
 import io.buszi.kitchenlab.core.planner.plan.model.TimelineStepUi
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetOrigin
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetUi
+import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.core.ui.component.PrepTimelineStatus
 import io.buszi.respawn.respawnMutableStateFlow
 import kotlin.time.Duration.Companion.minutes
@@ -210,7 +210,7 @@ class PlanDetailViewModel(
     ): PlanDetailUiState {
         val (draft, toppingSets) = choices
         if (plan == null) return if (isClosing) PlanDetailUiState.Closed else PlanDetailUiState.NotFound
-        val archived = plan.bakedAt?.let { ArchivedBakeUi(it, plan.result) }
+        val archived = plan.bakedAt?.let { ArchivedUi(it, plan.result) }
         if (archived != null && isClosing) return PlanDetailUiState.Closed
         val planner = plan.planner()
         val config = plan.readConfig()

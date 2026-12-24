@@ -1,17 +1,26 @@
 package io.buszi.kitchenlab.feature.recipes.planned.model
 
+import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.feature.recipes.scaling.ScaledRecipe
 import kotlin.time.Instant
 
 internal sealed interface PlannedRecipeUiState {
+    /** Set only for a finished one, which can be read but not changed, except for its result. */
+    val archived: ArchivedUi? get() = null
+
     data object Loading : PlannedRecipeUiState
 
-    /** Finished or deleted. */
+    /** The user has just finished it, or it was deleted. */
     data object Closed : PlannedRecipeUiState
 
-    /** It can only be deleted. */
-    data class Unreadable(val title: String) : PlannedRecipeUiState
+    /** It can only be deleted. If it is [archived], its result can still be changed. */
+    data class Unreadable(val title: String, override val archived: ArchivedUi? = null) : PlannedRecipeUiState
 
     /** @property tickedIds ingredients that are ready. */
-    data class Ready(val scaled: ScaledRecipe, val plannedFor: Instant, val tickedIds: Set<String>) : PlannedRecipeUiState
+    data class Ready(
+        val scaled: ScaledRecipe,
+        val plannedFor: Instant,
+        val tickedIds: Set<String>,
+        override val archived: ArchivedUi? = null,
+    ) : PlannedRecipeUiState
 }

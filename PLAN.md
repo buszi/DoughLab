@@ -641,7 +641,7 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 ### Task 16.4: Archive of Recipes (`:feature:recipes`)
 
-* \[ \] **Task 16.4 Complete**
+* \[x\] **Task 16.4 Complete**
 * **Scope:**
   * The same list for finished planned recipes, with the size they were made in. Those finished before this phase are there too, without a result.
   * Tapping one shows its result, ingredients in that size and steps, without checkboxes or scaling. The result can be edited and the item deleted, which asks first.

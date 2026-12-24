@@ -1,0 +1,14 @@
+package io.buszi.kitchenlab.feature.recipes.archive.model
+
+import io.buszi.kitchenlab.core.model.result.CookingResult
+import io.buszi.kitchenlab.feature.recipes.scaling.ScaledRecipe
+import kotlin.time.Instant
+
+/** @property scaled in the size it was made in, or null if it can't be read. */
+internal data class FinishedRecipeUi(
+    val id: String,
+    val title: String,
+    val scaled: ScaledRecipe?,
+    val cookedAt: Instant,
+    val result: CookingResult,
+)

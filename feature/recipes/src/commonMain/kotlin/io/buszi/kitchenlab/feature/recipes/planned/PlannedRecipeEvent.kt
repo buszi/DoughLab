@@ -11,5 +11,8 @@ internal sealed interface PlannedRecipeEvent {
     /** Archives it with how it turned out. */
     data class Finish(val result: CookingResult) : PlannedRecipeEvent
 
+    /** Changes how a finished one turned out. */
+    data class SaveResult(val result: CookingResult) : PlannedRecipeEvent
+
     data object Delete : PlannedRecipeEvent
 }

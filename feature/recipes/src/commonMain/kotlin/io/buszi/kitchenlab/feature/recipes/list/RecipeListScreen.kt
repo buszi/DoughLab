@@ -24,6 +24,7 @@ internal fun RecipeListScreen(
     onOpenPlanned: (plannedRecipeId: String) -> Unit,
     onAdd: (isFromClipboard: Boolean) -> Unit,
     onManageTags: () -> Unit,
+    onOpenArchive: () -> Unit,
     viewModel: RecipeListViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -47,6 +48,7 @@ internal fun RecipeListScreen(
         onOpenPlanned = onOpenPlanned,
         onAdd = onAdd,
         onManageTags = onManageTags,
+        onOpenArchive = onOpenArchive,
         onDuplicate = { recipe -> scope.launch { viewModel.duplicate(recipe.id, getString(Res.string.recipe_copy_title, recipe.title)) } },
         onDelete = { deletedId = it.id },
     )

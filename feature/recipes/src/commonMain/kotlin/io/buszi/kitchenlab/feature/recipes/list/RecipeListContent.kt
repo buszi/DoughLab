@@ -41,6 +41,8 @@ import io.buszi.kitchenlab.core.recipe.scaling.DisplayAmount
 import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
 import io.buszi.kitchenlab.core.ui.component.KitchenLabSearchBar
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.archive
+import io.buszi.kitchenlab.core.ui.resources.ic_history
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.feature.recipes.component.sampleTags
 import io.buszi.kitchenlab.feature.recipes.list.component.AddRecipeMenu
@@ -60,6 +62,7 @@ import io.buszi.kitchenlab.feature.recipes.resources.tags_manage
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /** The search, tabs and tags stay in place, and only the chosen list scrolls. */
 @Composable
@@ -73,6 +76,7 @@ internal fun RecipeListContent(
     onOpenPlanned: (plannedRecipeId: String) -> Unit,
     onAdd: (isFromClipboard: Boolean) -> Unit,
     onManageTags: () -> Unit,
+    onOpenArchive: () -> Unit,
     onDuplicate: (RecipeCardUi) -> Unit,
     onDelete: (RecipeCardUi) -> Unit,
     modifier: Modifier = Modifier,
@@ -82,7 +86,7 @@ internal fun RecipeListContent(
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            SearchAndTabs(uiState, searchState, onTabSelect, onManageTags)
+            SearchAndTabs(uiState, searchState, onTabSelect, onManageTags, onOpenArchive)
             if (uiState.selectedTab == RecipeListTab.RECIPES && uiState.tags.isNotEmpty()) {
                 TagFilter(
                     tags = uiState.tags,
@@ -116,6 +120,7 @@ private fun SearchAndTabs(
     searchState: TextFieldState,
     onTabSelect: (RecipeListTab) -> Unit,
     onManageTags: () -> Unit,
+    onOpenArchive: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -132,6 +137,9 @@ private fun SearchAndTabs(
             )
             IconButton(onManageTags, Modifier.padding(start = 4.dp).size(Spacing.minTouchTarget).testTag("btn_manage_tags")) {
                 Icon(painterResource(Res.drawable.ic_tag), stringResource(Res.string.tags_manage), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onOpenArchive, Modifier.size(Spacing.minTouchTarget).testTag("btn_open_recipe_archive")) {
+                Icon(painterResource(CoreRes.drawable.ic_history), stringResource(CoreRes.string.archive), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (!uiState.isLoading) RecipeTabs(uiState.selectedTab, uiState::countIn, onTabSelect)
@@ -224,17 +232,17 @@ private val previewState = RecipeListUiState(
 @PreviewLightDark
 @Composable
 private fun RecipesPreview() {
-    PreviewSurface { RecipeListContent(previewState, rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}) }
+    PreviewSurface { RecipeListContent(previewState, rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun PlannedPreview() {
-    PreviewSurface { RecipeListContent(previewState.copy(selectedTab = RecipeListTab.PLANNED), rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}) }
+    PreviewSurface { RecipeListContent(previewState.copy(selectedTab = RecipeListTab.PLANNED), rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun NoRecipesPreview() {
-    PreviewSurface { RecipeListContent(RecipeListUiState(isLoading = false), rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}) }
+    PreviewSurface { RecipeListContent(RecipeListUiState(isLoading = false), rememberTextFieldState(), {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}) }
 }

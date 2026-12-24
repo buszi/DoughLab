@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
+import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
 import io.buszi.kitchenlab.feature.recipes.planned.model.PlannedRecipeUiState
 import io.buszi.kitchenlab.feature.recipes.scaling.inSize
@@ -27,6 +28,9 @@ internal class PlannedRecipeViewModel(
     /** Shown before it is saved, so that quick taps on a stepper all count. Null until the user changes the size here. */
     private val chosenSize = MutableStateFlow<ChosenSize?>(null)
 
+    /** Whether the user is finishing it here. One finished before is shown as archived instead. */
+    private var isFinishing = false
+
     val uiState: StateFlow<PlannedRecipeUiState> =
         combine(repository.observePlannedRecipe(route.plannedRecipeId), chosenSize, ::createState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlannedRecipeUiState.Loading)
@@ -45,17 +49,20 @@ internal class PlannedRecipeViewModel(
             is PlannedRecipeEvent.TickIngredient -> viewModelScope.launch { repository.setIngredientChecked(id, event.ingredientId, event.isTicked) }
             PlannedRecipeEvent.ClearTicks -> viewModelScope.launch { repository.clearChecks(id) }
             is PlannedRecipeEvent.Finish -> viewModelScope.launch {
+                isFinishing = true
                 // First, because the screen closes once the recipe is finished.
                 repository.setResult(id, event.result)
                 repository.finish(id)
             }
+            is PlannedRecipeEvent.SaveResult -> viewModelScope.launch { repository.setResult(id, event.result) }
             PlannedRecipeEvent.Delete -> viewModelScope.launch { repository.delete(id) }
         }
     }
 
     private fun createState(planned: PlannedRecipe?, chosen: ChosenSize?): PlannedRecipeUiState {
-        if (planned == null || planned.finishedAt != null) return PlannedRecipeUiState.Closed
-        val recipe = planned.recipe ?: return PlannedRecipeUiState.Unreadable(planned.title)
-        return PlannedRecipeUiState.Ready(recipe.inSize(chosen ?: planned.size), planned.plannedFor, planned.checkedIngredientIds)
+        val archived = planned?.cookedAt?.let { ArchivedUi(it, planned.result) }
+        if (planned == null || archived != null && isFinishing) return PlannedRecipeUiState.Closed
+        val recipe = planned.recipe ?: return PlannedRecipeUiState.Unreadable(planned.title, archived)
+        return PlannedRecipeUiState.Ready(recipe.inSize(chosen ?: planned.size), planned.plannedFor, planned.checkedIngredientIds, archived)
     }
 }

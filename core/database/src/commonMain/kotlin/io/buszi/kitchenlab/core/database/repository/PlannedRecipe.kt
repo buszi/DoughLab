@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.core.database.repository
 
 import io.buszi.kitchenlab.core.model.result.CookingResult
+import io.buszi.kitchenlab.core.model.result.cookedAt
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import kotlin.time.Instant
@@ -26,4 +27,7 @@ data class PlannedRecipe(
     val createdAt: Instant,
     val finishedAt: Instant?,
     val result: CookingResult = CookingResult(),
-)
+) {
+    /** The date of a finished one, or null while it is planned. */
+    val cookedAt: Instant? get() = finishedAt?.let { cookedAt(plannedFor, it) }
+}

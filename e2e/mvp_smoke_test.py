@@ -9,6 +9,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -807,7 +808,17 @@ servings: 4
 
     def fill(self, tag: str, text: str):
         self.find(tag)
+        # The keyboard may still be sliding up, and cover the field after it was found.
+        if not self.stays_shown(tag):
+            self.find(tag)
         self.app.type(tag, text)
+
+    def stays_shown(self, tag: str) -> bool:
+        for _ in range(3):
+            if not self.app.is_shown(tag):
+                return False
+            time.sleep(0.2)
+        return True
 
     def press(self, tag: str):
         self.find(tag)
@@ -1118,6 +1129,91 @@ servings: 4
         app.tap("btn_back")
         app.tap("home_tab_plans")
         app.wait_for("saved_plan_card")
+
+    def test_finished_recipe_is_kept_in_the_archive_in_english(self):
+        self.check_recipe_archive("en-US", size="Barley 800 g · about 13 servings", unscaled="Barley 500 g · 8 servings", stock="2.4 l")
+
+    def test_finished_recipe_is_kept_in_the_archive_in_polish(self):
+        self.check_recipe_archive("pl-PL", size="Barley 800 g · ok. 13 porcji", unscaled="Barley 500 g · 8 porcji", stock="2,4 l")
+
+    def check_recipe_archive(self, locale: str, size: str, unscaled: str, stock: str):
+        """A finished recipe stays as it was made after the original was changed and deleted."""
+        app = self.app
+        app.start_fresh(locale)
+        app.share("# Orzotto\nservings: 8\n## Ingredients\n- Barley | 500 g | main\n- Stock | 1.5 l\n## Steps\n1. Cook | Cook it slowly.")
+        app.wait_for("preview_content")
+        app.tap("btn_continue_in_editor")
+        app.tap("btn_save_recipe")
+        app.wait_for("recipe_card")
+        app.expect_text("recipe_summary", unscaled)
+        app.tap("btn_open_recipe_archive")
+        app.wait_for("archive_empty")
+        app.tap("btn_back")
+        app.tap("recipe_card")
+        app.tap("btn_plan_recipe")
+        app.tap("size_main_value")
+        app.replace_text("input_size", "800")
+        app.tap("btn_set_size")
+        app.expect_text("size_main_value", "800 g")
+        app.tap("btn_confirm_plan")
+        app.scroll_in("recipe_content", "recipe_ingredient_0")
+        app.tap("recipe_ingredient_0")
+        app.wait_until(lambda: app.attribute("recipe_ingredient_0", "checked") == "true", "the barley to be ticked")
+        self.finish("btn_finish_planned", rating=4, note="More sage")
+
+        def expect_archived(note: str):
+            """Opens it from the first screen of the section, and stays there."""
+            app.tap("btn_open_recipe_archive")
+            app.expect_text("archive_title", "Orzotto")
+            app.expect_text("archive_summary", size)
+            app.expect_text("archive_note", note)
+            date = app.text("archive_date")
+            app.tap("archive_card")
+            app.expect_text("recipe_heading", "Orzotto")
+            app.expect_text("recipe_cooked_on", date)
+            app.expect_text("archived_size", size)
+            app.expect_text("result_note", note)
+            app.scroll_in("recipe_content", "recipe_ingredient_1")
+            app.expect_text("recipe_ingredient_0_amount", "800 g")
+            app.expect_text("recipe_ingredient_1_amount", stock)
+            for tag in ("btn_finish_planned", "size_main", "size_servings", "btn_clear_ticks", "btn_share_list", "planned_progress"):
+                self.assertFalse(app.is_shown(tag), f"{tag} in the archive")
+            self.assertEqual("false", app.attribute("recipe_ingredient_0", "checkable"))
+
+        app.wait_for("recipe_card")
+        expect_archived("More sage")
+        app.scroll_in("recipe_content", "btn_edit_result")
+        app.tap("btn_edit_result")
+        app.expect_text("input_result_note", "More sage")
+        app.replace_text("input_result_note", "Less salt")
+        app.tap("btn_save_result")
+        app.expect_text("result_note", "Less salt")
+        app.tap("btn_back")
+        app.tap("btn_back")
+
+        app.tap("recipe_card")
+        app.tap("btn_edit_recipe")
+        app.replace_text("input_recipe_title", "Risotto")
+        app.replace_text("input_servings", "2")
+        app.tap("btn_save_recipe")
+        app.expect_text("recipe_heading", "Risotto")
+        app.tap("btn_back")
+        expect_archived("Less salt")
+        app.tap("btn_back")
+        app.tap("btn_back")
+        app.tap("recipe_menu")
+        app.tap("menu_delete")
+        app.tap("btn_confirm_delete")
+        app.wait_until_gone("recipe_card")
+
+        app.restart()
+        app.tap("section_recipes")
+        expect_archived("Less salt")
+        app.tap("btn_delete_planned")
+        app.tap("btn_cancel")
+        app.tap("btn_delete_planned")
+        app.tap("btn_confirm_delete")
+        app.wait_for("archive_empty")
 
 
 def package_of(apk: Path) -> str:

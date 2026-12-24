@@ -8,6 +8,7 @@ import io.buszi.kitchenlab.core.recipe.model.Quantity
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
+import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
@@ -19,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -108,6 +110,29 @@ class PlannedRecipeViewModelTest {
         viewModel.onEvent(PlannedRecipeEvent.Delete)
         assertEquals(PlannedRecipeUiState.Closed, viewModel.uiState.value)
         assertEquals(listOf("2"), repository.planned.value.map { it.id })
+    }
+
+    @Test
+    fun oneFinishedBeforeIsShownAsArchivedInItsSize() = test {
+        repository.planned.value = listOf(first.copy(finishedAt = dinner + 1.days, result = CookingResult(4, "More sage")))
+        assertEquals(ArchivedUi(dinner, CookingResult(4, "More sage")), state.archived)
+        assertEquals(1.6, state.scaled.factor, 1e-9)
+    }
+
+    @Test
+    fun theResultOfAnArchivedOneCanBeChangedAndItCanBeDeleted() = test {
+        repository.planned.value = listOf(first.copy(finishedAt = dinner - 1.days))
+        assertEquals(ArchivedUi(dinner - 1.days, CookingResult()), state.archived)
+        viewModel.onEvent(PlannedRecipeEvent.SaveResult(CookingResult(note = "Too salty")))
+        assertEquals(CookingResult(note = "Too salty"), state.archived?.result)
+        viewModel.onEvent(PlannedRecipeEvent.Delete)
+        assertEquals(PlannedRecipeUiState.Closed, viewModel.uiState.value)
+    }
+
+    @Test
+    fun anArchivedOneThatCannotBeReadKeepsItsResult() = test {
+        repository.planned.value = listOf(first.copy(recipe = null, finishedAt = dinner, result = CookingResult(2)))
+        assertEquals(PlannedRecipeUiState.Unreadable("Barley", ArchivedUi(dinner, CookingResult(2))), viewModel.uiState.value)
     }
 
     @Test

@@ -177,7 +177,7 @@
 
 **Bottom Bar:** Material 3 `NavigationBar` with `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height.
 
-1. **Recipe List:** `KitchenLabSearchBar` and the same tabs as in DoughLab fixed at the top, and below them the list of the selected tab. Search filters both tabs, and a tab without items shows an `EmptyState`, which says so if a search has matches in the other one.
+1. **Recipe List:** `KitchenLabSearchBar` and the same tabs as in DoughLab fixed at the top, and below them the list of the selected tab. Search filters both tabs, and a tab without items shows an `EmptyState`, which says so if a search has matches in the other one. Icon buttons beside the search open the tags and the archive (`ic_history`).
    * Opens on `Planned` if something is planned, else on `Recipes`. Planning a recipe leads to `Planned`, and finishing the last one or saving a new recipe to `Recipes`.
    * **Tags:** only on `Recipes`, a scrolling row of filter chips under the tabs for the tags in use. While any is chosen, a clear button stays at its start. If nothing matches, the `EmptyState` suggests choosing fewer.
    * **Planned:** compact cards with the title, when to eat it and a progress pill (`3/8 prepped`), the next one first.
@@ -193,6 +193,7 @@
    * The title, when to eat it (`Sat 26 Dec, 19:00`) and a progress pill (`3/8 prepped`). `Finish` in the top bar opens the finish sheet. The delete button next to it, for one planned by mistake, also asks.
    * The same scaling card. A changed size is saved and the ticks stay.
    * Ingredients with checkboxes, `Clear ticks` next to their heading once something is ticked, and the share button, disabled once everything is. Steps as on the recipe screen.
+   * **In the archive:** under the title the day with its year, the size (`Pearl barley 800 g · about 13 servings`) and a `ResultCard`. No scaling card, checkboxes, progress or share button, and only the delete button in the top bar.
 4. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.
    * Title, servings and an optional description, then tags, ingredients and steps. Both lists can be reordered, also with buttons and not only by dragging, and can have section headings.
    * Only one card is open at a time. The others show one or two lines, so a long recipe stays easy to follow. A card removed by mistake can be brought back with `Undo`.
@@ -201,7 +202,7 @@
    * Recognised amounts in steps and notes are highlighted in `primaryContainer` while they scale. Each is also a chip under the field, and tapping that turns its scaling off or on. A tap in the text itself only moves the cursor.
    * One ingredient with a single amount can be marked as the main one.
    * Mistakes are pointed out only after the first attempt to save, which also opens the first one.
-5. **Tags:** opened with the button next to the search on the recipe list.
+5. **Tags:** opened with the tag button next to the search on the recipe list.
    * The user's own tags come first, with `Add tag` under them, then the built-in ones by group. Each row has the number of its recipes. A name that is taken is pointed out while typing.
    * A tag's screen lists all recipes by title with checkboxes, and `Save` in the top bar. Leaving with unsaved changes asks first. The user's own tags can also be renamed and deleted there, and deleting asks. A new tag opens at once, so that its recipes can be chosen.
    * `Check recipes again` asks the phone's AI which recipes fit, and a new tag starts with it. A progress bar counts the recipes, with `Cancel` next to it. Then the list has the parts `Fit` (ticked), `Maybe`, `Already tagged` and `Other recipes`, the likeliest first in each. A line above says if names were compared because there is no AI.

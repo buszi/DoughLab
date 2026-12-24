@@ -12,20 +12,22 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.testing.exposeTestTags
 import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.archived_delete_message
+import io.buszi.kitchenlab.feature.recipes.resources.archived_delete_title
 import io.buszi.kitchenlab.feature.recipes.resources.dialog_cancel
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_delete
 import io.buszi.kitchenlab.feature.recipes.resources.planned_delete_message
 import io.buszi.kitchenlab.feature.recipes.resources.planned_delete_title
 import org.jetbrains.compose.resources.stringResource
 
-/** Asks before a recipe planned by mistake is removed for good. */
+/** Asks before a recipe planned by mistake, or a finished one, is removed for good. */
 @Composable
-internal fun DeletePlannedDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun DeletePlannedDialog(isArchived: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.exposeTestTags(),
-        title = { Text(stringResource(Res.string.planned_delete_title)) },
-        text = { Text(stringResource(Res.string.planned_delete_message)) },
+        title = { Text(stringResource(if (isArchived) Res.string.archived_delete_title else Res.string.planned_delete_title)) },
+        text = { Text(stringResource(if (isArchived) Res.string.archived_delete_message else Res.string.planned_delete_message)) },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
@@ -46,5 +48,11 @@ internal fun DeletePlannedDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 @PreviewLightDark
 @Composable
 private fun DeletePlannedDialogPreview() {
-    PreviewSurface { DeletePlannedDialog({}, {}) }
+    PreviewSurface { DeletePlannedDialog(isArchived = false, {}, {}) }
+}
+
+@PreviewLightDark
+@Composable
+private fun DeleteArchivedDialogPreview() {
+    PreviewSurface { DeletePlannedDialog(isArchived = true, {}, {}) }
 }

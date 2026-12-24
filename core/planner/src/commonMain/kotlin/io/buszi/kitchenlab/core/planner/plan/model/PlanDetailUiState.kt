@@ -3,6 +3,7 @@ package io.buszi.kitchenlab.core.planner.plan.model
 import io.buszi.kitchenlab.core.math.dough.DoughConfig
 import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
 import io.buszi.kitchenlab.core.model.topping.ToppingSet
+import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 
 sealed interface PlanDetailUiState {
     data object Loading : PlanDetailUiState
@@ -35,7 +36,7 @@ sealed interface PlanDetailUiState {
         val timer: PlanTimer,
         val isBaking: Boolean,
         val newBake: BakeScheduleUi? = null,
-        val archived: ArchivedBakeUi? = null,
+        val archived: ArchivedUi? = null,
     ) : PlanDetailUiState {
         private val knownToppings get() = toppingSets.flatMap { it.set.toppings } + portions.flatMap { it.toppings }
 

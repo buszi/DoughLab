@@ -66,7 +66,7 @@ internal fun PlanHeader(
         }
         plan.archived?.let {
             Text(
-                text = rememberDateFormat().dayAndYear(it.bakedAt),
+                text = rememberDateFormat().dayAndYear(it.cookedAt),
                 modifier = Modifier.testTag("plan_baked_on"),
                 style = MaterialTheme.typography.titleMedium.tabular(),
             )

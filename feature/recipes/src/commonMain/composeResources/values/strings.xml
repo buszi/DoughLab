@@ -235,4 +235,9 @@
     <string name="editor_tags_suggested">Suggested</string>
     <string name="editor_tags_none_fit">No other tags seem to fit</string>
     <string name="editor_tags_names">The phone’s AI couldn’t check all tags, so their names were compared.</string>
+    <string name="servings_fraction">%1$s servings</string>
+    <string name="recipe_archive_empty_hint">Planned recipes you finish will show up here.</string>
+    <string name="archived_delete">Delete from archive</string>
+    <string name="archived_delete_title">Delete from the archive?</string>
+    <string name="archived_delete_message">This dish, its rating and its note will be gone for good. Your saved recipes stay as they are.</string>
 </resources>

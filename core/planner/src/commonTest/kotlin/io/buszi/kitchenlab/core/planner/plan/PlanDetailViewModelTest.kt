@@ -11,7 +11,6 @@ import io.buszi.kitchenlab.core.planner.FakeToppingSetRepository
 import io.buszi.kitchenlab.core.planner.assistant.FakeAssistant
 import io.buszi.kitchenlab.core.planner.fakeRegistry
 import io.buszi.kitchenlab.core.planner.plan.component.parseGrams
-import io.buszi.kitchenlab.core.planner.plan.model.ArchivedBakeUi
 import io.buszi.kitchenlab.core.planner.plan.model.PlanDetailUiState
 import io.buszi.kitchenlab.core.planner.plan.model.PlanTimer
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingDraft
@@ -19,6 +18,7 @@ import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetDraft
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetOrigin
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetUi
 import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
+import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.core.ui.component.PrepTimelineStatus
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -290,7 +290,7 @@ class PlanDetailViewModelTest {
     fun aBakeFinishedBeforeIsShownAsArchived() = test {
         archive(CookingResult(4, "Less yeast"), finishedAt = bakeAt + 60.minutes)
 
-        assertEquals(ArchivedBakeUi(bakeAt, CookingResult(4, "Less yeast")), ready.archived)
+        assertEquals(ArchivedUi(bakeAt, CookingResult(4, "Less yeast")), ready.archived)
         assertFalse(ready.isBaking)
         assertEquals(PlanTimer.UNAVAILABLE, ready.timer)
         assertEquals(bakeAt, ready.steps.last().startAt)
@@ -299,7 +299,7 @@ class PlanDetailViewModelTest {
 
         // One finished early shows that day.
         archive(CookingResult(), finishedAt = bakeAt - 60.minutes)
-        assertEquals(bakeAt - 60.minutes, ready.archived?.bakedAt)
+        assertEquals(bakeAt - 60.minutes, ready.archived?.cookedAt)
     }
 
     @Test
