@@ -14,7 +14,7 @@ import io.buszi.kitchenlab.core.ui.component.SheetTitle
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_basket
 import io.buszi.kitchenlab.core.ui.theme.Spacing
-import io.buszi.kitchenlab.feature.recipes.component.ingredientSections
+import io.buszi.kitchenlab.feature.recipes.component.sheetIngredients
 import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_ingredients
@@ -37,7 +37,7 @@ private fun IngredientsSheetContent(scaled: ScaledRecipe) {
         contentPadding = PaddingValues(start = Spacing.screenHorizontal, end = Spacing.screenHorizontal, bottom = 16.dp),
     ) {
         item { SheetTitle(painterResource(CoreRes.drawable.ic_basket), stringResource(Res.string.recipe_ingredients), Modifier.padding(bottom = 8.dp)) }
-        ingredientSections(scaled)
+        sheetIngredients(scaled)
     }
 }
 

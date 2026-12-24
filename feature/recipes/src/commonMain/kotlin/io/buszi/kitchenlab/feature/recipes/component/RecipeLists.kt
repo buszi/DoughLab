@@ -29,6 +29,7 @@ import io.buszi.kitchenlab.core.recipe.model.StepSection
 import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.core.ui.component.IngredientRow
+import io.buszi.kitchenlab.core.ui.component.LazyListSegment
 import io.buszi.kitchenlab.core.ui.component.ListSegment
 import io.buszi.kitchenlab.core.ui.component.PartTitle
 import io.buszi.kitchenlab.core.ui.component.SegmentedList
@@ -65,21 +66,30 @@ internal fun LazyListScope.recipeIngredients(
             titleAction()
         }
     }
-    ingredientSections(scaled, tickedIds, onTick)
-}
-
-/** [recipeIngredients] without the heading. */
-internal fun LazyListScope.ingredientSections(
-    scaled: ScaledRecipe,
-    tickedIds: Set<String>? = null,
-    onTick: (ingredientId: String, isTicked: Boolean) -> Unit = { _, _ -> },
-) {
     var index = 0
     for (section in scaled.recipe.ingredientSections) {
         section.title?.let { title -> item { SectionTitle(title) } }
         val first = index
         if (section.ingredients.isNotEmpty()) {
             item { IngredientList(scaled, section.ingredients, first, tickedIds, onTick, Modifier.padding(top = 4.dp)) }
+        }
+        index += section.ingredients.size
+    }
+}
+
+/**
+ * All ingredients without the heading and nothing to tick, for a sheet. Each row is an item of its own, because the rows
+ * of a [SegmentedList] slip out of place while a sheet scrolls.
+ */
+internal fun LazyListScope.sheetIngredients(scaled: ScaledRecipe) {
+    var index = 0
+    for (section in scaled.recipe.ingredientSections) {
+        section.title?.let { title -> item { SectionTitle(title, Modifier.padding(bottom = 4.dp)) } }
+        val first = index
+        itemsIndexed(section.ingredients, key = { offset, _ -> "ingredient_${first + offset}" }) { offset, ingredient ->
+            LazyListSegment(offset, section.ingredients.size) {
+                IngredientItem(scaled, ingredient, isTicked = null, onTick = {}, testTag = "recipe_ingredient_${first + offset}")
+            }
         }
         index += section.ingredients.size
     }
