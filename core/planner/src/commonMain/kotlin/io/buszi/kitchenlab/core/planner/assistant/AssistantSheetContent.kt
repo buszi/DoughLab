@@ -50,12 +50,12 @@ import io.buszi.kitchenlab.core.planner.resources.assistant_not_set_up
 import io.buszi.kitchenlab.core.planner.resources.assistant_send
 import io.buszi.kitchenlab.core.planner.resources.assistant_waiting
 import io.buszi.kitchenlab.core.planner.resources.ic_send
-import io.buszi.kitchenlab.core.planner.resources.ic_sparkle
 import io.buszi.kitchenlab.core.ui.component.ShapeIcon
 import io.buszi.kitchenlab.core.ui.component.SheetTitle
 import io.buszi.kitchenlab.core.ui.component.SlideIn
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_schedule
+import io.buszi.kitchenlab.core.ui.resources.ic_sparkle
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -92,7 +92,7 @@ internal fun AssistantSheetContent(
             .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SheetTitle(painterResource(Res.drawable.ic_sparkle), stringResource(Res.string.ask_assistant))
+        SheetTitle(painterResource(CoreRes.drawable.ic_sparkle), stringResource(Res.string.ask_assistant))
         if (uiState.messages.isNotEmpty()) {
             Column(
                 modifier = Modifier.weight(1f, fill = false).verticalScroll(scrollState),
@@ -169,7 +169,7 @@ private fun Reply(reply: AssistantReply) {
     val isProblem = reply is AssistantReply.Problem
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ShapeIcon(
-            icon = painterResource(if (isProblem) CoreRes.drawable.ic_schedule else Res.drawable.ic_sparkle),
+            icon = painterResource(if (isProblem) CoreRes.drawable.ic_schedule else CoreRes.drawable.ic_sparkle),
             color = MaterialTheme.colorScheme.tertiaryContainer,
             tint = MaterialTheme.colorScheme.onTertiaryContainer,
         )

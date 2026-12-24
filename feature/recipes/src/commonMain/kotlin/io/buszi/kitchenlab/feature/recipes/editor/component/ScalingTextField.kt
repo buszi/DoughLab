@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.recipes.editor.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -25,8 +26,10 @@ import io.buszi.kitchenlab.core.recipe.model.TextPart
 import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import io.buszi.kitchenlab.core.recipe.text.retyped
 import io.buszi.kitchenlab.core.recipe.text.withScaling
+import io.buszi.kitchenlab.core.ui.component.Unfold
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_check
+import io.buszi.kitchenlab.core.ui.theme.PillShape
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.editor_amounts_hint
@@ -50,7 +53,9 @@ internal fun ScalingTextField(
     error: String? = null,
 ) {
     val current by rememberUpdatedState(value)
-    val highlight = SpanStyle(background = MaterialTheme.colorScheme.primaryContainer, color = MaterialTheme.colorScheme.onPrimaryContainer)
+    val highlight by rememberUpdatedState(
+        SpanStyle(background = MaterialTheme.colorScheme.primaryContainer, color = MaterialTheme.colorScheme.onPrimaryContainer),
+    )
     val amounts = value.parts.withIndex().filter { it.value is TextPart.Measured }
 
     Column(modifier) {
@@ -62,43 +67,51 @@ internal fun ScalingTextField(
             modifier = Modifier.fillMaxWidth(),
             error = error,
             isSingleLine = false,
-            outputTransformation = remember(value, highlight) { AmountHighlighter(value, highlight) },
+            outputTransformation = remember { AmountHighlighter({ current }, { highlight }) },
         )
-        if (amounts.isEmpty()) return@Column
-        Text(
-            text = stringResource(Res.string.editor_amounts_hint),
-            modifier = Modifier.padding(top = 8.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            amounts.forEachIndexed { number, (partIndex, part) ->
-                part as TextPart.Measured
-                FilterChip(
-                    selected = part.scales,
-                    onClick = { onValueChange(current.withScaling(partIndex, !part.scales)) },
-                    label = {
-                        val amount = part.written.orEmpty()
-                        Text(
-                            text = if (part.scales) amount else "$amount · ${stringResource(Res.string.editor_wont_scale)}",
-                            style = MaterialTheme.typography.labelLarge.tabular(),
-                        )
-                    },
-                    modifier = Modifier.testTag("${testTag}_amount_$number"),
-                    leadingIcon = if (part.scales) {
-                        { Icon(painterResource(CoreRes.drawable.ic_check), contentDescription = null) }
-                    } else {
-                        null
-                    },
+        Unfold(amounts.isNotEmpty()) {
+            Column {
+                Text(
+                    text = stringResource(Res.string.editor_amounts_hint),
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    amounts.forEachIndexed { number, (partIndex, part) ->
+                        part as TextPart.Measured
+                        FilterChip(
+                            selected = part.scales,
+                            onClick = { onValueChange(current.withScaling(partIndex, !part.scales)) },
+                            label = {
+                                val amount = part.written.orEmpty()
+                                Text(
+                                    text = if (part.scales) amount else "$amount · ${stringResource(Res.string.editor_wont_scale)}",
+                                    style = MaterialTheme.typography.labelLarge.tabular(),
+                                )
+                            },
+                            modifier = Modifier.testTag("${testTag}_amount_$number"),
+                            shape = PillShape,
+                            leadingIcon = if (part.scales) {
+                                { Icon(painterResource(CoreRes.drawable.ic_check), contentDescription = null) }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-/** Marks the amounts that scale, unless the field already has a newer text than [value]. */
-private class AmountHighlighter(private val value: ScalableText, private val style: SpanStyle) : OutputTransformation {
+/**
+ * Marks the amounts that scale, unless the field already has a newer text than [currentValue]. Keep one for as long as
+ * the field is shown: another one would interrupt the keyboard, and lose letters that are typed fast.
+ */
+private class AmountHighlighter(private val currentValue: () -> ScalableText, private val style: () -> SpanStyle) : OutputTransformation {
     override fun TextFieldBuffer.transformOutput() {
+        val value = currentValue()
         if (asCharSequence().toString() != value.written) return
         var start = 0
         for (part in value.parts) {
@@ -106,7 +119,7 @@ private class AmountHighlighter(private val value: ScalableText, private val sty
                 is TextPart.Plain -> part.text.length
                 is TextPart.Measured -> part.written.orEmpty().length
             }
-            if (part is TextPart.Measured && part.scales) addStyle(style, start, start + length)
+            if (part is TextPart.Measured && part.scales) addStyle(style(), start, start + length)
             start += length
         }
     }

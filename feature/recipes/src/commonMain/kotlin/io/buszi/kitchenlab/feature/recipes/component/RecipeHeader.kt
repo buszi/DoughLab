@@ -35,7 +35,7 @@ import org.jetbrains.compose.resources.painterResource
 
 /** The card at the top of a recipe, coloured by what kind of food it is. The main facts and buttons go in [content]. */
 @Composable
-internal fun RecipeHeader(title: String, look: RecipeLook, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun RecipeHeader(title: String, look: RecipeLook, modifier: Modifier = Modifier, titleTag: String = "recipe_heading", content: @Composable ColumnScope.() -> Unit) {
     val colors = look.tone.colors
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = colors.container, contentColor = colors.onContainer) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -49,7 +49,7 @@ internal fun RecipeHeader(title: String, look: RecipeLook, modifier: Modifier = 
                 ShapeIcon(painterResource(look.icon), colors.accent, colors.onAccent, size = 72.dp, shape = RecipeShape)
                 Text(
                     text = title,
-                    modifier = Modifier.weight(1f).semantics { heading() }.testTag("recipe_heading"),
+                    modifier = Modifier.weight(1f).semantics { heading() }.testTag(titleTag),
                     style = MaterialTheme.typography.headlineMedium,
                 )
             }

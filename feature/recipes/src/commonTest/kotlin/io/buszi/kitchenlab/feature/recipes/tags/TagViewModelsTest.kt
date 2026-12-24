@@ -10,6 +10,7 @@ import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeTagJudge
 import io.buszi.kitchenlab.feature.recipes.FakeTagRepository
 import io.buszi.kitchenlab.feature.recipes.TagRoute
+import io.buszi.kitchenlab.feature.recipes.look.look
 import io.buszi.kitchenlab.feature.recipes.tags.model.TagFit
 import io.buszi.kitchenlab.feature.recipes.tags.model.TagRecipeUi
 import io.buszi.kitchenlab.feature.recipes.tags.model.TagUiState
@@ -42,6 +43,7 @@ class TagViewModelsTest {
     )
     private val tags = FakeTagRepository("Family", recipes = recipes)
     private val judge = FakeTagJudge()
+    private val soup = BuiltInTag.SOUP.look!!
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -83,7 +85,7 @@ class TagViewModelsTest {
 
     @Test
     fun changesRecipesOnlyWhenSaved() = test("Family") { viewModel ->
-        assertEquals(listOf(TagRecipeUi("2", "Barszcz", false), TagRecipeUi("1", "Żurek", true)), viewModel.ready.recipes)
+        assertEquals(listOf(TagRecipeUi("2", "Barszcz", false, look = soup), TagRecipeUi("1", "Żurek", true, look = soup)), viewModel.ready.recipes)
         viewModel.onEvent(TagEvent.ChooseRecipe("2", isChosen = true))
         viewModel.onEvent(TagEvent.ChooseRecipe("1", isChosen = false))
         assertTrue(viewModel.ready.hasChanges)
@@ -115,8 +117,8 @@ class TagViewModelsTest {
                 listOf(
                     TagRecipeUi("4", "Bigos", true, TagFit.FITS),
                     TagRecipeUi("3", "Pierogi", false, TagFit.MAYBE),
-                    TagRecipeUi("1", "Żurek", false, TagFit.OTHER),
-                    TagRecipeUi("2", "Barszcz", false, TagFit.OTHER),
+                    TagRecipeUi("1", "Żurek", false, TagFit.OTHER, soup),
+                    TagRecipeUi("2", "Barszcz", false, TagFit.OTHER, soup),
                 ),
                 viewModel.ready.recipes,
             )

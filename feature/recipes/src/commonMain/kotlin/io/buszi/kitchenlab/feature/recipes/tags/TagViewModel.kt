@@ -12,6 +12,7 @@ import io.buszi.kitchenlab.core.database.repository.TagRepository
 import io.buszi.kitchenlab.core.model.text.withoutCaseAndDiacritics
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.feature.recipes.TagRoute
+import io.buszi.kitchenlab.feature.recipes.look.look
 import io.buszi.kitchenlab.feature.recipes.tags.model.TagDraft
 import io.buszi.kitchenlab.feature.recipes.tags.model.TagFit
 import io.buszi.kitchenlab.feature.recipes.tags.model.TagRecipeUi
@@ -65,7 +66,7 @@ internal class TagViewModel(
         TagUiState.Ready(
             tag = tag,
             recipes = recipes
-                .map { TagRecipeUi(it.id, it.title, it.id in chosenIds, draft.likelihoods?.let { found -> fit(found[it.id], it.id in savedIds) }) }
+                .map { TagRecipeUi(it.id, it.title, it.id in chosenIds, draft.likelihoods?.let { found -> fit(found[it.id], it.id in savedIds) }, it.tags.look()) }
                 .sortedWith(compareBy({ it.fit }, { -(draft.likelihoods?.get(it.id) ?: 0f) }, { it.title.withoutCaseAndDiacritics() })),
             allTags = tags,
             hasChanges = chosenIds != savedIds,

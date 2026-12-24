@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -24,6 +25,7 @@ import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import io.buszi.kitchenlab.core.ui.component.SegmentedControl
 import io.buszi.kitchenlab.core.ui.component.SegmentedOption
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.ic_star
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
 import io.buszi.kitchenlab.feature.recipes.editor.model.EntryProblem
@@ -41,7 +43,9 @@ import io.buszi.kitchenlab.feature.recipes.resources.editor_text_only
 import io.buszi.kitchenlab.feature.recipes.resources.editor_to
 import io.buszi.kitchenlab.feature.recipes.resources.editor_wont_scale_hint
 import io.buszi.kitchenlab.feature.recipes.resources.editor_words
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /** @param isMain whether the user chose it as the main one, even if its amount doesn't allow that now. */
 @Composable
@@ -137,6 +141,7 @@ private fun MainSwitch(isMain: Boolean, canBeMain: Boolean, onChange: (Boolean) 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(painterResource(CoreRes.drawable.ic_star), contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
         Column(Modifier.weight(1f)) {
             Text(stringResource(Res.string.editor_main), style = MaterialTheme.typography.bodyLarge)
             Text(

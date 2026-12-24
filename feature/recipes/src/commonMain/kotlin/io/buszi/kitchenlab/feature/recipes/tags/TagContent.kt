@@ -9,22 +9,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -38,6 +42,9 @@ import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.ai.tagging.TagCheckMethod
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
+import io.buszi.kitchenlab.core.ui.component.LazyListSegment
+import io.buszi.kitchenlab.core.ui.component.RoundedCheckbox
+import io.buszi.kitchenlab.core.ui.component.itemMotion
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
 import io.buszi.kitchenlab.core.ui.resources.ic_delete
@@ -46,6 +53,7 @@ import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.feature.recipes.component.PartTitle
 import io.buszi.kitchenlab.feature.recipes.format.builtInTagNames
 import io.buszi.kitchenlab.feature.recipes.format.tagName
+import io.buszi.kitchenlab.feature.recipes.look.colors
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.editor_save
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_back
@@ -67,7 +75,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun TagContent(uiState: TagUiState, onEvent: (TagEvent) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var isRenaming by rememberSaveable { mutableStateOf(false) }
@@ -81,20 +89,25 @@ internal fun TagContent(uiState: TagUiState, onEvent: (TagEvent) -> Unit, onBack
                     ready?.let { Text(tagName(it.tag), Modifier.testTag("tag_heading"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 },
                 navigationIcon = {
-                    IconButton(onBack, Modifier.testTag("btn_back")) {
+                    IconButton(onBack, IconButtonDefaults.shapes(), Modifier.testTag("btn_back")) {
                         Icon(painterResource(CoreRes.drawable.ic_arrow_back), stringResource(Res.string.recipe_back))
                     }
                 },
                 actions = {
                     if (ready?.tag is RecipeTag.Own) {
-                        IconButton({ isRenaming = true }, Modifier.testTag("btn_rename_tag")) {
+                        IconButton({ isRenaming = true }, IconButtonDefaults.shapes(), Modifier.testTag("btn_rename_tag")) {
                             Icon(painterResource(CoreRes.drawable.ic_edit), stringResource(Res.string.tag_rename))
                         }
-                        IconButton({ isDeleting = true }, Modifier.testTag("btn_delete_tag")) {
+                        IconButton({ isDeleting = true }, IconButtonDefaults.shapes(), Modifier.testTag("btn_delete_tag")) {
                             Icon(painterResource(CoreRes.drawable.ic_delete), stringResource(Res.string.tag_delete))
                         }
                     }
-                    TextButton({ onEvent(TagEvent.Save) }, Modifier.testTag("btn_save_tag"), enabled = ready?.hasChanges == true) {
+                    Button(
+                        onClick = { onEvent(TagEvent.Save) },
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.padding(end = 12.dp).testTag("btn_save_tag"),
+                        enabled = ready?.hasChanges == true,
+                    ) {
                         Text(stringResource(Res.string.editor_save))
                     }
                 },
@@ -121,16 +134,19 @@ internal fun TagContent(uiState: TagUiState, onEvent: (TagEvent) -> Unit, onBack
                 }
                 if (ready.recipes.isNotEmpty()) {
                     item(key = "check") {
-                        TagCheckCard(ready.check, ready.method, { onEvent(TagEvent.Check) }, { onEvent(TagEvent.CancelCheck) })
+                        TagCheckCard(ready.check, ready.method, { onEvent(TagEvent.Check) }, { onEvent(TagEvent.CancelCheck) }, Modifier.padding(bottom = 12.dp))
                     }
                 }
-                ready.recipes.forEachIndexed { index, recipe ->
-                    if (recipe.fit != null && recipe.fit != ready.recipes.getOrNull(index - 1)?.fit) {
-                        item(key = recipe.fit.name) { PartTitle(fitName(recipe.fit)) }
+                var first = 0
+                for ((fit, recipes) in ready.recipes.groupBy { it.fit }) {
+                    if (fit != null) item(key = fit.name) { PartTitle(fitName(fit), itemMotion()) }
+                    val start = first
+                    itemsIndexed(recipes, key = { _, recipe -> recipe.id }) { index, recipe ->
+                        LazyListSegment(index, recipes.size, isDone = recipe.isChosen) {
+                            RecipeRow(recipe, { onEvent(TagEvent.ChooseRecipe(recipe.id, it)) }, Modifier.testTag("tag_recipe_${start + index}"))
+                        }
                     }
-                    item(key = recipe.id) {
-                        RecipeRow(recipe, { onEvent(TagEvent.ChooseRecipe(recipe.id, it)) }, Modifier.testTag("tag_recipe_$index"))
-                    }
+                    first += recipes.size
                 }
             }
         }
@@ -177,15 +193,15 @@ private fun RecipeRow(recipe: TagRecipeUi, onChange: (isChosen: Boolean) -> Unit
         modifier = modifier
             .fillMaxWidth()
             .toggleable(value = recipe.isChosen, role = Role.Checkbox, onValueChange = onChange)
-            .heightIn(min = 52.dp)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .heightIn(min = 56.dp)
+            .padding(horizontal = Spacing.cardPadding, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(recipe.isChosen, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.secondary))
-        Text(recipe.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        RoundedCheckbox(recipe.isChosen)
+        Text(recipe.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Icon(painterResource(recipe.look.icon), contentDescription = null, tint = recipe.look.tone.colors.accent)
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @PreviewLightDark

@@ -745,7 +745,7 @@ Every task updates DESIGN.md, has previews in light and dark, and is checked wit
 
 ### Task 17.6: Recipe Editor, Import and Tags (`:feature:recipes`)
 
-* \[ \] **Task 17.6 Complete**
+* \[x\] **Task 17.6 Complete**
 * **Scope:**
   * The editor's cards open and close smoothly, and reordering lifts the card being moved. The import preview, the problems card and the tag screens get the new look.
 * **Acceptance Criteria:**

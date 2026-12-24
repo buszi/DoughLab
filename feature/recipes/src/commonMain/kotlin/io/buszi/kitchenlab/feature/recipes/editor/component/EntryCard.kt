@@ -1,24 +1,32 @@
 package io.buszi.kitchenlab.feature.recipes.editor.component
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -26,11 +34,16 @@ import io.buszi.kitchenlab.core.recipe.scaling.exact
 import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_delete
+import io.buszi.kitchenlab.core.ui.resources.ic_search
+import io.buszi.kitchenlab.core.ui.resources.ic_star
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
+import io.buszi.kitchenlab.feature.recipes.component.StatusLabel
+import io.buszi.kitchenlab.feature.recipes.component.StepNumber
 import io.buszi.kitchenlab.feature.recipes.component.WontScaleLabel
 import io.buszi.kitchenlab.feature.recipes.editor.model.DraftEntry
 import io.buszi.kitchenlab.feature.recipes.format.amountText
+import io.buszi.kitchenlab.feature.recipes.look.colors
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.editor_check
 import io.buszi.kitchenlab.feature.recipes.resources.editor_check_hint
@@ -46,6 +59,7 @@ import io.buszi.kitchenlab.feature.recipes.resources.editor_reorder
 import io.buszi.kitchenlab.feature.recipes.resources.ic_arrow_down
 import io.buszi.kitchenlab.feature.recipes.resources.ic_arrow_up
 import io.buszi.kitchenlab.feature.recipes.resources.ic_drag_handle
+import io.buszi.kitchenlab.feature.recipes.resources.ic_problem
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -56,6 +70,8 @@ import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
  * An ingredient, step or section. Shows one or two lines, and the [fields] when it is open.
  *
  * @param isUnclear whether it was pasted and not fully understood, so the user should check it.
+ * @param isDragging whether any card is being dragged, so that this one closes at once.
+ * @param stepNumber counted through the whole recipe, or null if this isn't a step.
  * @param dragModifier goes on the handle.
  * @param testTag tag of the row that opens and closes the card.
  */
@@ -72,66 +88,71 @@ internal fun EntryCard(
     testTag: String,
     modifier: Modifier = Modifier,
     dragModifier: Modifier = Modifier,
+    isDragging: Boolean = false,
+    stepNumber: Int? = null,
     fields: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = if (entry is DraftEntry.Heading) colors.surfaceContainerLow else colors.surfaceContainerLowest,
-        border = BorderStroke(
-            width = 1.dp,
-            color = when {
-                hasProblems -> colors.error
-                isUnclear -> colors.tertiary
-                else -> colors.outlineVariant
-            },
-        ),
+    val motion = MaterialTheme.motionScheme
+    EditorCard(
+        isOpen = isOpen,
+        modifier = modifier,
+        color = if (entry is DraftEntry.Heading) colors.surfaceContainerHigh else colors.surfaceContainerLowest,
+        mark = when {
+            hasProblems -> colors.error
+            isUnclear -> colors.tertiary
+            else -> null
+        },
     ) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(dragModifier.size(Spacing.minTouchTarget).testTag("${testTag}_handle"), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(Res.drawable.ic_drag_handle), stringResource(Res.string.editor_reorder), tint = colors.onSurfaceVariant)
-                }
-                Summary(
-                    entry = entry,
-                    isMain = isMain,
-                    hasProblems = hasProblems,
-                    isUnclear = isUnclear,
-                    isShort = isOpen,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(onClick = onToggle)
-                        .testTag(testTag)
-                        .heightIn(min = 56.dp)
-                        .padding(top = 8.dp, end = 12.dp, bottom = 8.dp),
-                )
-                if (isOpen) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(dragModifier.size(Spacing.minTouchTarget).testTag("${testTag}_handle"), contentAlignment = Alignment.Center) {
+                Icon(painterResource(Res.drawable.ic_drag_handle), stringResource(Res.string.editor_reorder), tint = colors.onSurfaceVariant)
+            }
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onToggle)
+                    .testTag(testTag)
+                    .heightIn(min = 60.dp)
+                    .padding(top = 8.dp, end = 12.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                stepNumber?.let { StepNumber(it, size = 36.dp) }
+                Summary(entry, isMain, hasProblems, isUnclear, isShort = isOpen, isInstant = isDragging, Modifier.weight(1f))
+            }
+            AnimatedVisibility(
+                visible = isOpen,
+                enter = expandHorizontally(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
+                exit = shrinkHorizontally(motion.defaultEffectsSpec()) + fadeOut(motion.fastEffectsSpec()),
+            ) {
+                Row(if (isOpen) Modifier else Modifier.clearAndSetSemantics {}) {
                     CardButton(Res.drawable.ic_arrow_up, Res.string.editor_move_up, "btn_move_up") { onMove(false) }
                     CardButton(Res.drawable.ic_arrow_down, Res.string.editor_move_down, "btn_move_down") { onMove(true) }
                     CardButton(CoreRes.drawable.ic_delete, Res.string.editor_remove, "btn_remove_entry", onRemove)
                 }
             }
-            if (isOpen) {
-                Column(Modifier.padding(start = Spacing.cardPadding, end = Spacing.cardPadding, bottom = Spacing.cardPadding)) {
-                    if (isUnclear) {
-                        Text(
-                            text = stringResource(Res.string.editor_check_hint),
-                            modifier = Modifier.padding(bottom = 12.dp).testTag("hint_unclear"),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.tertiary,
-                        )
-                    }
-                    fields()
+        }
+        FoldingFields(isOpen, isInstant = isDragging) {
+            Column(Modifier.padding(start = Spacing.cardPadding, end = Spacing.cardPadding, bottom = Spacing.cardPadding)) {
+                if (isUnclear) {
+                    Text(
+                        text = stringResource(Res.string.editor_check_hint),
+                        modifier = Modifier.padding(bottom = 12.dp).testTag("hint_unclear"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.tertiary,
+                    )
                 }
+                fields()
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CardButton(icon: DrawableResource, description: StringResource, testTag: String, onClick: () -> Unit) {
-    IconButton(onClick, Modifier.size(Spacing.minTouchTarget).testTag(testTag)) {
+    IconButton(onClick, IconButtonDefaults.shapes(), Modifier.size(Spacing.minTouchTarget).testTag(testTag)) {
         Icon(painterResource(icon), stringResource(description), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -144,6 +165,7 @@ private fun Summary(
     hasProblems: Boolean,
     isUnclear: Boolean,
     isShort: Boolean,
+    isInstant: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.Center) {
@@ -161,43 +183,37 @@ private fun Summary(
         }
         Text(
             text = title,
-            style = if (entry is DraftEntry.Heading) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (entry is DraftEntry.Heading) MaterialTheme.colorScheme.primary else Color.Unspecified,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (isShort) return@Column
-        if (details.isNotBlank()) {
-            Text(
-                text = details,
-                style = MaterialTheme.typography.bodyMedium.tabular(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        FoldingFields(!isShort, isInstant) {
+            Column {
+                if (details.isNotBlank()) {
+                    Text(
+                        text = details,
+                        style = MaterialTheme.typography.bodyMedium.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Labels(isMain, isTextOnly = entry is DraftEntry.Ingredient && entry.isTextOnly, isUnclear, hasProblems)
+            }
         }
-        if (isMain) {
-            Text(
-                text = stringResource(Res.string.editor_main),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.secondary,
-            )
-        }
-        if (entry is DraftEntry.Ingredient && entry.isTextOnly) WontScaleLabel(Modifier.padding(top = 4.dp))
-        if (isUnclear) {
-            Text(
-                text = stringResource(Res.string.editor_check),
-                modifier = Modifier.testTag("label_unclear"),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary,
-            )
-        }
-        if (hasProblems) {
-            Text(
-                text = stringResource(Res.string.editor_needs_correction),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
+    }
+}
+
+@Composable
+private fun Labels(isMain: Boolean, isTextOnly: Boolean, isUnclear: Boolean, hasProblems: Boolean) {
+    if (!isMain && !isTextOnly && !isUnclear && !hasProblems) return
+    val colors = MaterialTheme.colorScheme
+    FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (isMain) StatusLabel(stringResource(Res.string.editor_main), colors.secondaryContainer, colors.onSecondaryContainer, icon = CoreRes.drawable.ic_star)
+        if (isTextOnly) WontScaleLabel()
+        if (isUnclear) StatusLabel(stringResource(Res.string.editor_check), colors.tertiary, colors.onTertiary, Modifier.testTag("label_unclear"), CoreRes.drawable.ic_search)
+        if (hasProblems) StatusLabel(stringResource(Res.string.editor_needs_correction), colors.error, colors.onError, icon = Res.drawable.ic_problem)
     }
 }
 
@@ -219,7 +235,7 @@ private fun EntryCardPreview() {
     )
     PreviewSurface {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (entry in entries) EntryCard(entry, false, entry.id == "2", entry.id == "4", entry.id == "3", {}, {}, {}, "a") {}
+            for (entry in entries) EntryCard(entry, false, entry.id == "2", entry.id == "4", entry.id == "3", {}, {}, {}, "a", stepNumber = 1.takeIf { entry is DraftEntry.Step }) {}
             EntryCard(entries[0], true, false, false, true, {}, {}, {}, "a") { HeadingFields(DraftEntry.Heading("1", "Béchamel"), {}) }
         }
     }

@@ -18,13 +18,19 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -34,16 +40,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
+import io.buszi.kitchenlab.core.ui.component.ButtonIcon
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_add
+import io.buszi.kitchenlab.core.ui.resources.ic_basket
 import io.buszi.kitchenlab.core.ui.resources.ic_close
+import io.buszi.kitchenlab.core.ui.resources.ic_edit
 import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.feature.recipes.component.PartTitle
 import io.buszi.kitchenlab.feature.recipes.editor.component.DraftTextField
 import io.buszi.kitchenlab.feature.recipes.editor.component.EntryCard
 import io.buszi.kitchenlab.feature.recipes.editor.component.HeadingFields
@@ -76,11 +84,14 @@ import io.buszi.kitchenlab.feature.recipes.resources.editor_servings_wrong
 import io.buszi.kitchenlab.feature.recipes.resources.editor_steps
 import io.buszi.kitchenlab.feature.recipes.resources.editor_title
 import io.buszi.kitchenlab.feature.recipes.resources.editor_title_missing
+import io.buszi.kitchenlab.feature.recipes.resources.ic_meal
+import io.buszi.kitchenlab.feature.recipes.resources.ic_servings
+import io.buszi.kitchenlab.feature.recipes.resources.ic_steps
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun RecipeEditorContent(
     uiState: RecipeEditorUiState,
@@ -97,12 +108,17 @@ internal fun RecipeEditorContent(
             TopAppBar(
                 title = { Text(stringResource(if (uiState.isNew) Res.string.editor_new else Res.string.editor_edit), maxLines = 1) },
                 navigationIcon = {
-                    IconButton(onClose, Modifier.testTag("btn_close_editor")) {
+                    IconButton(onClose, IconButtonDefaults.shapes(), Modifier.testTag("btn_close_editor")) {
                         Icon(painterResource(CoreRes.drawable.ic_close), stringResource(Res.string.editor_close))
                     }
                 },
                 actions = {
-                    TextButton({ onEvent(RecipeEditorEvent.Save) }, Modifier.testTag("btn_save_recipe"), enabled = uiState.draft.isLoaded) {
+                    Button(
+                        onClick = { onEvent(RecipeEditorEvent.Save) },
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.padding(end = 12.dp).testTag("btn_save_recipe"),
+                        enabled = uiState.draft.isLoaded,
+                    ) {
                         Text(stringResource(Res.string.editor_save))
                     }
                 },
@@ -120,12 +136,22 @@ internal fun RecipeEditorContent(
 @Composable
 private fun EditorList(
     uiState: RecipeEditorUiState,
-    onEvent: (RecipeEditorEvent) -> Unit,
+    onEditorEvent: (RecipeEditorEvent) -> Unit,
     onPaste: () -> Unit,
     listState: LazyListState,
 ) {
     val draft = uiState.draft
-    val reorderState = rememberReorderState(listState) { id, targetId -> onEvent(RecipeEditorEvent.MoveEntryTo(id, targetId)) }
+    val reorderState = rememberReorderState(listState) { id, targetId -> onEditorEvent(RecipeEditorEvent.MoveEntryTo(id, targetId)) }
+    val onEvent = { event: RecipeEditorEvent ->
+        when (event) {
+            is RecipeEditorEvent.MoveEntry, is RecipeEditorEvent.RemoveEntry -> reorderState.slidesItems = true
+            is RecipeEditorEvent.OpenEntry, RecipeEditorEvent.AddIngredient, RecipeEditorEvent.AddIngredientHeading,
+            RecipeEditorEvent.AddStep, RecipeEditorEvent.AddStepHeading,
+            -> reorderState.slidesItems = false
+            else -> Unit
+        }
+        onEditorEvent(event)
+    }
     LazyColumn(
         modifier = Modifier.widthIn(max = 640.dp).fillMaxSize().testTag("editor_list"),
         state = listState,
@@ -135,7 +161,7 @@ private fun EditorList(
         // [itemIndexOf] depends on the order of these.
         item(key = "basics") { BasicFields(draft, uiState.problems, onEvent, onPaste) }
         item(key = "tags") { TagsCard(draft, uiState.ownTags, onEvent) }
-        item(key = "ingredients_title") { ListTitle(stringResource(Res.string.editor_ingredients)) }
+        item(key = "ingredients_title") { PartTitle(stringResource(Res.string.editor_ingredients), icon = CoreRes.drawable.ic_basket) }
         entries(draft.ingredients, "ingredient", uiState, reorderState, onEvent)
         item(key = "ingredients_add") {
             AddButtons(
@@ -145,7 +171,7 @@ private fun EditorList(
                 onAddSection = { onEvent(RecipeEditorEvent.AddIngredientHeading) },
             )
         }
-        item(key = "steps_title") { ListTitle(stringResource(Res.string.editor_steps)) }
+        item(key = "steps_title") { PartTitle(stringResource(Res.string.editor_steps), icon = Res.drawable.ic_steps) }
         entries(draft.steps, "step", uiState, reorderState, onEvent)
         item(key = "steps_add") {
             AddButtons(
@@ -176,49 +202,52 @@ private fun BasicFields(draft: RecipeDraft, problems: DraftProblems, onEvent: (R
         if (draft.unclearIds.isNotEmpty()) UnclearCard(draft.unclearIds.size, onShow = { onEvent(RecipeEditorEvent.ShowUnclear) })
         // A field keeps its own text, so pasting and undoing it need new fields.
         key(draft.isWaitingForPaste) {
-            DraftTextField(
-                text = draft.title,
-                onTextChange = { onEvent(RecipeEditorEvent.ChangeTitle(it)) },
-                label = stringResource(Res.string.editor_title),
-                testTag = "input_recipe_title",
-                modifier = Modifier.fillMaxWidth(),
-                error = stringResource(Res.string.editor_title_missing).takeIf { problems.hasNoTitle },
-            )
-            DraftTextField(
-                text = draft.servings,
-                onTextChange = { onEvent(RecipeEditorEvent.ChangeServings(it)) },
-                label = stringResource(Res.string.editor_servings),
-                testTag = "input_servings",
-                modifier = Modifier.fillMaxWidth(),
-                error = stringResource(Res.string.editor_servings_wrong).takeIf { problems.hasWrongServings },
-                keyboardType = KeyboardType.Number,
-            )
-            DraftTextField(
-                text = draft.description,
-                onTextChange = { onEvent(RecipeEditorEvent.ChangeDescription(it)) },
-                label = stringResource(Res.string.editor_description),
-                testTag = "input_description",
-                modifier = Modifier.fillMaxWidth(),
-                hint = stringResource(Res.string.editor_description_hint),
-                isSingleLine = false,
-            )
+            Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, MaterialTheme.colorScheme.surfaceContainerLow) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DraftTextField(
+                        text = draft.title,
+                        onTextChange = { onEvent(RecipeEditorEvent.ChangeTitle(it)) },
+                        label = stringResource(Res.string.editor_title),
+                        testTag = "input_recipe_title",
+                        modifier = Modifier.fillMaxWidth(),
+                        error = stringResource(Res.string.editor_title_missing).takeIf { problems.hasNoTitle },
+                        icon = Res.drawable.ic_meal,
+                    )
+                    DraftTextField(
+                        text = draft.servings,
+                        onTextChange = { onEvent(RecipeEditorEvent.ChangeServings(it)) },
+                        label = stringResource(Res.string.editor_servings),
+                        testTag = "input_servings",
+                        modifier = Modifier.fillMaxWidth(),
+                        error = stringResource(Res.string.editor_servings_wrong).takeIf { problems.hasWrongServings },
+                        keyboardType = KeyboardType.Number,
+                        icon = Res.drawable.ic_servings,
+                    )
+                    DraftTextField(
+                        text = draft.description,
+                        onTextChange = { onEvent(RecipeEditorEvent.ChangeDescription(it)) },
+                        label = stringResource(Res.string.editor_description),
+                        testTag = "input_description",
+                        modifier = Modifier.fillMaxWidth(),
+                        hint = stringResource(Res.string.editor_description_hint),
+                        isSingleLine = false,
+                        icon = CoreRes.drawable.ic_edit,
+                    )
+                }
+            }
         }
     }
 }
 
-@Composable
-private fun ListTitle(text: String) {
-    Text(text, Modifier.padding(top = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-}
-
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AddButtons(label: String, testTag: String, onAdd: () -> Unit, onAddSection: () -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onAdd, Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_add_$testTag")) {
-            Icon(painterResource(CoreRes.drawable.ic_add), contentDescription = null)
-            Text(label, Modifier.padding(start = 8.dp))
+        FilledTonalButton(onAdd, ButtonDefaults.shapes(), Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_add_$testTag")) {
+            ButtonIcon(CoreRes.drawable.ic_add)
+            Text(label)
         }
-        TextButton(onAddSection, Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_add_${testTag}_section")) {
+        TextButton(onAddSection, ButtonDefaults.shapes(), Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_add_${testTag}_section")) {
             Text(stringResource(Res.string.editor_add_section))
         }
     }
@@ -245,8 +274,17 @@ private fun LazyListScope.entries(
             onMove = { onEvent(RecipeEditorEvent.MoveEntry(entry.id, isDown = it)) },
             onRemove = { onEvent(RecipeEditorEvent.RemoveEntry(entry.id)) },
             testTag = "${type}_$index",
+            isDragging = reorderState.heldId != null,
+            stepNumber = (entry as? DraftEntry.Step)?.let { entries.take(index + 1).count { it is DraftEntry.Step } },
             modifier = reorderable(reorderState, entry.id),
-            dragModifier = Modifier.dragHandle(reorderState, entry.id, onStart = { onEvent(RecipeEditorEvent.OpenEntry(null)) }),
+            dragModifier = Modifier.dragHandle(
+                state = reorderState,
+                id = entry.id,
+                onStart = {
+                    onEvent(RecipeEditorEvent.OpenEntry(null))
+                    reorderState.slidesItems = true
+                },
+            ),
         ) {
             val onChange = { changed: DraftEntry -> onEvent(RecipeEditorEvent.ChangeEntry(changed)) }
             when (entry) {

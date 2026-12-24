@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.buszi.kitchenlab.core.recipe.model.RecipeStep
@@ -51,11 +52,11 @@ internal fun StepItem(number: Int, step: RecipeStep, modifier: Modifier = Modifi
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StepNumber(number: Int) {
-    Box(Modifier.size(52.dp).background(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Cookie9Sided.toShape()), contentAlignment = Alignment.Center) {
+internal fun StepNumber(number: Int, modifier: Modifier = Modifier, size: Dp = 52.dp) {
+    Box(modifier.size(size).background(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Cookie9Sided.toShape()), contentAlignment = Alignment.Center) {
         Text(
             text = rememberNumberFormat().format(number.toDouble()),
-            style = MaterialTheme.typography.titleLarge.tabular(),
+            style = (if (size < 52.dp) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleLarge).tabular(),
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             fontWeight = FontWeight.Bold,
         )

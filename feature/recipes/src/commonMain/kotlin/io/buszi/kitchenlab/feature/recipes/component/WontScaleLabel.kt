@@ -2,8 +2,6 @@ package io.buszi.kitchenlab.feature.recipes.component
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -16,18 +14,12 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun WontScaleLabel(modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.testTag("label_wont_scale"),
-        shape = MaterialTheme.shapes.small,
+    StatusLabel(
+        text = stringResource(Res.string.editor_wont_scale),
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-    ) {
-        Text(
-            text = stringResource(Res.string.editor_wont_scale),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelSmall,
-        )
-    }
+        modifier = modifier.testTag("label_wont_scale"),
+    )
 }
 
 @PreviewLightDark

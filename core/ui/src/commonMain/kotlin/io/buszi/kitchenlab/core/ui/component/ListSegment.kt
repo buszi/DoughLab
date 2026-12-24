@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -46,7 +48,7 @@ fun SegmentedList(modifier: Modifier = Modifier, content: @Composable SegmentedL
         LaunchedEffect(scope) { scope.isShown = true }
         // At the same pace as the rows, so that what is below doesn't cover them.
         val height = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
-        Column(modifier.fillMaxWidth().then(height), Arrangement.spacedBy(2.dp)) { scope.content() }
+        Column(modifier.fillMaxWidth().then(height), Arrangement.spacedBy(GAP)) { scope.content() }
     }
 }
 
@@ -64,6 +66,31 @@ fun SegmentedListScope.ListSegment(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    val motion = MaterialTheme.motionScheme
+    val alpha = remember { Animatable(if (isShown) 0f else 1f) }
+    LaunchedEffect(alpha) { alpha.animateTo(1f, motion.defaultEffectsSpec()) }
+    val rowModifier = Modifier
+        .animateBounds(lookahead, boundsTransform = { _, _ -> motion.defaultSpatialSpec() })
+        .graphicsLayer { this.alpha = alpha.value }
+        .then(modifier)
+    Segment(index, count, rowModifier, isDone, onClick, content)
+}
+
+/** The same as an item of its own, for lists that can be long. The items need keys, and no space between them. */
+@Composable
+fun LazyItemScope.LazyListSegment(
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
+    isDone: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    Segment(index, count, itemMotion().padding(top = if (index == 0) 0.dp else GAP).then(modifier), isDone, onClick, content)
+}
+
+@Composable
+private fun Segment(index: Int, count: Int, modifier: Modifier, isDone: Boolean, onClick: (() -> Unit)?, content: @Composable () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     val isPressed by interactions.collectIsPressedAsState()
     val isAlone = isDone || isPressed
@@ -76,14 +103,7 @@ fun SegmentedListScope.ListSegment(
     // The spatial springs overshoot, and corners can't be negative.
     val shape = RoundedCornerShape(topStart = top.coerceAtLeast(0.dp), topEnd = top.coerceAtLeast(0.dp), bottomStart = bottom.coerceAtLeast(0.dp), bottomEnd = bottom.coerceAtLeast(0.dp))
     val contentColor = MaterialTheme.colorScheme.onSurface
-    val motion = MaterialTheme.motionScheme
-    val alpha = remember { Animatable(if (isShown) 0f else 1f) }
-    LaunchedEffect(alpha) { alpha.animateTo(1f, motion.defaultEffectsSpec()) }
-    val rowModifier = Modifier
-        .animateBounds(lookahead, boundsTransform = { _, _ -> motion.defaultSpatialSpec() })
-        .graphicsLayer { this.alpha = alpha.value }
-        .then(modifier)
-        .fillMaxWidth()
+    val rowModifier = modifier.fillMaxWidth()
     if (onClick == null) {
         Surface(rowModifier, shape, color, contentColor, content = content)
     } else {
@@ -97,6 +117,7 @@ private fun corner(isRound: Boolean) = animateDpAsState(if (isRound) ROUND else 
 /** As the theme's `large` shape. */
 private val ROUND: Dp = 24.dp
 private val STRAIGHT: Dp = 6.dp
+private val GAP: Dp = 2.dp
 
 @PreviewLightDark
 @Composable

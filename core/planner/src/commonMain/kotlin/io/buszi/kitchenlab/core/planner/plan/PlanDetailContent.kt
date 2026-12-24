@@ -49,7 +49,6 @@ import io.buszi.kitchenlab.core.planner.resources.bake_delete
 import io.buszi.kitchenlab.core.planner.resources.bake_finish_message
 import io.buszi.kitchenlab.core.planner.resources.bake_finish_title
 import io.buszi.kitchenlab.core.planner.resources.delete_plan
-import io.buszi.kitchenlab.core.planner.resources.ic_sparkle
 import io.buszi.kitchenlab.core.planner.resources.navigate_back
 import io.buszi.kitchenlab.core.planner.resources.plan_not_found
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
@@ -62,6 +61,7 @@ import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_arrow_back
 import io.buszi.kitchenlab.core.ui.resources.ic_delete
 import io.buszi.kitchenlab.core.ui.resources.ic_search
+import io.buszi.kitchenlab.core.ui.resources.ic_sparkle
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -97,7 +97,7 @@ internal fun PlanDetailContent(
             if (plan != null && plan.archived == null && onAskAssistant != null) {
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(Res.string.ask_assistant)) },
-                    icon = { Icon(painterResource(Res.drawable.ic_sparkle), contentDescription = null) },
+                    icon = { Icon(painterResource(CoreRes.drawable.ic_sparkle), contentDescription = null) },
                     onClick = onAskAssistant,
                     modifier = Modifier.testTag("fab_ask_assistant"),
                     shape = CircleShape,

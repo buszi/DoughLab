@@ -2,11 +2,13 @@ package io.buszi.kitchenlab.feature.recipes.editor.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,12 +28,15 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.theme.tabular
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 /**
  * A text field with a state of its own, so that fast typing loses nothing. After it is first shown, [text] can be
  * changed only by typing.
  *
  * @param error what is wrong, or null.
+ * @param icon shown in front of the text.
  */
 @Composable
 internal fun DraftTextField(
@@ -45,6 +50,7 @@ internal fun DraftTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     isSingleLine: Boolean = true,
     outputTransformation: OutputTransformation? = null,
+    icon: DrawableResource? = null,
 ) {
     val state = remember { TextFieldState(text) }
     val currentOnTextChange by rememberUpdatedState(onTextChange)
@@ -58,6 +64,7 @@ internal fun DraftTextField(
         modifier = modifier.testTag(testTag),
         textStyle = MaterialTheme.typography.bodyLarge.let { if (isNumber) it.tabular() else it },
         label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = icon?.let { { Icon(painterResource(it), contentDescription = null, tint = MaterialTheme.colorScheme.primary) } },
         supportingText = supportingText?.let { { Text(it) } },
         isError = error != null,
         outputTransformation = outputTransformation,
