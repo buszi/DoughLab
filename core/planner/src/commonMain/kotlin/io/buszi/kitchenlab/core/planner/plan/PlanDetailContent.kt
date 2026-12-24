@@ -80,7 +80,8 @@ internal fun PlanDetailContent(
     initialTab: PlanTab = PlanTab.TOPPINGS,
     areNotificationsOff: Boolean = false,
 ) {
-    var tab by rememberSaveable { mutableStateOf(initialTab) }
+    // Starts again with the timeline when the plan turns into a bake.
+    var tab by rememberSaveable(initialTab) { mutableStateOf(initialTab) }
     var isAddingItem by rememberSaveable { mutableStateOf(false) }
     var isDeleting by rememberSaveable { mutableStateOf(false) }
     var openPortion by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -156,10 +157,8 @@ internal fun PlanDetailContent(
             onDismiss = { isAddingItem = false },
         )
     }
-    openPortion?.let { portion ->
-        if (plan != null) ToppingsSheet(plan, portion, onEvent, onClose = { openPortion = null })
-    }
-    plan?.newBake?.let { StartBakingSheet(it, onEvent) }
+    if (plan != null) ToppingsSheet(plan, openPortion, onEvent, onClose = { openPortion = null })
+    StartBakingSheet(plan?.newBake, onEvent)
     FinishSheet(
         isOpen = isFinishing,
         title = stringResource(Res.string.bake_finish_title),

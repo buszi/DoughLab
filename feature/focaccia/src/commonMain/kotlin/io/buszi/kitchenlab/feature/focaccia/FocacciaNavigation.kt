@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import io.buszi.kitchenlab.core.planner.plan.PlanDetailScreen
 import io.buszi.kitchenlab.core.planner.plan.model.PlanTab
+import io.buszi.kitchenlab.core.ui.navigation.ContinuedRoute
 import io.buszi.kitchenlab.feature.focaccia.calculator.FocacciaCalculatorScreen
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
@@ -17,9 +18,16 @@ data object FocacciaCalculatorRoute : NavKey
  * One saved plan, or one bake.
  *
  * @property showTimeline opens the timeline instead of the toppings.
+ * @property startedFrom the plan whose screen turned into this bake.
  */
 @Serializable
-data class FocacciaPlanRoute(val planId: String, val showTimeline: Boolean = false) : NavKey
+data class FocacciaPlanRoute(
+    val planId: String,
+    val showTimeline: Boolean = false,
+    val startedFrom: String? = null,
+) : NavKey, ContinuedRoute {
+    override val cardRoute get() = copy(startedFrom = null)
+}
 
 /** Lets the back stack be saved and restored. Every route of this feature must be listed. */
 val focacciaRoutes = SerializersModule {
@@ -37,13 +45,13 @@ fun EntryProviderScope<NavKey>.focacciaEntries(onOpen: (route: NavKey) -> Unit, 
             onPlanSaved = { planId -> onReplace(FocacciaPlanRoute(planId)) },
         )
     }
-    entry<FocacciaPlanRoute> { route ->
+    entry<FocacciaPlanRoute>(clazzContentKey = { it.startedFrom ?: it.planId }) { route ->
         PlanDetailScreen(
             planId = route.planId,
             initialTab = if (route.showTimeline) PlanTab.TIMELINE else PlanTab.TOPPINGS,
             onBack = onBack,
             onOpenBake = { bakeId -> onOpen(FocacciaPlanRoute(bakeId)) },
-            onBakeStarted = { bakeId -> onReplace(FocacciaPlanRoute(bakeId, showTimeline = true)) },
+            onBakeStarted = { bakeId -> onReplace(FocacciaPlanRoute(bakeId, showTimeline = true, startedFrom = route.planId)) },
         )
     }
 }

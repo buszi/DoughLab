@@ -57,8 +57,7 @@ private fun ResultSheet(
 ) {
     var rating by rememberSaveable(initial) { mutableStateOf(initial.rating) }
     var note by rememberSaveable(initial) { mutableStateOf(initial.note) }
-    if (!isOpen) return
-    KitchenLabSheet(onDismiss) {
+    KitchenLabSheet(isOpen, onDismiss) {
         ResultSheetContent(
             title = title,
             message = message,

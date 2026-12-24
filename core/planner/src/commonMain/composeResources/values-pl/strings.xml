@@ -130,7 +130,7 @@
     <string name="topping_row_name">Składnik</string>
     <string name="topping_row_grams">Gramy</string>
     <string name="topping_staple">Zawsze w domu</string>
-    <string name="topping_add_row">+ Dodaj składnik</string>
+    <string name="topping_add_row">Dodaj składnik</string>
     <string name="toppings_delete">Usuń z mojej listy</string>
     <string name="toppings_restore">Przywróć oryginał</string>
     <string name="dialog_close">Zamknij</string>

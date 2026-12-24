@@ -56,12 +56,13 @@ import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 @Composable
 internal fun FermentationSheet(
+    isOpen: Boolean,
     uiState: CalculatorUiState<DoughConfig>,
     onEvent: (CalculatorEvent) -> Unit,
     totalHoursPresets: List<Double>,
     onDismiss: () -> Unit,
 ) {
-    KitchenLabSheet(onDismiss = onDismiss) {
+    KitchenLabSheet(isOpen, onDismiss) {
         FermentationSheetContent(uiState, onEvent, totalHoursPresets)
     }
 }

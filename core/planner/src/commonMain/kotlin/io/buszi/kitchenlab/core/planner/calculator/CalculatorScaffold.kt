@@ -105,9 +105,7 @@ fun CalculatorScaffold(
             }
         }
     }
-    if (isFermentationOpen) {
-        FermentationSheet(uiState, onEvent, totalHoursPresets, onDismiss = { isFermentationOpen = false })
-    }
+    FermentationSheet(isFermentationOpen, uiState, onEvent, totalHoursPresets, onDismiss = { isFermentationOpen = false })
     if (isSaveOpen) {
         SavePlanDialog(
             onSave = { title ->

@@ -118,7 +118,7 @@ internal fun RecipeContent(
             }
         }
     }
-    (uiState as? RecipeUiState.Ready)?.newPlan?.let { PlanSheet(it, onEvent) }
+    PlanSheet((uiState as? RecipeUiState.Ready)?.newPlan, onEvent)
 }
 
 @Composable

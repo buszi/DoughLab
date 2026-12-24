@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import io.buszi.kitchenlab.core.ui.navigation.LocalScreenTransition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filter
@@ -47,18 +48,20 @@ class TabPagerState internal constructor(
         onSelect(index)
     }
 
-    /** Follows a tab chosen by the ViewModel. */
-    internal fun follow(index: Int) {
+    /** Follows a tab chosen by the ViewModel, at once if the screen itself is still [appearing][isAppearing]. */
+    internal fun follow(index: Int, isAppearing: Boolean) {
         // The pages are already there or on their way, and the user may be swiping on.
-        if (index != movedTo && index != swipedTo) moveTo(index)
+        if (index != movedTo && index != swipedTo) moveTo(index, isAnimated = !isAppearing)
     }
 
-    private fun moveTo(index: Int) {
+    private fun moveTo(index: Int, isAnimated: Boolean = true) {
         movedTo = index
         swipedTo = null
         // Moving to the page it is still on would do nothing, and leave an earlier movement running.
         movement?.cancel()
-        movement = scope.launch { pagerState.animateScrollToPage(index, animationSpec = animation) }
+        movement = scope.launch {
+            if (isAnimated) pagerState.animateScrollToPage(index, animationSpec = animation) else pagerState.scrollToPage(index)
+        }
     }
 
     internal suspend fun reportSwipes() {
@@ -79,7 +82,8 @@ class TabPagerState internal constructor(
 }
 
 /**
- * Keeps the pages on the chosen tab, whoever chooses it: a tap, a swipe or the ViewModel.
+ * Keeps the pages on the chosen tab, whoever chooses it: a tap, a swipe or the ViewModel. Pages don't slide while the whole
+ * screen is still appearing, or a card that the last screen shrinks into would come from the side.
  *
  * @param onSelect called when the user has tapped a tab or swiped to it.
  */
@@ -92,7 +96,8 @@ fun rememberTabPagerState(selectedIndex: Int, tabCount: Int, onSelect: (index: I
     val currentOnSelect = rememberUpdatedState(onSelect)
     val state = remember(pagerState, animation) { TabPagerState(pagerState, scope, animation, onSelect = { currentOnSelect.value(it) }) }
 
-    LaunchedEffect(state, selectedIndex) { state.follow(selectedIndex) }
+    val screen = LocalScreenTransition.current?.visibility?.transition
+    LaunchedEffect(state, selectedIndex) { state.follow(selectedIndex, isAppearing = screen != null && screen.currentState != screen.targetState) }
     LaunchedEffect(state) { state.reportSwipes() }
     return state
 }

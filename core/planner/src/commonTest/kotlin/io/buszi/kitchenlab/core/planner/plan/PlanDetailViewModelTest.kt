@@ -229,6 +229,16 @@ class PlanDetailViewModelTest {
     }
 
     @Test
+    fun aBakeCannotBeBakedAgain() = test {
+        viewModel.onEvent(PlanDetailEvent.ScheduleBake)
+        viewModel.onEvent(PlanDetailEvent.StartBaking)
+
+        assertNull(ready.newBake)
+        // The plan and this bake.
+        assertEquals(2, repository.plans.value.size)
+    }
+
+    @Test
     fun warnsAboutALateStartAndRefusesAPastBake() = test(isBaking = false) {
         viewModel.onEvent(PlanDetailEvent.ScheduleBake)
         viewModel.onEvent(PlanDetailEvent.MoveBakeDay(-1))

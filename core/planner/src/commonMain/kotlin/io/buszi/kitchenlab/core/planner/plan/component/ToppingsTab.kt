@@ -47,6 +47,7 @@ import io.buszi.kitchenlab.core.ui.component.SegmentedList
 import io.buszi.kitchenlab.core.ui.component.SegmentedListScope
 import io.buszi.kitchenlab.core.ui.component.ShapeIcon
 import io.buszi.kitchenlab.core.ui.component.ShareListButton
+import io.buszi.kitchenlab.core.ui.component.Unfold
 import io.buszi.kitchenlab.core.ui.format.gramsText
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_add
@@ -103,7 +104,7 @@ internal fun ToppingsTab(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (plan.shoppingList.isNotEmpty()) {
-            if (plan.isBaking) ShoppingProgress(ready = plan.shoppingList.count { it.isChecked }, total = plan.shoppingList.size)
+            Unfold(plan.isBaking) { ShoppingProgress(ready = plan.shoppingList.count { it.isChecked }, total = plan.shoppingList.size) }
             SegmentedList {
                 plan.shoppingList.forEachIndexed { index, item ->
                     key(item.id) {

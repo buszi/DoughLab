@@ -19,6 +19,11 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
@@ -35,18 +40,42 @@ import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import org.jetbrains.compose.resources.painterResource
 
-/** A sheet from the bottom, always fully open. Put a [SheetContent] in it. */
+/**
+ * A sheet from the bottom, always fully open. Put a [SheetContent] in it.
+ *
+ * Keep it in the composition while it is closed, or it disappears at once instead of sliding away.
+ *
+ * @param shown what the sheet is about, or null to close it. It keeps showing the last value while it slides away.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun KitchenLabSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+fun <T : Any> KitchenLabSheet(shown: T?, onDismiss: () -> Unit, content: @Composable (T) -> Unit) {
+    val sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+    var closing by remember { mutableStateOf<T?>(null) }
+    LaunchedEffect(shown) {
+        if (shown != null) {
+            // Opened again before it was gone.
+            if (closing != null && sheetState.targetValue == SheetValue.Hidden) sheetState.show()
+            closing = shown
+        } else if (closing != null) {
+            sheetState.hide()
+            closing = null
+        }
+    }
+    val value = shown ?: closing ?: return
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
+        sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
     ) {
-        Column(Modifier.exposeTestTags()) { content() }
+        Column(Modifier.exposeTestTags()) { content(value) }
     }
 }
+
+/** For a sheet that is only open or closed. */
+@Composable
+fun KitchenLabSheet(isOpen: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) =
+    KitchenLabSheet(Unit.takeIf { isOpen }, onDismiss) { content() }
 
 /**
  * What every sheet looks like: an icon and a title on top, and the rest scrolling with them. On its own, so that it can
@@ -70,10 +99,7 @@ fun SheetContent(
             .padding(start = Spacing.screenHorizontal, end = Spacing.screenHorizontal, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            ShapeIcon(icon, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, size = 56.dp)
-            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-        }
+        SheetTitle(icon, title)
         if (message != null) {
             Text(
                 text = message,
@@ -83,6 +109,15 @@ fun SheetContent(
             )
         }
         content()
+    }
+}
+
+/** The top of a [SheetContent], for a sheet that scrolls in its own way. */
+@Composable
+fun SheetTitle(icon: Painter, title: String, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        ShapeIcon(icon, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, size = 56.dp)
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
     }
 }
 

@@ -20,6 +20,7 @@ import io.buszi.kitchenlab.core.ui.component.DayAndTimeSteppers
 import io.buszi.kitchenlab.core.ui.component.KitchenLabSheet
 import io.buszi.kitchenlab.core.ui.component.SheetButton
 import io.buszi.kitchenlab.core.ui.component.SheetContent
+import io.buszi.kitchenlab.core.ui.component.Unfold
 import io.buszi.kitchenlab.core.ui.format.durationText
 import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
@@ -29,11 +30,15 @@ import kotlin.time.Instant
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Picks when to bake a saved plan. */
+/**
+ * Picks when to bake a saved plan.
+ *
+ * @param schedule null closes it.
+ */
 @Composable
-internal fun StartBakingSheet(schedule: BakeScheduleUi, onEvent: (PlanDetailEvent) -> Unit) {
-    KitchenLabSheet(onDismiss = { onEvent(PlanDetailEvent.DismissSchedule) }) {
-        StartBakingSheetContent(schedule, onEvent)
+internal fun StartBakingSheet(schedule: BakeScheduleUi?, onEvent: (PlanDetailEvent) -> Unit) {
+    KitchenLabSheet(schedule, onDismiss = { onEvent(PlanDetailEvent.DismissSchedule) }) {
+        StartBakingSheetContent(it, onEvent)
     }
 }
 
@@ -66,7 +71,7 @@ private fun StartBakingSheetContent(
                 testTag = testTag,
             )
         }
-        if (schedule.isStartInPast) {
+        Unfold(schedule.isStartInPast) {
             Text(
                 text = if (schedule.isBakeInPast) {
                     stringResource(Res.string.schedule_bake_in_past)

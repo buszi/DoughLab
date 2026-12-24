@@ -130,7 +130,7 @@
     <string name="topping_row_name">Ingredient</string>
     <string name="topping_row_grams">Grams</string>
     <string name="topping_staple">Always at home</string>
-    <string name="topping_add_row">+ Add ingredient</string>
+    <string name="topping_add_row">Add ingredient</string>
     <string name="toppings_delete">Delete from my list</string>
     <string name="toppings_restore">Restore the original</string>
     <string name="dialog_close">Close</string>

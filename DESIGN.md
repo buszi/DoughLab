@@ -145,8 +145,9 @@
 18. **`ProportionBar`** and **`FermentationBar`** (`:core:planner`)
    * Parts next to each other, as wide as their share. The smallest stay wide enough to be seen, and an icon shows only where it fits. Screen readers skip it, so a text nearby must say the same.
    * `FermentationBar` shows the first rise, the fridge and the final rise. Warm parts are `tertiaryContainer`, the cold one `secondaryContainer`.
-19. **`Unfold`**
-   * Opens and closes a part of a screen that isn't always there, and moves what is below it.
+19. **`Unfold`** and **`SlideIn`**
+   * `Unfold` opens and closes a part of a screen that isn't always there, and moves what is below it.
+   * `SlideIn` brings in something new from the side, such as a message in a chat.
 
 ---
 
@@ -200,6 +201,7 @@
    * Delete button in the top bar, with a confirmation dialog.
    * Plan title (`Friday Napoletana`) in the top bar. Everything else is on one big card in the category's colour: the planner's `ShapeIcon`, the batch (`4 balls × 260 g`), chips (`65%`, `Biga`), and the times and buttons below. The main button takes the whole width.
    * **Saved plan:** the total time (`Takes 24 h from start to baking`) and a `"Start baking"` button.
+   * **From a plan to a bake:** the screen stays and turns into the bake: the sheet slides away, the icon turns around once, the dates and buttons change in the same place, and the tabs move to the timeline.
    * **While baking:** `Start Wed 19:00 · Bake Sat 19:00`, a prominent `"Start Live Timer"` button and a `"Finish"` text button, which opens the finish sheet and then leads back to Home. The delete button is for a bake started by mistake, and its dialog says that the plan stays.
    * **In the archive:** the day of the bake with its year, the planned `Start … · Bake …` line, and a `ResultCard` above the tabs. The tabs look the same but can only be read: no checkboxes, edit, add, remove or share buttons, and no assistant. Every stage of the timeline is completed.
    * `LastResultCard` is above the tabs, on a saved plan and while baking.
@@ -208,13 +210,14 @@
 3. **Toppings Tab:**
    * **Pizzas** (or **Pans**): one `ListSegment` for each ball or pan with its number, the name of its toppings and what is in them. Tapping opens the toppings sheet.
    * **Shopping list:** `IngredientRow`s with total grams and `for 4 pizzas`, ticked with instant Room persistence while baking and without checkboxes in a saved plan, and an `Add item` button. While baking, a `ProgressWave` above the rows shows how much is ready (`1 of 3 ready`). A share button is next to the heading, disabled when there is nothing left to buy. Only items added by hand have a remove button. A line above says that essentials aren't listed.
-   * **Toppings sheet:** the classic and own sets, the current one ticked, each with an edit button, and `"+ Create your own"`. Choosing one closes the sheet.
-   * **Toppings editor:** covers the screen, so that a swipe can't lose what was typed. A name, then for each ingredient its name, grams for this ball or pan and an `Always at home` chip. Own sets can be deleted and changed classics restored.
+   * **Toppings sheet:** the classic and own sets, each with the icons of its ingredients above their names and an edit button, the current one ticked, and `Create your own`. Choosing one closes the sheet.
+   * **Toppings editor:** covers the screen, so that a swipe can't lose what was typed. A name, then for each ingredient a card with its icon and name, grams for this ball or pan, an `Always at home` chip and a remove button. Own sets can be deleted and changed classics restored.
    * **Dough Tab:** Flour, Water, Salt, Yeast and Oil as `ListSegment`s without a checkbox, with a line above saying what goes into the biga, or how much dough each of several pans gets.
 4. **Timeline Tab:**
    * Vertical list of `PrepTimelineItem`s with dates and the current stage highlighted while baking. Otherwise each shows how long after the start it begins (`After 2 h`).
 5. **Assistant Action:**
    * Floating bottom pill (`Ask Assistant` with sparkle icon) opening a modal bottom sheet to send prompts to `CulinaryAssistant` (e.g., *"When do I start the dough?"*). Hidden on phones that can't run it.
+   * Questions are `primaryContainer` bubbles on the right, and answers white ones on the left next to a sparkle `ShapeIcon`. Both slide in from their side. A `LoadingIndicator` shows that the assistant is thinking.
    * Before the assistant changes anything, a card in the chat asks the user to allow it.
 
 ### Screens 4–6: Recipes (`:feature:recipes`)

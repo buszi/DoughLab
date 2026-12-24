@@ -1,6 +1,13 @@
 package io.buszi.kitchenlab.core.planner.plan.component
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,9 +27,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.planner.plan.model.PlanDetailUiState
@@ -81,8 +91,8 @@ internal fun PlanHeader(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Batch(plan)
-            Schedule(plan)
-            Actions(plan, onScheduleBake, onFinishBake, onStartTimer, onStopTimer)
+            Changing(plan, contentKey = { it.steps.firstOrNull()?.startAt }) { Schedule(it) }
+            Changing(plan, contentKey = { it.isBaking to it.timer }) { Actions(it, onScheduleBake, onFinishBake, onStartTimer, onStopTimer) }
             if (plan.timer == PlanTimer.RUNNING && areNotificationsOff) {
                 Text(
                     text = stringResource(Res.string.timer_notifications_off),
@@ -94,11 +104,30 @@ internal fun PlanHeader(
     }
 }
 
+/** Fades one part of the header into another when the plan turns into a bake or its timer starts. */
+@Composable
+private fun Changing(plan: PlanDetailUiState.Ready, contentKey: (PlanDetailUiState.Ready) -> Any?, content: @Composable (PlanDetailUiState.Ready) -> Unit) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedContent(
+        targetState = plan,
+        transitionSpec = {
+            fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) using SizeTransform(clip = false) { _, _ -> snap() }
+        },
+        contentKey = contentKey,
+    ) { shown ->
+        // What fades away is no longer there for screen readers and tests.
+        val isLeaving = contentKey(shown) != contentKey(plan)
+        Column(if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier) { content(shown) }
+    }
+}
+
 @Composable
 private fun Batch(plan: PlanDetailUiState.Ready) {
     val colors = plan.look.category.colors
+    // Turns around once when the plan turns into a bake.
+    val turn by animateFloatAsState(if (plan.isBaking) 360f else 0f, MaterialTheme.motionScheme.slowSpatialSpec())
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        plan.look.icon?.let { ShapeIcon(painterResource(it), colors.accent, colors.onAccent, size = 72.dp, shape = plan.look.category.shape) }
+        plan.look.icon?.let { ShapeIcon(painterResource(it), colors.accent, colors.onAccent, Modifier.graphicsLayer { rotationZ = turn }, size = 72.dp, shape = plan.look.category.shape) }
         plan.config?.let { config ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(batchText(config.batch), Modifier.testTag("plan_batch"), style = MaterialTheme.typography.titleLarge.tabular())

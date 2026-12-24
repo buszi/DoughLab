@@ -9,13 +9,14 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 internal fun AssistantSheet(
+    isOpen: Boolean,
     planId: String,
     onDismiss: () -> Unit,
-    viewModel: AssistantViewModel = koinViewModel { parametersOf(planId) },
+    viewModel: AssistantViewModel = koinViewModel(key = "assistant-$planId") { parametersOf(planId) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    KitchenLabSheet(onDismiss) {
+    KitchenLabSheet(isOpen, onDismiss) {
         AssistantSheetContent(uiState, viewModel::ask, viewModel::onConfirm)
     }
 }

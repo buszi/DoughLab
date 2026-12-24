@@ -174,7 +174,9 @@ class PlanDetailViewModel(
     }
 
     private suspend fun suggestBakeTime() {
-        val config = planRepository.observePlan(planId).first()?.readConfig() ?: return
+        // A bake can't be baked again, even if its button is tapped while it fades away.
+        val plan = planRepository.observePlan(planId).first()?.takeIf { it.targetBakeAt == null } ?: return
+        val config = plan.readConfig() ?: return
         mutableBakeDraft.value = BakeDraft(config.suggestedBakeAt(timeCalculator))
     }
 
@@ -246,7 +248,7 @@ class PlanDetailViewModel(
             newBake = draft.bakeAt?.let { config?.schedule(bakeAt = it, now) },
             archived = archived,
             lastResult = lastResult,
-            look = planner?.look(steps, plan.ingredients) ?: PlanLook(),
+            look = planner?.look(steps, plan.ingredients, toppingSets.map { it.set }) ?: PlanLook(),
         )
     }
 
@@ -267,12 +269,13 @@ class PlanDetailViewModel(
         }
     }
 
-    private fun DoughPlanner.look(steps: List<TimelineStepUi>, ingredients: List<IngredientItem>) = PlanLook(
+    private fun DoughPlanner.look(steps: List<TimelineStepUi>, ingredients: List<IngredientItem>, sets: List<ToppingSet>) = PlanLook(
         category = category,
         icon = iconRes,
         icons = buildMap {
             for (step in steps) stepIcon(step.titleKey)?.let { put(step.titleKey, it) }
-            for (key in ingredients.map { it.nameKey } + DOUGH_KEYS) ingredientIcon(key)?.let { put(key, it) }
+            val keys = ingredients.map { it.nameKey } + sets.flatMap { set -> set.toppings.map { it.nameKey } } + DOUGH_KEYS
+            for (key in keys.toSet()) ingredientIcon(key)?.let { put(key, it) }
         },
     )
 

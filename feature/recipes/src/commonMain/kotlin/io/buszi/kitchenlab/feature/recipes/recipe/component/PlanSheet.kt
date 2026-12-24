@@ -32,11 +32,15 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
-/** Picks how much of a recipe to make and when to eat it. */
+/**
+ * Picks how much of a recipe to make and when to eat it.
+ *
+ * @param plan null closes it.
+ */
 @Composable
-internal fun PlanSheet(plan: NewPlanUi, onEvent: (RecipeEvent) -> Unit) {
-    KitchenLabSheet(onDismiss = { onEvent(RecipeEvent.DismissPlan) }) {
-        PlanSheetContent(plan, onEvent)
+internal fun PlanSheet(plan: NewPlanUi?, onEvent: (RecipeEvent) -> Unit) {
+    KitchenLabSheet(plan, onDismiss = { onEvent(RecipeEvent.DismissPlan) }) {
+        PlanSheetContent(it, onEvent)
     }
 }
 

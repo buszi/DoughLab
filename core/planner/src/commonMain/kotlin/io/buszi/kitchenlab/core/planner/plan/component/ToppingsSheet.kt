@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -50,6 +51,7 @@ import io.buszi.kitchenlab.core.ui.resources.ic_edit
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.json.Json
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
@@ -59,36 +61,44 @@ private val draftSaver = Saver<ToppingSetDraft?, String>(
     restore = { Json.decodeFromString(ToppingSetDraft.serializer().nullable, it) },
 )
 
-/** Chooses what goes on one pizza or pan. The sets can also be edited and created here. */
+/**
+ * Chooses what goes on one pizza or pan. The sets can also be edited and created here.
+ *
+ * @param portion null closes it.
+ */
 @Composable
 internal fun ToppingsSheet(
     plan: PlanDetailUiState.Ready,
-    portion: Int,
+    portion: Int?,
     onEvent: (PlanDetailEvent) -> Unit,
     onClose: () -> Unit,
 ) {
-    val scale = plan.config?.toppingScales?.getOrNull(portion) ?: return
     val numberFormat = rememberNumberFormat()
     var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(null) }
 
-    KitchenLabSheet(onDismiss = onClose) {
+    fun scaleOf(portion: Int): Double? = plan.config?.toppingScales?.getOrNull(portion)
+
+    KitchenLabSheet(portion?.takeIf { scaleOf(it) != null }, onDismiss = onClose) { shown ->
         ToppingsSheetContent(
             plan = plan,
-            portion = portion,
+            portion = shown,
             onChoose = { id ->
-                onEvent(PlanDetailEvent.ChooseToppings(portion, id))
+                onEvent(PlanDetailEvent.ChooseToppings(shown, id))
                 onClose()
             },
-            onEdit = { set -> draft = ToppingSetDraft.of(set, scale, plan::nameOf, numberFormat::formatInput) },
+            onEdit = { set -> draft = ToppingSetDraft.of(set, scaleOf(shown) ?: 1.0, plan::nameOf, numberFormat::formatInput) },
             onCreate = { draft = ToppingSetDraft() },
         )
     }
-    draft?.let { current ->
+    val current = draft
+    val scale = portion?.let(::scaleOf)
+    if (current != null && portion != null && scale != null) {
         ToppingSetEditor(
             draft = current,
-            title = portionText(plan.config.batch, portion),
+            title = portionText(plan.config?.batch, portion),
             origin = plan.toppingSets.find { it.set.id == current.id }?.origin,
             isStaple = plan::isStaple,
+            iconOf = { name -> plan.look.iconOf(plan.keyOf(name.trim())) },
             onChange = { draft = it },
             onSave = {
                 onEvent(PlanDetailEvent.SaveToppings(portion, current.toToppingSet(scale, plan::keyOf)))
@@ -125,6 +135,7 @@ private fun ToppingsSheetContent(
                         ToppingSetRow(
                             name = plan.nameOf(set.nameKey),
                             toppings = set.toppings.joinToString { plan.nameOf(it.nameKey) },
+                            icons = set.toppings.map { plan.look.iconOf(it.nameKey) }.distinct(),
                             isSelected = isSelected,
                             onClick = { onChoose(set.id) },
                             onEdit = { onEdit(set) },
@@ -149,6 +160,7 @@ private fun ToppingsSheetContent(
 private fun ToppingSetRow(
     name: String,
     toppings: String,
+    icons: List<DrawableResource>,
     isSelected: Boolean,
     onClick: () -> Unit,
     onEdit: () -> Unit,
@@ -166,7 +178,11 @@ private fun ToppingSetRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.bodyLarge)
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                // Only decoration, as the names are below.
+                Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (icon in icons) Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                }
                 Text(
                     text = toppings,
                     style = MaterialTheme.typography.bodyMedium,

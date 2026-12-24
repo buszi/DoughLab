@@ -8,18 +8,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,12 +50,19 @@ import io.buszi.kitchenlab.core.planner.resources.assistant_not_set_up
 import io.buszi.kitchenlab.core.planner.resources.assistant_send
 import io.buszi.kitchenlab.core.planner.resources.assistant_waiting
 import io.buszi.kitchenlab.core.planner.resources.ic_send
+import io.buszi.kitchenlab.core.planner.resources.ic_sparkle
+import io.buszi.kitchenlab.core.ui.component.ShapeIcon
+import io.buszi.kitchenlab.core.ui.component.SheetTitle
+import io.buszi.kitchenlab.core.ui.component.SlideIn
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.ic_schedule
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun AssistantSheetContent(
     uiState: AssistantUiState,
@@ -66,7 +79,10 @@ internal fun AssistantSheetContent(
         }
     }
     val scrollState = rememberScrollState()
-    LaunchedEffect(uiState, scrollState.maxValue) { scrollState.animateScrollTo(scrollState.maxValue) }
+    val scrollSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    // Those from before the sheet was opened are there at once.
+    val oldCount = remember { uiState.messages.size }
+    LaunchedEffect(uiState, scrollState.maxValue) { scrollState.animateScrollTo(scrollState.maxValue, scrollSpec) }
 
     Column(
         modifier = modifier
@@ -76,14 +92,18 @@ internal fun AssistantSheetContent(
             .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(stringResource(Res.string.ask_assistant), style = MaterialTheme.typography.titleLarge)
+        SheetTitle(painterResource(Res.drawable.ic_sparkle), stringResource(Res.string.ask_assistant))
         if (uiState.messages.isNotEmpty()) {
             Column(
                 modifier = Modifier.weight(1f, fill = false).verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                uiState.messages.forEach { Message(it, uiState.pendingAction) }
-                uiState.pendingAction?.let { AssistantActionCard(it, onConfirm) }
+                uiState.messages.forEachIndexed { index, message ->
+                    key(index) { Message(message, uiState.pendingAction, isNew = index >= oldCount) }
+                }
+                uiState.pendingAction?.let { action ->
+                    key(action) { SlideIn(isNew = true, fromStart = true) { AssistantActionCard(action, onConfirm) } }
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -95,10 +115,12 @@ internal fun AssistantSheetContent(
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { send() }),
                 maxLines = 4,
+                shape = MaterialTheme.shapes.extraLarge,
             )
             FilledIconButton(
                 onClick = send,
-                modifier = Modifier.size(Spacing.minTouchTarget).testTag("btn_send_prompt"),
+                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.size(56.dp).testTag("btn_send_prompt"),
                 enabled = canSend,
             ) {
                 Icon(painterResource(Res.drawable.ic_send), stringResource(Res.string.assistant_send))
@@ -107,41 +129,72 @@ internal fun AssistantSheetContent(
     }
 }
 
+/** @param isNew whether it slides in. Its reply always does, unless both were there before. */
 @Composable
-private fun Message(message: AssistantMessage, pendingAction: AssistantAction?) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = message.prompt,
-            modifier = Modifier
-                .align(Alignment.End)
-                .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .testTag("assistant_prompt"),
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-        when (val reply = message.reply) {
+private fun Message(message: AssistantMessage, pendingAction: AssistantAction?, isNew: Boolean) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SlideIn(isNew, fromStart = false, Modifier.align(Alignment.End)) {
+            Text(
+                text = message.prompt,
+                modifier = Modifier
+                    .padding(start = 48.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, promptShape)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .testTag("assistant_prompt"),
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+        val reply = message.reply
+        if (reply != null) {
+            val wasThere = remember { !isNew }
+            SlideIn(isNew = !wasThere, fromStart = true) { Reply(reply) }
+        } else if (pendingAction == null) {
             // The question to the user takes the place of "Thinking".
-            null -> if (pendingAction == null) Text(
-                text = stringResource(Res.string.assistant_waiting),
-                modifier = Modifier.testTag("assistant_waiting"),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            is AssistantReply.Text -> Text(reply.text, Modifier.testTag("assistant_reply"))
-            is AssistantReply.Changes -> Text(
-                text = listOfNotNull(
-                    reply.done.names()?.let { stringResource(Res.string.assistant_done, it) },
-                    reply.notDone.names()?.let { stringResource(Res.string.assistant_not_done, it) },
-                ).joinToString("\n"),
-                modifier = Modifier.testTag("assistant_reply"),
-            )
-            is AssistantReply.Problem -> Text(
-                text = stringResource(reply.problem.textRes),
-                modifier = Modifier.testTag("assistant_reply"),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            SlideIn(isNew = true, fromStart = true) { Thinking() }
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun Thinking() {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        LoadingIndicator(Modifier.size(40.dp))
+        Text(stringResource(Res.string.assistant_waiting), Modifier.testTag("assistant_waiting"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun Reply(reply: AssistantReply) {
+    val isProblem = reply is AssistantReply.Problem
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ShapeIcon(
+            icon = painterResource(if (isProblem) CoreRes.drawable.ic_schedule else Res.drawable.ic_sparkle),
+            color = MaterialTheme.colorScheme.tertiaryContainer,
+            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
+        Text(
+            text = when (reply) {
+                is AssistantReply.Text -> reply.text
+                is AssistantReply.Changes -> listOfNotNull(
+                    reply.done.names()?.let { stringResource(Res.string.assistant_done, it) },
+                    reply.notDone.names()?.let { stringResource(Res.string.assistant_not_done, it) },
+                ).joinToString("\n")
+                is AssistantReply.Problem -> stringResource(reply.problem.textRes)
+            },
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest, replyShape)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .testTag("assistant_reply"),
+            color = if (isProblem) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+/** The small corner points at who said it. */
+private val promptShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 4.dp, bottomStart = 20.dp)
+private val replyShape = RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomEnd = 20.dp, bottomStart = 20.dp)
 
 private fun List<AssistantAction>.names(): String? = takeIf { it.isNotEmpty() }?.joinToString { it.name }
 

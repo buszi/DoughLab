@@ -2,8 +2,10 @@ package io.buszi.kitchenlab.core.planner.plan
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -16,7 +18,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * A saved plan, or one bake of it.
+ * A saved plan, or one bake of it. When baking starts, the same screen goes on with the id of the bake.
  *
  * @param onOpenBake receives the id of a bake in the archive.
  * @param onBakeStarted receives the id of the new bake, which should take the plan's place.
@@ -28,9 +30,14 @@ fun PlanDetailScreen(
     onBack: () -> Unit,
     onOpenBake: (bakeId: String) -> Unit,
     onBakeStarted: (bakeId: String) -> Unit,
-    viewModel: PlanDetailViewModel = koinViewModel { parametersOf(planId) },
+    viewModel: PlanDetailViewModel = koinViewModel(key = planId) { parametersOf(planId) },
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val loadedState by viewModel.uiState.collectAsStateWithLifecycle()
+    // While a plan turns into a bake, the plan stays until the bake is loaded.
+    var lastState by remember { mutableStateOf<PlanDetailUiState>(PlanDetailUiState.Loading) }
+    val isLoading = loadedState == PlanDetailUiState.Loading
+    val uiState = if (isLoading) lastState else loadedState
+    SideEffect { lastState = uiState }
 
     val currentOnBack by rememberUpdatedState(onBack)
     val currentOnBakeStarted by rememberUpdatedState(onBakeStarted)
@@ -51,7 +58,8 @@ fun PlanDetailScreen(
     }
     PlanDetailContent(
         uiState = uiState,
-        onEvent = viewModel::onEvent,
+        // What is still shown belongs to the plan, not to the bake.
+        onEvent = { if (!isLoading) viewModel.onEvent(it) },
         onStartTimer = requestNotifications,
         onAskAssistant = { isAskingAssistant = true }.takeIf { viewModel.canAskAssistant },
         onOpenBake = onOpenBake,
@@ -59,5 +67,5 @@ fun PlanDetailScreen(
         initialTab = initialTab,
         areNotificationsOff = areNotificationsOff,
     )
-    if (isAskingAssistant) AssistantSheet(planId, onDismiss = { isAskingAssistant = false })
+    AssistantSheet(isAskingAssistant, planId, onDismiss = { isAskingAssistant = false })
 }

@@ -19,6 +19,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import io.buszi.kitchenlab.core.ui.navigation.ContinuedRoute
 import io.buszi.kitchenlab.core.ui.navigation.LocalScreenTransition
 import io.buszi.kitchenlab.core.ui.navigation.ScreenTransition
 import io.buszi.kitchenlab.core.ui.navigation.growsInto
@@ -47,7 +48,7 @@ internal fun AppScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .growsInto(route)
+                .growsInto((route as? ContinuedRoute)?.cardRoute ?: route)
                 .pictureOnly(isGone)
                 .background(MaterialTheme.colorScheme.background)
                 .padding(padding)
