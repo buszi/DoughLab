@@ -19,6 +19,7 @@ class DateFormatTest {
 
         assertEquals("00:05", format.time(instant))
         assertEquals("Sun 27 Dec", format.day(instant))
+        assertEquals("Sun 27 Dec 2026", format.dayAndYear(instant))
         assertEquals("Sun 00:05", format.weekdayAndTime(instant))
     }
 }

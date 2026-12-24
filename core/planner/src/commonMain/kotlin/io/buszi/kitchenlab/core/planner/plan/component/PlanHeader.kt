@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.planner.plan.model.PlanDetailUiState
 import io.buszi.kitchenlab.core.planner.plan.model.PlanTimer
+import io.buszi.kitchenlab.core.planner.plan.previewArchivedBake
 import io.buszi.kitchenlab.core.planner.plan.previewPlan
 import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.kitchenlab.core.planner.resources.Res
@@ -62,6 +63,13 @@ internal fun PlanHeader(
                 Chip(percentText(config.hydrationPercent), testTag = "plan_hydration")
                 if (config.usesBiga) Chip(stringResource(Res.string.preferment_biga), testTag = "plan_biga")
             }
+        }
+        plan.archived?.let {
+            Text(
+                text = rememberDateFormat().dayAndYear(it.bakedAt),
+                modifier = Modifier.testTag("plan_baked_on"),
+                style = MaterialTheme.typography.titleMedium.tabular(),
+            )
         }
         val startAt = plan.steps.firstOrNull()?.startAt
         val bakeAt = plan.steps.lastOrNull()?.startAt
@@ -144,6 +152,7 @@ private fun PlanHeaderPreview() {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             PreviewHeader(previewPlan(PreviewDoughConfig(), isBaking = false))
             PreviewHeader(plan)
+            PreviewHeader(previewArchivedBake)
             PreviewHeader(plan.copy(timer = PlanTimer.RUNNING), areNotificationsOff = true)
         }
     }

@@ -1052,6 +1052,73 @@ servings: 4
         app.tap("btn_confirm_baking")
         app.wait_for("btn_start_live_timer")
 
+    def test_finished_bake_is_kept_in_the_archive_in_english(self):
+        self.check_bake_archive("en-US", title="Sunday teglia", summary="1 pan · 80%", note="Bake it longer", query="LONGER", changed="Less yeast")
+
+    def test_finished_bake_is_kept_in_the_archive_in_polish(self):
+        self.check_bake_archive("pl-PL", title="Niedzielna teglia", summary="1 blacha · 80%", note="Piec dłużej", query="dluzej", changed="Mniej drożdży")
+
+    def check_bake_archive(self, locale: str, title: str, summary: str, note: str, query: str, changed: str):
+        app = self.app
+        app.start_fresh(locale)
+        app.tap("btn_open_archive")
+        app.wait_for("archive_empty")
+        app.tap("btn_back")
+        app.tap(TEGLIA)
+        self.save_plan(title)
+        app.tap("btn_start_baking")
+        app.tap("btn_confirm_baking")
+        self.finish("btn_finish_bake", rating=4, note=note)
+
+        app.tap("btn_open_archive")
+        app.expect_text("archive_title", title)
+        app.expect_text("archive_summary", summary)
+        app.expect_text("archive_note", note)
+        app.wait_for("archive_rating")
+        # Finished long before its planned time, so it shows today.
+        date = app.text("archive_date")
+        self.assertRegex(date, r"^\w+\.? \d+ \w+ \d{4}$")
+        app.type("archive_search_bar", "sushi")
+        app.wait_for("archive_no_results")
+        app.tap("archive_search_bar_clear")
+        app.type("archive_search_bar", query)
+        app.tap("archive_card")
+
+        # Everything can be read, but only the result can be changed.
+        app.expect_text("plan_title", title)
+        app.expect_text("plan_baked_on", date)
+        app.expect_text("result_note", note)
+        for tag in ("btn_finish_bake", "btn_start_baking", "btn_start_live_timer", "btn_add_topping", "fab_ask_assistant"):
+            self.assertFalse(app.is_shown(tag), f"{tag} in the archive")
+        app.scroll_to("ingredient_tomatoes")
+        self.assertEqual("false", app.attribute("ingredient_tomatoes", "checkable"))
+        app.tap("tab_dough")
+        app.wait_for("ingredient_flour")
+        app.tap("tab_timeline")
+        app.wait_for("timeline")
+        app.tap("btn_edit_result")
+        app.expect_text("input_result_note", note)
+        app.wait_until(lambda: app.attribute("rating_4", "checked") == "true", "the saved rating")
+        app.replace_text("input_result_note", changed)
+        app.tap("btn_save_result")
+        app.expect_text("result_note", changed)
+
+        app.restart()
+        app.tap("btn_open_archive")
+        app.expect_text("archive_note", changed)
+        app.return_after_process_death()
+        app.expect_text("archive_note", changed)
+        app.tap("archive_card")
+        app.tap("btn_delete_plan")
+        app.tap("btn_cancel")
+        app.expect_text("result_note", changed)
+        app.tap("btn_delete_plan")
+        app.tap("btn_confirm_delete")
+        app.wait_for("archive_empty")
+        app.tap("btn_back")
+        app.tap("home_tab_plans")
+        app.wait_for("saved_plan_card")
+
 
 def package_of(apk: Path) -> str:
     """The test app has another id than the others. Gradle writes it next to the APK."""

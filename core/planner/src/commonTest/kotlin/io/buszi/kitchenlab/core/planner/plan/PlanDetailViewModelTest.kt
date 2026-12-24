@@ -11,6 +11,7 @@ import io.buszi.kitchenlab.core.planner.FakeToppingSetRepository
 import io.buszi.kitchenlab.core.planner.assistant.FakeAssistant
 import io.buszi.kitchenlab.core.planner.fakeRegistry
 import io.buszi.kitchenlab.core.planner.plan.component.parseGrams
+import io.buszi.kitchenlab.core.planner.plan.model.ArchivedBakeUi
 import io.buszi.kitchenlab.core.planner.plan.model.PlanDetailUiState
 import io.buszi.kitchenlab.core.planner.plan.model.PlanTimer
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingDraft
@@ -277,6 +278,48 @@ class PlanDetailViewModelTest {
         assertEquals(other, sessionTracker.activeSession.value)
         assertEquals(CookingResult(), repository.plans.value.last().result)
         assertNotNull(repository.plans.value.last().finishedAt)
+    }
+
+    /** As if the bake that is open had been finished before. */
+    private suspend fun archive(result: CookingResult, finishedAt: Instant) {
+        repository.setBakeResult(openedId, result)
+        repository.plans.value = repository.plans.value.map { if (it.id == openedId) it.copy(finishedAt = finishedAt) else it }
+    }
+
+    @Test
+    fun aBakeFinishedBeforeIsShownAsArchived() = test {
+        archive(CookingResult(4, "Less yeast"), finishedAt = bakeAt + 60.minutes)
+
+        assertEquals(ArchivedBakeUi(bakeAt, CookingResult(4, "Less yeast")), ready.archived)
+        assertFalse(ready.isBaking)
+        assertEquals(PlanTimer.UNAVAILABLE, ready.timer)
+        assertEquals(bakeAt, ready.steps.last().startAt)
+        assertEquals(setOf(PrepTimelineStatus.COMPLETED), ready.steps.map { it.status }.toSet())
+        assertEquals(4, ready.portions.size)
+
+        // One finished early shows that day.
+        archive(CookingResult(), finishedAt = bakeAt - 60.minutes)
+        assertEquals(bakeAt - 60.minutes, ready.archived?.bakedAt)
+    }
+
+    @Test
+    fun theResultOfAnArchivedBakeCanBeChangedAndTheBakeDeleted() = test {
+        archive(CookingResult(4), finishedAt = bakeAt)
+        val plan = repository.plans.value.first()
+        viewModel.onEvent(PlanDetailEvent.SaveResult(CookingResult(note = "Too salty")))
+        assertEquals(CookingResult(note = "Too salty"), ready.archived?.result)
+
+        viewModel.onEvent(PlanDetailEvent.DeletePlan)
+        assertEquals(PlanDetailUiState.Closed, viewModel.uiState.value)
+        assertEquals(listOf(plan), repository.plans.value)
+    }
+
+    @Test
+    fun anArchivedBakeWithUnreadableInputsKeepsItsResult() = test(configJson = "{}") {
+        archive(CookingResult(2, "Burnt"), finishedAt = bakeAt)
+        assertNull(ready.config)
+        assertEquals(CookingResult(2, "Burnt"), ready.archived?.result)
+        assertEquals(PlanTimer.UNAVAILABLE, ready.timer)
     }
 
     @Test

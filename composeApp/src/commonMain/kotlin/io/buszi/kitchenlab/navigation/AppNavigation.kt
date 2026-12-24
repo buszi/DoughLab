@@ -70,7 +70,7 @@ internal fun AppNavigation(
     }
 
     val entryProvider = entryProvider {
-        homeEntries(onOpen = navigator::open)
+        homeEntries(onOpen = navigator::open, onBack = navigator::goBack)
         pizzaEntries(onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
         focacciaEntries(onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
         recipesEntries(onOpen = navigator::open, onBack = navigator::goBack, onReplace = navigator::replaceCurrent)

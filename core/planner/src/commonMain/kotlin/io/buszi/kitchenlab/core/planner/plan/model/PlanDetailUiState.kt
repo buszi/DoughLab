@@ -19,7 +19,8 @@ sealed interface PlanDetailUiState {
      * @property toppingSets everything the user can choose for a pizza or pan, not scaled.
      * @property names the names of toppings, topping sets and steps by their keys. Those typed by the user aren't in it.
      * @property steps chronological; empty without a [config].
-     * @property isBaking whether this is a bake and not a saved plan.
+     * @property isBaking whether this is a bake that isn't finished, so there is something to tick.
+     * @property archived set only for a finished bake, which can be read but not changed, except for its result.
      * @property newBake the schedule being picked, or null if the user isn't starting to bake.
      */
     data class Ready(
@@ -34,6 +35,7 @@ sealed interface PlanDetailUiState {
         val timer: PlanTimer,
         val isBaking: Boolean,
         val newBake: BakeScheduleUi? = null,
+        val archived: ArchivedBakeUi? = null,
     ) : PlanDetailUiState {
         private val knownToppings get() = toppingSets.flatMap { it.set.toppings } + portions.flatMap { it.toppings }
 

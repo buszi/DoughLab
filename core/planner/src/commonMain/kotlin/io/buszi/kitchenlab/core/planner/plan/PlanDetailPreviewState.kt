@@ -4,12 +4,15 @@ import io.buszi.kitchenlab.core.math.dough.DoughConfig
 import io.buszi.kitchenlab.core.math.dough.toIngredients
 import io.buszi.kitchenlab.core.math.topping.countWith
 import io.buszi.kitchenlab.core.math.topping.shoppingList
+import io.buszi.kitchenlab.core.model.result.CookingResult
+import io.buszi.kitchenlab.core.planner.plan.model.ArchivedBakeUi
 import io.buszi.kitchenlab.core.planner.plan.model.PlanDetailUiState
 import io.buszi.kitchenlab.core.planner.plan.model.PlanTimer
 import io.buszi.kitchenlab.core.planner.plan.model.ShoppingItemUi
 import io.buszi.kitchenlab.core.planner.plan.model.TimelineStepUi
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetOrigin
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetUi
+import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.kitchenlab.core.ui.component.PrepTimelineStatus
 import kotlin.time.Instant
 
@@ -49,3 +52,15 @@ internal fun previewPlan(config: DoughConfig, isBaking: Boolean = true): PlanDet
         },
     )
 }
+
+/** A finished bake for previews. */
+internal val previewArchivedBake: PlanDetailUiState.Ready
+    get() {
+        val bake = previewPlan(PreviewDoughConfig())
+        return bake.copy(
+            steps = bake.steps.map { it.copy(status = PrepTimelineStatus.COMPLETED) },
+            timer = PlanTimer.UNAVAILABLE,
+            isBaking = false,
+            archived = ArchivedBakeUi(Instant.parse("2026-12-26T18:00:00Z"), CookingResult(4, "Less yeast next time")),
+        )
+    }

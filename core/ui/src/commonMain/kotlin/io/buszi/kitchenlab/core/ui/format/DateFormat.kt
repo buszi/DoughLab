@@ -29,6 +29,9 @@ class DateFormat(
     /** "Sat 26 Dec" */
     fun day(instant: Instant): String = local(instant).run { "${weekday()} $day ${months.getOrElse(month.number - 1) { "" }}" }
 
+    /** "Sat 26 Dec 2026", for dates that can be long ago. */
+    fun dayAndYear(instant: Instant): String = "${day(instant)} ${local(instant).year}"
+
     /** "Sat 19:00" */
     fun weekdayAndTime(instant: Instant): String = "${local(instant).weekday()} ${time(instant)}"
 

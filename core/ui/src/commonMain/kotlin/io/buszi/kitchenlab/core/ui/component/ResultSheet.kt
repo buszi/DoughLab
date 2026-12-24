@@ -32,8 +32,10 @@ import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.Res
 import io.buszi.kitchenlab.core.ui.resources.finish
+import io.buszi.kitchenlab.core.ui.resources.result_edit
 import io.buszi.kitchenlab.core.ui.resources.result_note
 import io.buszi.kitchenlab.core.ui.resources.result_rating
+import io.buszi.kitchenlab.core.ui.resources.result_save
 import io.buszi.kitchenlab.core.ui.testing.exposeTestTags
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
@@ -43,38 +45,61 @@ import org.jetbrains.compose.resources.stringResource
  *
  * Keep it in the composition while it is closed: it remembers what was typed, so that a stray swipe can't lose it.
  */
+@Composable
+fun FinishSheet(isOpen: Boolean, title: String, message: String, onFinish: (CookingResult) -> Unit, onDismiss: () -> Unit) =
+    ResultSheet(isOpen, title, message, stringResource(Res.string.finish), "btn_confirm_finish", CookingResult(), onFinish, onDismiss)
+
+/** Changes the [result] of something in the archive. Keep it in the composition while it is closed, like [FinishSheet]. */
+@Composable
+fun EditResultSheet(isOpen: Boolean, result: CookingResult, onSave: (CookingResult) -> Unit, onDismiss: () -> Unit) =
+    ResultSheet(isOpen, stringResource(Res.string.result_edit), null, stringResource(Res.string.result_save), "btn_save_result", result, onSave, onDismiss)
+
+/** @param initial starts the sheet, and starts it again whenever it changes, such as after saving. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FinishSheet(isOpen: Boolean, title: String, message: String, onFinish: (CookingResult) -> Unit, onDismiss: () -> Unit) {
-    var rating by rememberSaveable { mutableStateOf<Int?>(null) }
-    var note by rememberSaveable { mutableStateOf("") }
+private fun ResultSheet(
+    isOpen: Boolean,
+    title: String,
+    message: String?,
+    action: String,
+    actionTag: String,
+    initial: CookingResult,
+    onConfirm: (CookingResult) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var rating by rememberSaveable(initial) { mutableStateOf(initial.rating) }
+    var note by rememberSaveable(initial) { mutableStateOf(initial.note) }
     if (!isOpen) return
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
         containerColor = MaterialTheme.colorScheme.background,
     ) {
-        FinishSheetContent(
+        ResultSheetContent(
             title = title,
             message = message,
+            action = action,
+            actionTag = actionTag,
             result = CookingResult(rating, note),
             onChange = {
                 rating = it.rating
                 note = it.note
             },
-            onFinish = onFinish,
+            onConfirm = onConfirm,
             modifier = Modifier.exposeTestTags(),
         )
     }
 }
 
 @Composable
-private fun FinishSheetContent(
+private fun ResultSheetContent(
     title: String,
-    message: String,
+    message: String?,
+    action: String,
+    actionTag: String,
     result: CookingResult,
     onChange: (CookingResult) -> Unit,
-    onFinish: (CookingResult) -> Unit,
+    onConfirm: (CookingResult) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -84,7 +109,7 @@ private fun FinishSheetContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-        Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (message != null) Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(Res.string.result_rating), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         RatingInput(result.rating, onChange = { onChange(result.copy(rating = it)) })
         OutlinedTextField(
@@ -97,22 +122,22 @@ private fun FinishSheetContent(
             maxLines = 6,
         )
         Button(
-            onClick = { onFinish(result) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget).testTag("btn_confirm_finish"),
+            onClick = { onConfirm(result) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget).testTag(actionTag),
         ) {
-            Text(stringResource(Res.string.finish))
+            Text(action)
         }
     }
 }
 
 @PreviewLightDark
 @Composable
-private fun EmptyFinishSheetPreview() {
-    PreviewSurface { FinishSheetContent("Finish this bake?", "It goes to the archive.", CookingResult(), {}, {}) }
+private fun FinishSheetPreview() {
+    PreviewSurface { ResultSheetContent("Finish this bake?", "It goes to the archive.", "Finish", "finish", CookingResult(), {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
-private fun FilledFinishSheetPreview() {
-    PreviewSurface { FinishSheetContent("Finish this bake?", "It goes to the archive.", CookingResult(4, "Less yeast next time"), {}, {}) }
+private fun EditResultSheetPreview() {
+    PreviewSurface { ResultSheetContent("Edit rating and note", null, "Save", "save", CookingResult(4, "Less yeast next time"), {}, {}) }
 }

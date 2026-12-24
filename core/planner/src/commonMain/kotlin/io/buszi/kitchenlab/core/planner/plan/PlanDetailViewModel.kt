@@ -21,6 +21,7 @@ import io.buszi.kitchenlab.core.model.session.FermentationSessionTracker
 import io.buszi.kitchenlab.core.model.session.SessionStep
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.model.topping.ToppingSet
+import io.buszi.kitchenlab.core.planner.plan.model.ArchivedBakeUi
 import io.buszi.kitchenlab.core.planner.plan.model.BakeDraft
 import io.buszi.kitchenlab.core.planner.plan.model.BakeScheduleUi
 import io.buszi.kitchenlab.core.planner.plan.model.PlanDetailUiState
@@ -78,7 +79,8 @@ class PlanDetailViewModel(
     /** Events run one after another, because changing toppings rewrites the whole shopping list. */
     private val eventMutex = Mutex()
 
-    private var isDeleting = false
+    /** Whether the user is finishing or deleting what is open here. One finished before is shown as archived instead. */
+    private var isClosing = false
 
     val uiState: StateFlow<PlanDetailUiState> = combine(
         planRepository.observePlan(planId),
@@ -110,13 +112,15 @@ class PlanDetailViewModel(
             PlanDetailEvent.StartTimer -> startTimer()
             PlanDetailEvent.StopTimer -> sessionTracker.stop()
             is PlanDetailEvent.FinishBake -> {
+                isClosing = true
                 stopOwnTimer()
                 // First, because the screen closes once the bake is finished.
                 planRepository.setBakeResult(planId, event.result)
                 planRepository.finishBake(planId)
             }
+            is PlanDetailEvent.SaveResult -> planRepository.setBakeResult(planId, event.result)
             PlanDetailEvent.DeletePlan -> {
-                isDeleting = true
+                isClosing = true
                 stopOwnTimer()
                 planRepository.deletePlan(planId)
             }
@@ -205,12 +209,15 @@ class PlanDetailViewModel(
         choices: Pair<BakeDraft, List<ToppingSetUi>>,
     ): PlanDetailUiState {
         val (draft, toppingSets) = choices
-        if (plan == null) return if (isDeleting) PlanDetailUiState.Closed else PlanDetailUiState.NotFound
-        if (plan.finishedAt != null) return PlanDetailUiState.Closed
+        if (plan == null) return if (isClosing) PlanDetailUiState.Closed else PlanDetailUiState.NotFound
+        val archived = plan.bakedAt?.let { ArchivedBakeUi(it, plan.result) }
+        if (archived != null && isClosing) return PlanDetailUiState.Closed
         val planner = plan.planner()
         val config = plan.readConfig()
         val portions = config?.run { toppingsFrom(plan.toppings).zip(toppingScales) { set, scale -> set.scaled(scale) } }.orEmpty()
         val steps = config?.steps(plan.targetBakeAt, now).orEmpty()
+            // Also those planned for later, if it was finished early.
+            .map { if (archived != null) it.copy(status = PrepTimelineStatus.COMPLETED) else it }
         return PlanDetailUiState.Ready(
             title = plan.title,
             config = config,
@@ -221,12 +228,13 @@ class PlanDetailViewModel(
             shoppingList = plan.ingredients.map { it.toShoppingItem(portions) },
             steps = steps,
             timer = when {
-                steps.isEmpty() || plan.targetBakeAt.let { it == null || it <= now } -> PlanTimer.UNAVAILABLE
+                archived != null || steps.isEmpty() || plan.targetBakeAt.let { it == null || it <= now } -> PlanTimer.UNAVAILABLE
                 session?.planId == plan.id -> PlanTimer.RUNNING
                 else -> PlanTimer.READY
             },
-            isBaking = plan.targetBakeAt != null,
+            isBaking = plan.targetBakeAt != null && archived == null,
             newBake = draft.bakeAt?.let { config?.schedule(bakeAt = it, now) },
+            archived = archived,
         )
     }
 

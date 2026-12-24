@@ -133,4 +133,5 @@
     <string name="toppings_delete">Usuń z mojej listy</string>
     <string name="toppings_restore">Przywróć oryginał</string>
     <string name="dialog_close">Zamknij</string>
+    <string name="bake_archived_delete_message">To pieczenie, jego ocena i notatka znikną na zawsze. Zapisane plany się nie zmienią.</string>
 </resources>

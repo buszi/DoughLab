@@ -100,6 +100,11 @@
    * Five stars with `48.dp` touch targets, filled in `primary` up to the chosen one. Tapping the chosen one again takes the rating away.
 8. **`FinishSheet`**
    * The same for bakes and planned recipes: what finishing does, `RatingInput`, a note for next time and a `Finish` button, which works with both empty. What was typed is still there after a swipe closes the sheet.
+   * `EditResultSheet` is the same sheet for something in the archive: it starts with the saved result, and its button is `Save`.
+9. **`RatingStars`** and **`ResultCard`**
+   * `RatingStars` shows a rating to read, with `20.dp` stars. `ResultCard` shows it with the whole note and an edit button, or says that there is neither.
+10. **`ArchiveContent`**
+   * The archive screen of either section: a top bar, a search bar and cards with the date and year, `RatingStars`, title, a summary line and up to two lines of the note. An `EmptyState` says how something gets there, without a search bar.
 
 ---
 
@@ -109,7 +114,7 @@
 
 **Layout:** Search, category chips and tabs fixed at the top, and below them the list of the selected tab, which scrolls by itself. `16.dp` horizontal padding and `12.dp` item spacing.
 
-1. **Top Search Bar:** `KitchenLabSearchBar` with localized placeholder (*"Search planners or saved plans"*). Filters all tabs at once.
+1. **Top Search Bar:** `KitchenLabSearchBar` with localized placeholder (*"Search planners or saved plans"*). Filters all tabs at once. An icon button beside it (`ic_history`) opens the archive of bakes.
 2. **Category Filter Row:** Horizontally scrollable `FilterChip` row (`All`, `Pizza`, `Bread`, `Focaccia`, `Pasta` — dynamically populated from `PlannerRegistry`). Filters all tabs too.
 3. **Tabs:** `Baking`, `Plans` and `New plan`, underlined, each with the number of its items in a small `secondaryContainer` pill. `New plan` has one only while filtering. A tab without items shows an `EmptyState`, which says so if a search has matches in other tabs.
    * Home starts on `Baking` if something is baking, else on `Plans`, or on `New plan` if there are none. Saving a plan leads to `Plans`, starting a bake to `Baking`, and ending the last bake back to `Plans`.
@@ -153,6 +158,7 @@
    * Plan title (`Friday Napoletana`), metadata chips (`4 × 260g`, `65%`, `Biga`).
    * **Saved plan:** the total time (`Takes 24 h from start to baking`) and a `"Start baking"` button.
    * **While baking:** `Start Wed 19:00 · Bake Sat 19:00`, a prominent `"Start Live Timer"` pill button (`secondary` / Olive Sage fill) and a `"Finish"` text button, which opens the finish sheet and then leads back to Home. The delete button is for a bake started by mistake, and its dialog says that the plan stays.
+   * **In the archive:** the day of the bake with its year, the planned `Start … · Bake …` line, and a `ResultCard` above the tabs. The tabs look the same but can only be read: no checkboxes, edit, add, remove or share buttons, and no assistant. Every stage of the timeline is completed.
    * **Start Baking Sheet:** day and time steppers (30 min) for both the start and the bake. Moving one moves the other by the same amount, since the dough's total time is fixed. Opens on the first 19:00 that leaves enough time. A start in the past shows a warning in `error`; a bake time in the past also disables the button.
 2. **Tab Switcher:** Segmented control switching between **Toppings**, **Dough** and **Timeline**.
 3. **Toppings Tab:**

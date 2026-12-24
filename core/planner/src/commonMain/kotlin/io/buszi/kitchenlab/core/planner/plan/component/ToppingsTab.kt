@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.math.dough.DoughBatch
 import io.buszi.kitchenlab.core.planner.plan.model.PlanDetailUiState
 import io.buszi.kitchenlab.core.planner.plan.model.ShoppingItemUi
+import io.buszi.kitchenlab.core.planner.plan.previewArchivedBake
 import io.buszi.kitchenlab.core.planner.plan.previewPlan
 import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.kitchenlab.core.planner.resources.Res
@@ -49,7 +50,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
-/** What goes on each pizza or pan, and what to buy for all of them. Only a bake has something to tick. */
+/** What goes on each pizza or pan, and what to buy for all of them. Only an active bake has something to tick, and a finished one can only be read. */
 @Composable
 internal fun ToppingsTab(
     plan: PlanDetailUiState.Ready,
@@ -60,6 +61,7 @@ internal fun ToppingsTab(
     modifier: Modifier = Modifier,
 ) {
     val batch = plan.config?.batch
+    val isReadOnly = plan.archived != null
     Column(modifier) {
         if (plan.portions.isNotEmpty()) {
             SectionHeader(if (batch is DoughBatch.Pans) Res.string.section_pans else Res.string.section_pizzas)
@@ -69,7 +71,7 @@ internal fun ToppingsTab(
                         label = portionText(batch, index),
                         name = plan.nameOf(set.nameKey),
                         toppings = set.toppings.joinToString { plan.nameOf(it.nameKey) },
-                        onClick = { onOpenPortion(index) },
+                        onClick = { onOpenPortion(index) }.takeUnless { isReadOnly },
                         modifier = Modifier.testTag("portion_$index"),
                     )
                 }
@@ -77,9 +79,9 @@ internal fun ToppingsTab(
         }
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             SectionHeader(Res.string.section_shopping, Modifier.weight(1f))
-            ShareListButton(plan.title, shoppingLines(plan))
+            if (!isReadOnly) ShareListButton(plan.title, shoppingLines(plan))
         }
-        Text(
+        if (!isReadOnly || plan.shoppingList.isEmpty()) Text(
             text = stringResource(if (plan.shoppingList.isEmpty()) Res.string.shopping_empty else Res.string.shopping_hint),
             modifier = Modifier.testTag("shopping_hint"),
             style = MaterialTheme.typography.bodyMedium,
@@ -92,11 +94,13 @@ internal fun ToppingsTab(
                 isKnown = item.nameKey in plan.names,
                 batch = batch,
                 onCheckedChange = { checked: Boolean -> onCheckedChange(item.id, checked) }.takeIf { plan.isBaking },
-                onRemove = { onRemoveItem(item.id) },
+                onRemove = { onRemoveItem(item.id) }.takeUnless { isReadOnly },
             )
         }
-        TextButton(onClick = onAddItem, modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_add_topping")) {
-            Text(stringResource(Res.string.topping_add))
+        if (!isReadOnly) {
+            TextButton(onClick = onAddItem, modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_add_topping")) {
+                Text(stringResource(Res.string.topping_add))
+            }
         }
     }
 }
@@ -109,10 +113,12 @@ private fun shoppingLines(plan: PlanDetailUiState.Ready): List<String> =
 @Composable
 private fun amountText(item: ShoppingItemUi): String = if (item.grams > 0) gramsText(item.grams) else ""
 
+/** @param onClick null if the toppings can't be changed. */
 @Composable
-private fun PortionCard(label: String, name: String, toppings: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PortionCard(label: String, name: String, toppings: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     Surface(
-        onClick = onClick,
+        onClick = onClick ?: {},
+        enabled = onClick != null,
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -138,7 +144,7 @@ private fun PortionCard(label: String, name: String, toppings: String, onClick: 
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Icon(painterResource(CoreRes.drawable.ic_edit), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (onClick != null) Icon(painterResource(CoreRes.drawable.ic_edit), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -146,7 +152,8 @@ private fun PortionCard(label: String, name: String, toppings: String, onClick: 
 /**
  * Only items added by hand can be removed here. The others follow from the pizzas.
  *
- * @param onCheckedChange null in a saved plan, which is only a template.
+ * @param onCheckedChange null in a saved plan, which is only a template, and in a finished bake.
+ * @param onRemove null in a finished bake.
  */
 @Composable
 private fun ShoppingRow(
@@ -155,7 +162,7 @@ private fun ShoppingRow(
     isKnown: Boolean,
     batch: DoughBatch?,
     onCheckedChange: ((Boolean) -> Unit)?,
-    onRemove: () -> Unit,
+    onRemove: (() -> Unit)?,
 ) {
     val tag = if (isKnown) item.nameKey else "ingredient_custom"
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -167,7 +174,7 @@ private fun ShoppingRow(
             modifier = Modifier.weight(1f).testTag(tag),
             supportingText = if (item.portionCount > 0) forPortionsText(batch, item.portionCount) else null,
         )
-        if (item.isAddedByHand) {
+        if (item.isAddedByHand && onRemove != null) {
             IconButton(onClick = onRemove, modifier = Modifier.testTag("${tag}_remove")) {
                 Icon(
                     painter = painterResource(CoreRes.drawable.ic_close),
@@ -190,6 +197,12 @@ private fun ToppingsTabPreview() {
 private fun SavedPlanToppingsPreview() {
     val plan = previewPlan(PreviewDoughConfig(), isBaking = false)
     PreviewSurface { ToppingsTab(plan, {}, { _, _ -> }, {}, {}, Modifier.padding(16.dp)) }
+}
+
+@PreviewLightDark
+@Composable
+private fun ArchivedToppingsPreview() {
+    PreviewSurface { ToppingsTab(previewArchivedBake, {}, { _, _ -> }, {}, {}, Modifier.padding(16.dp)) }
 }
 
 @PreviewLightDark

@@ -630,7 +630,7 @@ Every task updates the parts of SPEC.md, DESIGN.md and CLAUDE.md it changes.
 
 ### Task 16.3: Archive of Bakes (`:feature:home`, `:core:planner`)
 
-* \[ \] **Task 16.3 Complete**
+* \[x\] **Task 16.3 Complete**
 * **Scope:**
   * A list of finished bakes, the latest first, with the date, title, summary from `PlannerDescriptor.describePlan`, rating and the start of the note. It can be searched by title and note.
   * Tapping one opens the saved plan screen in a read-only form: result, toppings, dough and timeline with its dates, without the timer, the assistant or anything to tick. The result can be edited and the bake deleted, which asks first.

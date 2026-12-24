@@ -161,6 +161,7 @@ interface PlannerDescriptor {
 * **Tabs:** Plans being baked, saved plans and planners each have a tab. Search and chips filter all of them. The chosen tab survives process death.
 * **Plans Tab:** Lists saved plans (e.g., *"Friday Napoletana – 4 balls"*) with quick access to the prep/shopping checklist and fermentation timeline.
 * **Baking Tab:** Lists plans being baked separately, with their bake time (see 5.4).
+* **Archive:** A button next to the search opens the finished bakes of all categories, with a search of its own by title and note (see 5.4).
 
 ### 5.2 Pizza Module (`:feature:pizza`)
 
@@ -216,6 +217,7 @@ One planner (`focaccia`) for a soft, very wet focaccia, using `:core:focaccia`:
 
 * A plan is saved without dates, so it can be used again. *"Start baking"* on the saved plan asks when to start or bake; the dough's total time links the two. This makes a separate bake: a copy of the plan with its own dates, checklist and toppings. Changing, finishing or deleting the bake never touches the plan.
 * *"Finish"* archives a bake with a rating from 1 to 5 and a note on how it turned out, both optional, and stops its timer. Deleting is for one started by mistake.
+* The archive shows finished bakes, the latest first, dated as in section 6. One opened from there shows its result, toppings, dough and timeline with dates. Only the result can be changed, and the bake can be deleted for good. It has no timer, no assistant and nothing to tick. A new category needs no change to the archive, which opens bakes through `PlannerDescriptor.planRoute`.
 * Several bakes can be active at once, even of the same plan. Any of them can start an active fermentation session.
 * One session runs at a time; starting another replaces it. It ends with a "Time to bake" notification, and swiping the Live Update away keeps the timer running without it.
 * Exposed in `commonMain` via a `FermentationSessionTracker` interface so Android renders it as an **Android 17 Live Update (`MetricStyle`)**, displaying up to 3 live metrics (e.g., **Stage:** *Cold Ferment*, **Remaining:** *14h 20m*, **Target:** *4°C*) with semantic colors on the status bar, lock screen, and Always-On Display.

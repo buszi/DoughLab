@@ -46,4 +46,13 @@
     <string name="result_rating">How did it turn out?</string>
     <string name="result_rating_value">%1$d out of 5</string>
     <string name="result_note">Note for next time</string>
+    <string name="archive">Archive</string>
+    <string name="archive_back">Back</string>
+    <string name="archive_search">Search by name or note</string>
+    <string name="archive_empty">Nothing here yet</string>
+    <string name="archive_no_results">Nothing found</string>
+    <string name="archive_no_results_hint">Try another word.</string>
+    <string name="result_empty">No rating or note yet</string>
+    <string name="result_edit">Edit rating and note</string>
+    <string name="result_save">Save</string>
 </resources>

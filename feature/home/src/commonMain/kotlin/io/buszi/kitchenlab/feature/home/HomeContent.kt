@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.feature.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -18,8 +20,12 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -31,7 +37,9 @@ import io.buszi.kitchenlab.core.ui.component.MetricStripCard
 import io.buszi.kitchenlab.core.ui.format.celsiusText
 import io.buszi.kitchenlab.core.ui.format.durationText
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.archive
 import io.buszi.kitchenlab.core.ui.resources.ic_check
+import io.buszi.kitchenlab.core.ui.resources.ic_history
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.feature.home.component.CategoryChips
 import io.buszi.kitchenlab.feature.home.component.EmptyTab
@@ -73,12 +81,17 @@ internal fun HomeContent(
                 .padding(top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            KitchenLabSearchBar(
-                state = searchState,
-                placeholder = stringResource(Res.string.home_search_placeholder),
-                testTag = "home_search_bar",
-                modifier = Modifier.padding(start = Spacing.screenHorizontal, end = Spacing.screenHorizontal, bottom = 4.dp),
-            )
+            Row(Modifier.padding(start = Spacing.screenHorizontal, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                KitchenLabSearchBar(
+                    state = searchState,
+                    placeholder = stringResource(Res.string.home_search_placeholder),
+                    testTag = "home_search_bar",
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton({ onOpen(BakeArchiveRoute) }, Modifier.padding(start = 4.dp).size(Spacing.minTouchTarget).testTag("btn_open_archive")) {
+                    Icon(painterResource(CoreRes.drawable.ic_history), stringResource(CoreRes.string.archive), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             if (!uiState.isLoading) {
                 CategoryChips(
                     categories = uiState.categories,

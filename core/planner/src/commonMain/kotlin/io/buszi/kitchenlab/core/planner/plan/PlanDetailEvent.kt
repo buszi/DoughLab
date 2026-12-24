@@ -43,6 +43,9 @@ sealed interface PlanDetailEvent {
     /** Archives the bake that is open here with how it turned out. */
     data class FinishBake(val result: CookingResult) : PlanDetailEvent
 
-    /** Deletes what is open here: a saved plan, or a bake started by mistake. */
+    /** Changes how a finished bake turned out. */
+    data class SaveResult(val result: CookingResult) : PlanDetailEvent
+
+    /** Deletes what is open here: a saved plan, or a bake, finished or not. */
     data object DeletePlan : PlanDetailEvent
 }

@@ -23,4 +23,5 @@
     <string name="home_saved_plans_empty_hint">Tutaj pojawią się zapisane plany.</string>
     <string name="home_no_results_hint">Spróbuj innego słowa lub kategorii.</string>
     <string name="home_baking_empty_hint">Otwórz jeden z planów, aby zacząć pieczenie.</string>
+    <string name="bake_archive_empty_hint">Tutaj trafią zakończone pieczenia.</string>
 </resources>

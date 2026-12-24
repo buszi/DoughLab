@@ -1,23 +1,14 @@
 package io.buszi.kitchenlab.feature.home
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.navigation3.runtime.NavKey
-import io.buszi.kitchenlab.core.database.repository.PlanRepository
-import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
-import io.buszi.kitchenlab.core.model.plan.PlanDraft
-import io.buszi.kitchenlab.core.model.plan.SavedPlan
 import io.buszi.kitchenlab.core.model.plan.SavedPlanSummary
 import io.buszi.kitchenlab.core.model.planner.PlannerCategory
-import io.buszi.kitchenlab.core.model.planner.PlannerDescriptor
 import io.buszi.kitchenlab.core.model.planner.PlannerRegistry
-import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.model.session.FermentationSession
 import io.buszi.kitchenlab.core.model.session.SessionStep
 import io.buszi.kitchenlab.core.model.text.TextResolver
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.model.update.AppUpdate
-import io.buszi.kitchenlab.core.ui.resources.Res
-import io.buszi.kitchenlab.core.ui.resources.ic_check
 import io.buszi.kitchenlab.feature.home.model.ActiveTimerUi
 import io.buszi.kitchenlab.feature.home.model.HomeTab
 import io.buszi.kitchenlab.feature.home.model.HomeUiState
@@ -34,7 +25,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -249,38 +239,4 @@ class HomeViewModelTest {
 
     private fun plan(id: String, plannerId: String, title: String, configJson: String = "") =
         SavedPlanSummary(id, plannerId, title, targetBakeAt = null, configJson = configJson, ingredientCount = 8, checkedCount = 2)
-
-    private class FakePlanner(override val id: String, override val category: PlannerCategory, tags: String) : PlannerDescriptor {
-        override val titleRes = string("title_$id")
-        override val subtitleRes = string("subtitle")
-        override val iconRes = Res.drawable.ic_check
-        override val searchTagsRes = listOf(string(tags))
-        override val route = object : NavKey {}
-
-        override fun planRoute(planId: String, showTimeline: Boolean) = FakePlanRoute(planId, showTimeline)
-        override suspend fun stepTitle(titleKey: String) = "step-$titleKey"
-        override suspend fun stepShortTitle(titleKey: String) = error("Not used")
-        override suspend fun ingredientName(nameKey: String) = error("Not used")
-        override suspend fun describePlan(configJson: String) = configJson.ifEmpty { null }
-
-        private fun string(key: String) = StringResource(key, key, emptySet())
-    }
-
-    private data class FakePlanRoute(val planId: String, val showTimeline: Boolean = false) : NavKey
-
-    private class FakePlanRepository(private val plans: Flow<List<SavedPlanSummary>>) : PlanRepository {
-        override fun observePlans() = plans
-        override fun observeFinishedBakes(): Flow<List<SavedPlanSummary>> = error("Not used")
-        override fun observeLastBakeWithResult(planId: String): Flow<SavedPlanSummary?> = error("Not used")
-        override fun observePlan(planId: String): Flow<SavedPlan?> = error("Not used")
-        override suspend fun createPlan(draft: PlanDraft): String = error("Not used")
-        override suspend fun updatePlan(plan: SavedPlan) = error("Not used")
-        override suspend fun startBake(planId: String, bakeAt: Instant) = error("Not used")
-        override suspend fun finishBake(bakeId: String) = error("Not used")
-        override suspend fun setBakeResult(bakeId: String, result: CookingResult) = error("Not used")
-        override suspend fun addIngredient(planId: String, ingredient: IngredientItem) = error("Not used")
-        override suspend fun setIngredientChecked(ingredientId: String, checked: Boolean) = error("Not used")
-        override suspend fun deleteIngredient(ingredientId: String) = error("Not used")
-        override suspend fun deletePlan(planId: String) = error("Not used")
-    }
 }

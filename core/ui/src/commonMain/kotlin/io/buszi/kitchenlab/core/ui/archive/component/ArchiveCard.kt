@@ -1,0 +1,82 @@
+package io.buszi.kitchenlab.core.ui.archive.component
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import io.buszi.kitchenlab.core.model.result.CookingResult
+import io.buszi.kitchenlab.core.ui.archive.model.ArchiveItemUi
+import io.buszi.kitchenlab.core.ui.component.RatingStars
+import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
+import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.core.ui.theme.tabular
+import kotlin.time.Instant
+
+@Composable
+internal fun ArchiveCard(item: ArchiveItemUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val dates = rememberDateFormat()
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        enabled = item.canOpen,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(Spacing.cardPadding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = dates.dayAndYear(item.cookedAt),
+                    modifier = Modifier.weight(1f).testTag("archive_date"),
+                    style = MaterialTheme.typography.labelLarge.tabular(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                item.result.rating?.let { RatingStars(it, Modifier.testTag("archive_rating")) }
+            }
+            Text(item.title, Modifier.testTag("archive_title"), style = MaterialTheme.typography.titleMedium)
+            if (item.summary.isNotEmpty()) {
+                Text(
+                    text = item.summary,
+                    modifier = Modifier.testTag("archive_summary"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (item.result.note.isNotEmpty()) {
+                Text(
+                    text = item.result.note,
+                    modifier = Modifier.testTag("archive_note"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ArchiveCardPreview() {
+    val item = ArchiveItemUi("1", "Friday Napoletana", "4 balls · 65%", Instant.parse("2026-12-26T18:00:00Z"), CookingResult())
+    PreviewSurface {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ArchiveCard(item.copy(result = CookingResult(4, "Less yeast next time, and two more hours in the fridge. The flour from the new bag drinks more water.")), {})
+            ArchiveCard(item.copy(result = CookingResult(rating = 5)), {})
+            ArchiveCard(item.copy(summary = ""), {})
+        }
+    }
+}

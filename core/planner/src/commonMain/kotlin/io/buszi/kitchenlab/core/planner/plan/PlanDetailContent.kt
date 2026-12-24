@@ -51,8 +51,10 @@ import io.buszi.kitchenlab.core.planner.resources.plan_not_found
 import io.buszi.kitchenlab.core.planner.resources.tab_dough
 import io.buszi.kitchenlab.core.planner.resources.tab_timeline
 import io.buszi.kitchenlab.core.planner.resources.tab_toppings
+import io.buszi.kitchenlab.core.ui.component.EditResultSheet
 import io.buszi.kitchenlab.core.ui.component.EmptyState
 import io.buszi.kitchenlab.core.ui.component.FinishSheet
+import io.buszi.kitchenlab.core.ui.component.ResultCard
 import io.buszi.kitchenlab.core.ui.component.SegmentedControl
 import io.buszi.kitchenlab.core.ui.component.SegmentedOption
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
@@ -80,12 +82,13 @@ internal fun PlanDetailContent(
     var isDeleting by rememberSaveable { mutableStateOf(false) }
     var openPortion by rememberSaveable { mutableStateOf<Int?>(null) }
     var isFinishing by rememberSaveable { mutableStateOf(false) }
+    var isEditingResult by rememberSaveable { mutableStateOf(false) }
     val plan = uiState as? PlanDetailUiState.Ready
 
     Scaffold(
         topBar = { PlanTopBar(plan, onBack, onDelete = { isDeleting = true }) },
         floatingActionButton = {
-            if (plan != null && onAskAssistant != null) {
+            if (plan != null && plan.archived == null && onAskAssistant != null) {
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(Res.string.ask_assistant)) },
                     icon = { Icon(painterResource(Res.drawable.ic_sparkle), contentDescription = null) },
@@ -121,6 +124,7 @@ internal fun PlanDetailContent(
                         onStartTimer = onStartTimer,
                         onStopTimer = { onEvent(PlanDetailEvent.StopTimer) },
                     )
+                    uiState.archived?.let { ResultCard(it.result, onEdit = { isEditingResult = true }) }
                     SegmentedControl(
                         options = listOf(
                             SegmentedOption(PlanTab.TOPPINGS, stringResource(Res.string.tab_toppings), "tab_toppings"),
@@ -169,10 +173,20 @@ internal fun PlanDetailContent(
         },
         onDismiss = { isFinishing = false },
     )
+    plan?.archived?.let { archived ->
+        EditResultSheet(
+            isOpen = isEditingResult,
+            result = archived.result,
+            onSave = { result ->
+                isEditingResult = false
+                onEvent(PlanDetailEvent.SaveResult(result))
+            },
+            onDismiss = { isEditingResult = false },
+        )
+    }
     if (isDeleting && plan != null) {
         DeletePlanDialog(
-            planTitle = plan.title,
-            isBake = plan.isBaking,
+            plan = plan,
             onDelete = {
                 isDeleting = false
                 onEvent(PlanDetailEvent.DeletePlan)
@@ -203,7 +217,7 @@ private fun PlanTopBar(plan: PlanDetailUiState.Ready?, onBack: () -> Unit, onDel
         actions = {
             if (plan != null) {
                 IconButton(onClick = onDelete, modifier = Modifier.testTag("btn_delete_plan")) {
-                    Icon(painterResource(CoreRes.drawable.ic_delete), stringResource(if (plan.isBaking) Res.string.bake_delete else Res.string.delete_plan))
+                    Icon(painterResource(CoreRes.drawable.ic_delete), stringResource(if (plan.isBaking || plan.archived != null) Res.string.bake_delete else Res.string.delete_plan))
                 }
             }
         },
@@ -215,6 +229,12 @@ private fun PlanTopBar(plan: PlanDetailUiState.Ready?, onBack: () -> Unit, onDel
 private fun SavedBigaDoughPreview() {
     val plan = previewPlan(PreviewDoughConfig(usesBiga = true), isBaking = false)
     PreviewSurface { PlanDetailContent(plan, {}, {}, {}, {}, initialTab = PlanTab.DOUGH) }
+}
+
+@PreviewLightDark
+@Composable
+private fun ArchivedBakePreview() {
+    PreviewSurface { PlanDetailContent(previewArchivedBake, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark

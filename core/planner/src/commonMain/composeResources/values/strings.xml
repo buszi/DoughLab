@@ -133,4 +133,5 @@
     <string name="toppings_delete">Delete from my list</string>
     <string name="toppings_restore">Restore the original</string>
     <string name="dialog_close">Close</string>
+    <string name="bake_archived_delete_message">The bake, its rating and its note will be gone for good. Your saved plans stay as they are.</string>
 </resources>

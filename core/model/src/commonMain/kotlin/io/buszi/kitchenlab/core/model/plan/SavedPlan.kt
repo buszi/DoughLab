@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.core.model.plan
 
 import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
 import io.buszi.kitchenlab.core.model.result.CookingResult
+import io.buszi.kitchenlab.core.model.result.cookedAt
 import io.buszi.kitchenlab.core.model.topping.ToppingSet
 import kotlin.time.Instant
 
@@ -31,4 +32,7 @@ data class SavedPlan(
     val sourcePlanId: String? = null,
     val finishedAt: Instant? = null,
     val result: CookingResult = CookingResult(),
-)
+) {
+    /** The date of a finished bake, or null for anything else. */
+    val bakedAt: Instant? get() = finishedAt?.let { cookedAt(targetBakeAt ?: it, it) }
+}

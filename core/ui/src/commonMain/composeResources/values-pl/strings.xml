@@ -46,4 +46,13 @@
     <string name="result_rating">Jak wyszło?</string>
     <string name="result_rating_value">%1$d na 5</string>
     <string name="result_note">Notatka na następny raz</string>
+    <string name="archive">Archiwum</string>
+    <string name="archive_back">Wstecz</string>
+    <string name="archive_search">Szukaj po nazwie lub notatce</string>
+    <string name="archive_empty">Jeszcze nic tu nie ma</string>
+    <string name="archive_no_results">Nic nie znaleziono</string>
+    <string name="archive_no_results_hint">Spróbuj innego słowa.</string>
+    <string name="result_empty">Nie ma jeszcze oceny ani notatki</string>
+    <string name="result_edit">Zmień ocenę i notatkę</string>
+    <string name="result_save">Zapisz</string>
 </resources>

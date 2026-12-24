@@ -23,4 +23,5 @@
     <string name="home_saved_plans_empty_hint">Plans you save will show up here.</string>
     <string name="home_no_results_hint">Try another word or category.</string>
     <string name="home_baking_empty_hint">Open one of your plans to start baking.</string>
+    <string name="bake_archive_empty_hint">Bakes you finish will show up here.</string>
 </resources>
