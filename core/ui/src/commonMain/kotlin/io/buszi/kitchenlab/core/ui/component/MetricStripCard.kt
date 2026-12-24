@@ -32,7 +32,11 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Active fermentation banner with the same values as the Android 17 Live Update. They arrive formatted. */
+/**
+ * Active fermentation banner with the same values as the Android 17 Live Update. They arrive formatted.
+ *
+ * @param title what the timer is for, where that isn't clear from the screen.
+ */
 @Composable
 fun MetricStripCard(
     stage: String,
@@ -40,6 +44,7 @@ fun MetricStripCard(
     targetTemperature: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    title: String? = null,
 ) {
     val interactions = remember { MutableInteractionSource() }
     Surface(
@@ -51,6 +56,7 @@ fun MetricStripCard(
         interactionSource = interactions,
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (title != null) Text(title, Modifier.testTag("metric_title"), style = MaterialTheme.typography.titleMedium)
             Metric(stringResource(Res.string.metric_stage), stage, "metric_stage", MaterialTheme.typography.titleLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                 Metric(

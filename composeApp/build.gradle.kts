@@ -14,6 +14,7 @@ kotlin {
             implementation(project(":core:ui"))
             implementation(project(":core:ai"))
             implementation(project(":feature:home"))
+            implementation(project(":feature:dough"))
             implementation(project(":feature:pizza"))
             implementation(project(":feature:focaccia"))
             implementation(project(":feature:recipes"))

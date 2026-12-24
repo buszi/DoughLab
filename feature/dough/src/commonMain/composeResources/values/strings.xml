@@ -1,0 +1,24 @@
+<resources>
+    <string name="dough_title">DoughLab</string>
+    <string name="dough_search_placeholder">Search planners or saved plans</string>
+    <string name="dough_saved_plans_empty">No plans yet</string>
+    <string name="dough_no_results">Nothing found</string>
+    <string name="dough_plan_progress">%1$d/%2$d prepped</string>
+    <string name="category_all">All</string>
+    <string name="category_pizza">Pizza</string>
+    <string name="category_bread">Bread</string>
+    <string name="category_focaccia">Focaccia</string>
+    <string name="category_pasta">Pasta</string>
+    <string name="category_other">Other</string>
+    <string name="dough_timer_before_start">Not started</string>
+    <string name="dough_plan_bake_at">Bake %1$s, %2$s</string>
+    <string name="dough_tab_baking">Baking</string>
+    <string name="dough_tab_plans">Plans</string>
+    <string name="dough_tab_create">New plan</string>
+    <string name="dough_baking_empty">Nothing is baking</string>
+    <string name="dough_results_in_other_tabs">There are matches in other tabs.</string>
+    <string name="dough_saved_plans_empty_hint">Plans you save will show up here.</string>
+    <string name="dough_no_results_hint">Try another word or category.</string>
+    <string name="dough_baking_empty_hint">Open one of your plans to start baking.</string>
+    <string name="bake_archive_empty_hint">Bakes you finish will show up here.</string>
+</resources>

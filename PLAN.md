@@ -754,7 +754,7 @@ Every task updates DESIGN.md, has previews in light and dark, and is checked wit
 
 ### Task 17.7: Archive and Final Pass (all modules)
 
-* \[ \] **Task 17.7 Complete**
+* \[x\] **Task 17.7 Complete**
 * **Scope:**
   * Both archives, and archived bakes and recipes.
   * All screens next to each other: the same spacing, icons, wording and motion everywhere. What is no longer used is removed.
@@ -766,8 +766,49 @@ Every task updates DESIGN.md, has previews in light and dark, and is checked wit
 
 ---
 
+## Phase 18: Home for the Whole App
+
+The app opens on DoughLab, so what is planned in Recipes is easy to miss. A new first tab answers: what is happening now, what is next, and what do I need to buy?
+
+**Decisions:**
+
+* The bottom bar becomes **Home** (*Start* in Polish), **DoughLab**, **Recipes**. The app opens on Home, and back from the other two leads there.
+* Home shows only active bakes and planned recipes. Templates, calculators, search and archives stay in their sections.
+* A card opens its screen on top of Home, so back returns to Home. The timer's notification and shared recipes still open in their own sections.
+* Each section gives Home its items through one contract in `:core:ui`, so Home knows neither doughs nor recipes. No database change and no new library.
+
+### Task 18.1: Rename `:feature:home` to `:feature:dough`
+
+* \[x\] **Task 18.1 Complete**
+* **Scope:** the module is DoughLab's first screen, and its name is needed for the real Home. Module, package, `HomeRoute`, classes and docs. Only names change; test tags stay.
+* **Acceptance Criteria:** all unit tests and the end-to-end suite pass without changes to the tests' steps.
+
+### Task 18.2: Home Tab (`:composeApp`, new `:feature:home`, `:core:ui`, `:feature:dough`, `:feature:recipes`)
+
+* \[x\] **Task 18.2 Complete**
+* **Now:** the running timer's card, and the bakes whose preparation has begun, each with its current step and when the next one starts, even without a timer.
+* **Coming up:** other bakes and planned recipes in one list by time, under *Today*, *Tomorrow* and dates, with the section's icon and colours and how much of the shopping is ticked.
+* **How did it turn out?** Those whose time has passed. Tapping opens the item, where it is finished with a rating and a note.
+* **Nothing planned:** buttons to DoughLab and to Recipes. The app update card moves here from DoughLab.
+* **Acceptance Criteria:**
+  * `commonTest` covers grouping by day (also around midnight), the current step, items whose time has passed, and items that can't be read.
+  * The same bake can be open in Home and in DoughLab at once, and finishing or deleting it in one closes it in the other. This is the main technical risk, since both stacks are drawn by one `NavDisplay`.
+  * The chosen section and all three back stacks survive process death, and a new dough category needs no change on Home.
+
+### Task 18.3: One Shopping List (`:feature:home`, `:feature:dough`, `:feature:recipes`)
+
+* \[x\] **Task 18.3 Complete**
+* **Scope:** a card on Home with the number of things left to buy opens a list of everything unticked, grouped by bake or recipe, in the planned size. Ticking there ticks it in the bake or recipe too. One button shares the whole list to Keep.
+* The same ingredient in two dishes stays two rows: names are free text and units differ, so adding them up could be wrong.
+* **Acceptance Criteria:** `commonTest` covers both kinds of items and scaled amounts. A tick made on either screen shows on the other, and something ticked by mistake can be unticked before leaving the list.
+
+Every task updates SPEC.md, DESIGN.md and CLAUDE.md, and passes the end-to-end suite on a shrunk build. 18.2 and 18.3 also get previews and screenshots in both themes, both languages and large text, and the user tries them in the test app before release.
+
+---
+
 ## Later, Not Planned Yet
 
+* Search across both sections, and *Make it again* on Home with the best-rated bakes and recipes.
 * Photos in the archive, and baking or cooking again straight from it.
 * **Editing a saved recipe with Gemini:** the recipe screen hands the recipe to Gemini in the format of Phase 13, and pasting the result back updates that recipe, after a preview of what changed. Research first whether the app can open Gemini with the prompt already filled in. Until then, pasting always makes a new recipe.
 * **Gemini saving recipes directly:** needs acceptance into Google's Connected Apps preview, a paid developer account and every version uploaded to Google Play's internal testing. Publishing isn't needed. Judged too complicated for now.

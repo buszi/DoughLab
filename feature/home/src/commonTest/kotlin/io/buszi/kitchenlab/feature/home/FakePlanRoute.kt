@@ -1,5 +1,0 @@
-package io.buszi.kitchenlab.feature.home
-
-import androidx.navigation3.runtime.NavKey
-
-internal data class FakePlanRoute(val planId: String, val showTimeline: Boolean = false) : NavKey

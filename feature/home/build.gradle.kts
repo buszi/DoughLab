@@ -5,8 +5,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation(project(":core:database"))
-            implementation(libs.respawn)
+            implementation(libs.kotlinx.datetime)
         }
     }
 }

@@ -36,9 +36,9 @@ class AppNavigatorTest {
         navigator.goBack()
         assertEquals(AppSection.RECIPES, navigator.section)
         navigator.goBack()
-        assertEquals(AppSection.DOUGH, navigator.section)
+        assertEquals(AppSection.HOME, navigator.section)
         navigator.goBack()
-        assertEquals(listOf(AppSection.DOUGH.root), stack(AppSection.DOUGH))
+        assertEquals(listOf(AppSection.HOME.root), stack(AppSection.HOME))
     }
 
     @Test

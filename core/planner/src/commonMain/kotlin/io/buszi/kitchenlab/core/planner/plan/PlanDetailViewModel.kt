@@ -62,7 +62,7 @@ import org.koin.core.annotation.Provided
 @KoinViewModel
 class PlanDetailViewModel(
     @InjectedParam private val planId: String,
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val planRepository: PlanRepository,
     private val toppingSetRepository: ToppingSetRepository,
     private val plannerRegistry: PlannerRegistry,
@@ -83,8 +83,15 @@ class PlanDetailViewModel(
     /** Events run one after another, because changing toppings rewrites the whole shopping list. */
     private val eventMutex = Mutex()
 
-    /** Whether the user is finishing or deleting what is open here. One finished before is shown as archived instead. */
-    private var isClosing = false
+    /** Whether the plan has been shown here, so it closes once it is deleted, even on another screen. */
+    private var wasShown: Boolean
+        get() = savedStateHandle["wasShown"] ?: false
+        set(value) = savedStateHandle.set("wasShown", value)
+
+    /** The same for a bake that was finished. One finished before it was opened is shown as archived instead. */
+    private var wasBaking: Boolean
+        get() = savedStateHandle["wasBaking"] ?: false
+        set(value) = savedStateHandle.set("wasBaking", value)
 
     val uiState: StateFlow<PlanDetailUiState> = combine(
         planRepository.observePlan(planId),
@@ -116,7 +123,6 @@ class PlanDetailViewModel(
             PlanDetailEvent.StartTimer -> startTimer()
             PlanDetailEvent.StopTimer -> sessionTracker.stop()
             is PlanDetailEvent.FinishBake -> {
-                isClosing = true
                 stopOwnTimer()
                 // First, because the screen closes once the bake is finished.
                 planRepository.setBakeResult(planId, event.result)
@@ -124,7 +130,6 @@ class PlanDetailViewModel(
             }
             is PlanDetailEvent.SaveResult -> planRepository.setBakeResult(planId, event.result)
             PlanDetailEvent.DeletePlan -> {
-                isClosing = true
                 stopOwnTimer()
                 planRepository.deletePlan(planId)
             }
@@ -221,9 +226,11 @@ class PlanDetailViewModel(
         others: Triple<BakeDraft, List<ToppingSetUi>, LastResultUi?>,
     ): PlanDetailUiState {
         val (draft, toppingSets, lastResult) = others
-        if (plan == null) return if (isClosing) PlanDetailUiState.Closed else PlanDetailUiState.NotFound
+        if (plan == null) return if (wasShown) PlanDetailUiState.Closed else PlanDetailUiState.NotFound
         val archived = plan.bakedAt?.let { ArchivedUi(it, plan.result) }
-        if (archived != null && isClosing) return PlanDetailUiState.Closed
+        if (archived != null && wasBaking) return PlanDetailUiState.Closed
+        wasShown = true
+        wasBaking = plan.targetBakeAt != null && archived == null
         val planner = plan.planner()
         val config = plan.readConfig()
         val portions = config?.run { toppingsFrom(plan.toppings).zip(toppingScales) { set, scale -> set.scaled(scale) } }.orEmpty()

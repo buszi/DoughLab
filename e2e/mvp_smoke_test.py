@@ -108,7 +108,7 @@ class MvpSmokeTest(unittest.TestCase):
         app.tap("section_dough")
         app.expect_text("home_search_bar", "roman pan")
 
-        # Screens above the first one have no bottom bar. Back from Recipes leads to DoughLab.
+        # Screens above the first one have no bottom bar. Back from Recipes leads to Home.
         app.tap(TEGLIA)
         app.wait_until_gone("section_recipes")
         app.return_after_process_death()
@@ -117,7 +117,160 @@ class MvpSmokeTest(unittest.TestCase):
         app.tap("section_recipes")
         app.wait_for("recipes_empty")
         app.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        app.wait_for("home_empty")
+        app.tap("btn_open_dough")
         app.wait_for("home_search_bar")
+        app.tap("section_home")
+        app.tap("btn_open_recipes")
+        app.wait_for("recipes_empty")
+
+    def test_home_shows_what_is_planned_in_english(self):
+        self.check_home("en-US", next_step=r"^Next: .+, (\w+ )?\d\d:\d\d$", bake=r"^Bake: \w+ \d\d:\d\d$")
+
+    def test_home_shows_what_is_planned_in_polish(self):
+        self.check_home("pl-PL", next_step=r"^Następnie: .+, (\w+\.? )?\d\d:\d\d$", bake=r"^Pieczenie: \w+\.? \d\d:\d\d$")
+
+    def check_home(self, locale: str, next_step: str, bake: str):
+        app = self.app
+        app.start_fresh(locale)
+
+        def go_back():
+            app.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+
+        def bake_dough(days_earlier: int):
+            app.tap("btn_start_baking")
+            for _ in range(days_earlier):
+                app.tap("stepper_bake_day_minus")
+            app.tap("btn_confirm_baking")
+            app.wait_for("btn_finish_bake")
+
+        # One whose preparation is under way, and one that starts later.
+        app.tap(TEGLIA)
+        self.save_plan("Started")
+        bake_dough(days_earlier=1)
+        app.tap("btn_back")
+        app.wait_for("active_plan_card")
+        app.tap("home_tab_create")
+        app.tap(NAPOLETANA)
+        self.save_plan("Later")
+        bake_dough(days_earlier=0)
+        app.tap("btn_back")
+        app.wait_for("active_plan_card")
+
+        # And a recipe.
+        app.share("# Beans\nservings: 4\n## Ingredients\n- Beans | 500 g | main\n- Oil | 2 tbsp\n## Steps\n1. Boil | Boil 'em.")
+        app.tap("btn_continue_in_editor")
+        app.tap("btn_save_recipe")
+        app.tap("recipe_card")
+        app.tap("btn_plan_recipe")
+        app.tap("btn_confirm_plan")
+        app.wait_for("btn_finish_planned")
+        app.tap("btn_back")
+        app.wait_for("section_home")
+
+        app.tap("section_home")
+        app.wait_for("home_now_card")
+        self.assertEqual("Started", app.text("home_item_title"))
+        self.assertTrue(app.text("home_current_step"))
+        self.assertRegex(app.text("home_next_step"), next_step)
+        app.scroll_in("home_list", "home_last_step")
+        self.assertRegex(app.text("home_last_step"), bake)
+
+        # What is opened from Home leads back to it, also after Android ended the app.
+        app.scroll_in("home_list", "home_now_card")
+        app.tap("home_now_card")
+        app.expect_text("plan_title", "Started")
+        app.return_after_process_death()
+        app.expect_text("plan_title", "Started")
+        app.tap("btn_start_live_timer")
+        app.tap(ALLOW_BUTTON)
+        app.wait_for("btn_stop_live_timer")
+        go_back()
+        app.wait_for("home_timer_card")
+        app.expect_text("metric_title", "Started")
+        self.assertFalse(app.is_shown("home_now_card"))
+        app.tap("home_timer_card")
+        self.finish("btn_finish_bake", rating=4, note="Good")
+        app.wait_until_gone("home_timer_card")
+
+        # The same recipe is open here and in its section. Finishing it there closes it here too.
+        app.tap_text("home_item_title", "Beans")
+        app.wait_for("btn_finish_planned")
+        app.share("Just a message")
+        app.wait_for("error_paste")
+        go_back()
+        app.tap("recipe_tab_planned")
+        app.tap("planned_recipe_card")
+        self.finish("btn_finish_planned", rating=5, note="Good")
+        app.tap("section_home")
+        app.wait_for("home_coming_card")
+        app.expect_text("home_item_title", "Later")
+        self.assertFalse(app.is_shown("result_note"))
+
+        app.tap("home_coming_card")
+        app.tap("btn_delete_plan")
+        app.tap("btn_confirm_delete")
+        app.wait_for("home_empty")
+
+    def test_shopping_list_has_everything_that_is_planned(self):
+        app = self.app
+        app.start_fresh()
+        app.tap(TEGLIA)
+        self.save_plan("Teglia")
+        app.tap("btn_start_baking")
+        app.tap("btn_confirm_baking")
+        app.wait_for("btn_finish_bake")
+        app.tap("btn_back")
+        app.share("# Beans\nservings: 4\n## Ingredients\n- Beans | 500 g | main\n- Oil | 2 tbsp | for frying\n## Steps\n1. Boil | Boil 'em.")
+        app.tap("btn_continue_in_editor")
+        app.tap("btn_save_recipe")
+        app.tap("recipe_card")
+        app.tap("btn_plan_recipe")
+        app.tap("size_servings_plus")
+        app.expect_text("size_servings_value", "5")
+        app.tap("btn_confirm_plan")
+        app.wait_for("btn_finish_planned")
+        app.tap("btn_back")
+
+        app.tap("section_home")
+        app.expect_text("home_to_buy", "5 left to buy")
+        app.tap("home_shopping_card")
+        app.wait_for("shopping_item_4")
+        lines = app.shared_lines()
+        self.assertEqual(5, len(lines))
+        # In the planned size.
+        beans = next(index for index, line in enumerate(lines) if line.startswith("Beans"))
+        self.assertRegex(lines[beans], r"^Beans – 6[23]\d g$")
+
+        def is_ticked(tag: str) -> bool:
+            return app.attribute(tag, "checked") == "true"
+
+        for index in (beans, (beans + 2) % 5):
+            app.tap(f"shopping_item_{index}")
+            app.wait_until(lambda: is_ticked(f"shopping_item_{index}"), f"item {index} to be ticked")
+        self.assertEqual(3, len(app.shared_lines()))
+        # Ticked ones stay until the list is closed, so that a mistake can be undone.
+        app.return_after_process_death()
+        app.wait_until(lambda: is_ticked(f"shopping_item_{beans}"), "the tick to stay")
+        app.tap("btn_back")
+        app.expect_text("home_to_buy", "3 left to buy")
+
+        # The recipe has the tick too, and one taken away there is back on the list.
+        app.tap_text("home_item_title", "Beans")
+        app.scroll_in("recipe_content", "recipe_ingredient_0")
+        self.assertTrue(is_ticked("recipe_ingredient_0"))
+        app.tap("recipe_ingredient_0")
+        app.wait_until(lambda: not is_ticked("recipe_ingredient_0"), "the tick to go")
+        app.tap("btn_back")
+        app.expect_text("home_to_buy", "4 left to buy")
+        app.tap("home_shopping_card")
+        app.wait_for("shopping_item_3")
+        self.assertFalse(app.is_shown("shopping_item_4"))
+        for index in range(4):
+            app.tap(f"shopping_item_{index}")
+            app.wait_until(lambda: is_ticked(f"shopping_item_{index}"), f"item {index} to be ticked")
+        app.tap("btn_back")
+        app.wait_until_gone("home_shopping_card")
 
     def test_tabs_are_swiped(self):
         app = self.app
@@ -565,8 +718,9 @@ tags: dinner, soup, Do pracy, Jesień
         self.assertFalse(app.is_shown(button))
         app.show_log_button(True)
         self.addCleanup(app.show_log_button, False)
-        app.copy("nothing yet")
         app.restart()
+        # Not before, because Android's preview of what was copied covers the bottom bar.
+        app.copy("nothing yet")
         # Dragging it away from the edge neither goes back nor copies.
         app.wait_for(button)
         left, top, right, bottom = map(int, re.findall(r"\d+", app.attribute(button, "bounds")))

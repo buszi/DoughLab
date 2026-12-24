@@ -5,6 +5,7 @@ import io.buszi.kitchenlab.core.database.DatabaseKoinModule
 import io.buszi.kitchenlab.core.model.ModelKoinModule
 import io.buszi.kitchenlab.core.planner.PlannerKoinModule
 import io.buszi.kitchenlab.feature.focaccia.FocacciaKoinModule
+import io.buszi.kitchenlab.feature.dough.DoughKoinModule
 import io.buszi.kitchenlab.feature.home.HomeKoinModule
 import io.buszi.kitchenlab.feature.pizza.PizzaKoinModule
 import io.buszi.kitchenlab.feature.recipes.RecipesKoinModule
@@ -17,6 +18,7 @@ import org.koin.core.annotation.Module
         DatabaseKoinModule::class,
         AiKoinModule::class,
         HomeKoinModule::class,
+        DoughKoinModule::class,
         PizzaKoinModule::class,
         FocacciaKoinModule::class,
         RecipesKoinModule::class,

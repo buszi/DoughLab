@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.recipes.planned
 
+import androidx.lifecycle.SavedStateHandle
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.database.repository.SavedRecipe
@@ -48,7 +49,7 @@ class PlannedRecipeViewModelTest {
     private val first = PlannedRecipe("1", "recipe", recipe.title, recipe, size, dinner, emptySet(), Instant.DISTANT_PAST, finishedAt = null)
     private val recipes = FakeRecipeRepository()
     private val repository = FakePlannedRecipeRepository(recipes, listOf(first, first.copy(id = "2")))
-    private val viewModel by lazy { PlannedRecipeViewModel(PlannedRecipeRoute("1"), repository, recipes) }
+    private val viewModel by lazy { PlannedRecipeViewModel(PlannedRecipeRoute("1"), SavedStateHandle(), repository, recipes) }
     private val state get() = viewModel.uiState.value as PlannedRecipeUiState.Ready
     private val saved get() = repository.planned.value.first()
 
@@ -58,7 +59,8 @@ class PlannedRecipeViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun test(block: suspend TestScope.() -> Unit) = runTest {
+    private fun test(opened: PlannedRecipe = first, block: suspend TestScope.() -> Unit) = runTest {
+        repository.planned.value = listOf(opened, first.copy(id = "2"))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         block()
     }
@@ -137,20 +139,28 @@ class PlannedRecipeViewModelTest {
 
         repository.delete("last")
         assertNull(state.lastResult)
-        repository.planned.value = listOf(first.copy(finishedAt = dinner), last)
+    }
+
+    @Test
+    fun anArchivedOneShowsNoOtherResult() = test(first.copy(finishedAt = dinner)) {
+        repository.planned.value += first.copy(id = "last", plannedFor = dinner - 7.days, finishedAt = dinner, result = CookingResult(4))
         assertNull(state.lastResult)
     }
 
     @Test
-    fun oneFinishedBeforeIsShownAsArchivedInItsSize() = test {
-        repository.planned.value = listOf(first.copy(finishedAt = dinner + 1.days, result = CookingResult(4, "More sage")))
+    fun closesWhenItIsFinishedOnAnotherScreen() = test {
+        repository.finish("1")
+        assertEquals(PlannedRecipeUiState.Closed, viewModel.uiState.value)
+    }
+
+    @Test
+    fun oneFinishedBeforeIsShownAsArchivedInItsSize() = test(first.copy(finishedAt = dinner + 1.days, result = CookingResult(4, "More sage"))) {
         assertEquals(ArchivedUi(dinner, CookingResult(4, "More sage")), state.archived)
         assertEquals(1.6, state.scaled.factor, 1e-9)
     }
 
     @Test
-    fun theResultOfAnArchivedOneCanBeChangedAndItCanBeDeleted() = test {
-        repository.planned.value = listOf(first.copy(finishedAt = dinner - 1.days))
+    fun theResultOfAnArchivedOneCanBeChangedAndItCanBeDeleted() = test(first.copy(finishedAt = dinner - 1.days)) {
         assertEquals(ArchivedUi(dinner - 1.days, CookingResult()), state.archived)
         viewModel.onEvent(PlannedRecipeEvent.SaveResult(CookingResult(note = "Too salty")))
         assertEquals(CookingResult(note = "Too salty"), state.archived?.result)
@@ -159,8 +169,7 @@ class PlannedRecipeViewModelTest {
     }
 
     @Test
-    fun anArchivedOneThatCannotBeReadKeepsItsResult() = test {
-        repository.planned.value = listOf(first.copy(recipe = null, finishedAt = dinner, result = CookingResult(2)))
+    fun anArchivedOneThatCannotBeReadKeepsItsResult() = test(first.copy(recipe = null, finishedAt = dinner, result = CookingResult(2))) {
         assertEquals(PlannedRecipeUiState.Unreadable("Barley", ArchivedUi(dinner, CookingResult(2))), viewModel.uiState.value)
     }
 

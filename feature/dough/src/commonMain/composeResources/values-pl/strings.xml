@@ -1,0 +1,24 @@
+<resources>
+    <string name="dough_title">DoughLab</string>
+    <string name="dough_search_placeholder">Szukaj kalkulatorów lub planów</string>
+    <string name="dough_saved_plans_empty">Nie masz jeszcze planów</string>
+    <string name="dough_no_results">Nic nie znaleziono</string>
+    <string name="dough_plan_progress">Gotowe %1$d/%2$d</string>
+    <string name="category_all">Wszystkie</string>
+    <string name="category_pizza">Pizza</string>
+    <string name="category_bread">Chleb</string>
+    <string name="category_focaccia">Focaccia</string>
+    <string name="category_pasta">Makaron</string>
+    <string name="category_other">Inne</string>
+    <string name="dough_timer_before_start">Przed startem</string>
+    <string name="dough_plan_bake_at">Pieczenie %1$s, %2$s</string>
+    <string name="dough_tab_baking">W trakcie</string>
+    <string name="dough_tab_plans">Plany</string>
+    <string name="dough_tab_create">Nowy plan</string>
+    <string name="dough_baking_empty">Nic się nie piecze</string>
+    <string name="dough_results_in_other_tabs">Są wyniki w innych kartach.</string>
+    <string name="dough_saved_plans_empty_hint">Tutaj pojawią się zapisane plany.</string>
+    <string name="dough_no_results_hint">Spróbuj innego słowa lub kategorii.</string>
+    <string name="dough_baking_empty_hint">Otwórz jeden z planów, aby zacząć pieczenie.</string>
+    <string name="bake_archive_empty_hint">Tutaj trafią zakończone pieczenia.</string>
+</resources>

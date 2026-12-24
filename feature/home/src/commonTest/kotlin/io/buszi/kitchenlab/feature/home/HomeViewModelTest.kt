@@ -1,17 +1,10 @@
 package io.buszi.kitchenlab.feature.home
 
-import androidx.lifecycle.SavedStateHandle
-import io.buszi.kitchenlab.core.model.plan.SavedPlanSummary
-import io.buszi.kitchenlab.core.model.planner.PlannerCategory
-import io.buszi.kitchenlab.core.model.planner.PlannerRegistry
-import io.buszi.kitchenlab.core.model.session.FermentationSession
-import io.buszi.kitchenlab.core.model.session.SessionStep
-import io.buszi.kitchenlab.core.model.text.TextResolver
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.model.update.AppUpdate
-import io.buszi.kitchenlab.feature.home.model.ActiveTimerUi
-import io.buszi.kitchenlab.feature.home.model.HomeTab
-import io.buszi.kitchenlab.feature.home.model.HomeUiState
+import io.buszi.kitchenlab.core.ui.home.HomeItemUi
+import io.buszi.kitchenlab.core.ui.home.HomeStepUi
+import io.buszi.kitchenlab.feature.home.model.RelativeDay
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -20,6 +13,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -32,40 +26,25 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.datetime.TimeZone
-import org.jetbrains.compose.resources.InternalResourceApi
-import org.jetbrains.compose.resources.StringResource
+import kotlinx.datetime.TimeZoneContext
 
-@OptIn(ExperimentalCoroutinesApi::class, InternalResourceApi::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
 
-    private val plans = MutableStateFlow(
-        listOf(plan("1", "napoletana", "Friday dinner"), plan("2", "bread", "Sunday loaf"), plan("3", "removed", "Old plan")),
-    )
+    /** 23:30 in Warsaw, an hour ahead of UTC. */
+    private var now = Instant.parse("2026-12-24T22:30:00Z")
     private var language = "en"
-    private var now = Instant.parse("2026-12-22T18:00:00Z")
-    private val sessionTracker = FakeSessionTracker()
+    private val bakes = MutableStateFlow(emptyList<HomeItemUi>())
+    private val recipes = MutableStateFlow(emptyList<HomeItemUi>())
     private val appUpdater = FakeAppUpdater()
 
     private val viewModel by lazy {
         HomeViewModel(
-            savedStateHandle = SavedStateHandle(),
-            registry = PlannerRegistry(
-                listOf(
-                    FakePlanner("napoletana", PlannerCategory.PIZZA, tags = "naples"),
-                    FakePlanner("teglia", PlannerCategory.PIZZA, tags = "pan"),
-                    FakePlanner("bread", PlannerCategory.BREAD, tags = "loaf"),
-                ),
-            ),
-            textResolver = object : TextResolver {
-                override suspend fun resolve(resource: StringResource) = "$language-${resource.key}"
-            },
-            planRepository = FakePlanRepository(plans),
+            sources = HomeItemSources(listOf(FakeHomeItemSource(bakes, language = { language }), FakeHomeItemSource(recipes, language = { language }))),
             timeCalculator = TimeCalculator(
                 clock = object : Clock { override fun now() = now },
-                timeZoneProvider = { TimeZone.UTC },
+                timeZoneProvider = { TimeZoneContext.System.get("Europe/Warsaw") },
             ),
-            sessionTracker = sessionTracker,
             appUpdater = appUpdater,
         )
     }
@@ -83,16 +62,109 @@ class HomeViewModelTest {
     }
 
     private val state get() = viewModel.uiState.value
-    private fun HomeUiState.plannerIds() = planners.map { it.id }
-    private fun HomeUiState.planIds() = savedPlans.map { it.id }
+    private val comingIds get() = state.comingUp.associate { day -> day.day to day.items.map { it.id } }
 
     @Test
-    fun showsEverythingByDefault() = test {
-        assertEquals(listOf("napoletana", "teglia", "bread"), state.plannerIds())
-        assertEquals(listOf("1", "2", "3"), state.planIds())
-        assertEquals(listOf(PlannerCategory.PIZZA, PlannerCategory.BREAD), state.categories)
+    fun saysWhenNothingIsPlanned() = test {
         assertFalse(state.isLoading)
-        assertFalse(state.isFiltered)
+        assertTrue(state.isEmpty)
+    }
+
+    @Test
+    fun loadsWithoutAnySection() = runTest {
+        HomeItemSources(emptyList()).observeItems().collect { assertEquals(emptyList(), it) }
+    }
+
+    @Test
+    fun putsBothSectionsInOneListByDay() = test {
+        bakes.value = listOf(bake("bake", startsAt = now + 3.hours, bakeAt = now + 27.hours))
+        recipes.value = listOf(item("tonight", at = now + 29.minutes), item("after midnight", at = now + 30.minutes), item("weekend", at = now + 24.5.hours))
+
+        assertEquals(
+            mapOf(
+                RelativeDay.TODAY to listOf("tonight"),
+                // The dough has to be started tomorrow, though it is baked a day later.
+                RelativeDay.TOMORROW to listOf("after midnight", "bake"),
+                RelativeDay.LATER to listOf("weekend"),
+            ),
+            comingIds,
+        )
+    }
+
+    @Test
+    fun aNewDayStartsAtMidnight() = test {
+        recipes.value = listOf(item("1", at = now + 5.hours))
+        assertEquals(mapOf(RelativeDay.TOMORROW to listOf("1")), comingIds)
+
+        now += 30.minutes
+        testScheduler.advanceTimeBy(1.minutes + 1.seconds)
+        assertEquals(mapOf(RelativeDay.TODAY to listOf("1")), comingIds)
+    }
+
+    @Test
+    fun showsTheCurrentStepAndFollowsTheClock() = test {
+        bakes.value = listOf(bake("1", startsAt = now, bakeAt = now + 2.hours))
+        state.current.single().run {
+            assertEquals("mix", step?.title)
+            assertEquals("rise", next?.title)
+            assertEquals(60, remainingMinutes)
+        }
+
+        now += 2.hours
+        testScheduler.advanceTimeBy(1.minutes + 1.seconds)
+        state.current.single().run {
+            assertEquals("bake", step?.title)
+            assertNull(next)
+            assertNull(remainingMinutes)
+        }
+        assertEquals(emptyList(), state.past)
+    }
+
+    @Test
+    fun theTimerIsFirstEvenBeforeItsFirstStep() = test {
+        bakes.value = listOf(
+            bake("later", startsAt = now - 10.minutes, bakeAt = now + 5.hours),
+            bake("sooner", startsAt = now - 50.minutes, bakeAt = now + 5.hours),
+            bake("timer", startsAt = now + 10.minutes, bakeAt = now + 5.hours).copy(isTimerRunning = true),
+        )
+
+        assertEquals(listOf("timer", "sooner", "later"), state.current.map { it.item.id })
+        assertNull(state.current.first().step)
+        assertEquals(10, state.current.first().remainingMinutes)
+        assertEquals(emptyList(), state.comingUp)
+    }
+
+    @Test
+    fun asksHowItTurnedOutAnHourAfterItsTime() = test {
+        recipes.value = listOf(item("old", at = now - 24.hours), item("hour ago", at = now - 1.hours), item("eating", at = now - 59.minutes))
+
+        assertEquals(listOf("hour ago", "old"), state.past.map { it.id })
+        assertEquals(listOf("eating"), state.current.map { it.item.id })
+    }
+
+    @Test
+    fun countsWhatIsLeftToBuyForEverythingThatIsNotOver() = test {
+        assertEquals(0, state.toBuyCount)
+        bakes.value = listOf(item("1", at = now + 24.hours).copy(checkedCount = 1), item("over", at = now - 24.hours))
+        recipes.value = listOf(item("2", at = now))
+
+        assertEquals(5, state.toBuyCount)
+    }
+
+    @Test
+    fun whatCannotBeReadIsStillListedByItsTime() = test {
+        bakes.value = listOf(item("1", at = now + 24.hours).copy(route = null, ingredientCount = 0))
+
+        assertEquals(mapOf(RelativeDay.TOMORROW to listOf("1")), comingIds)
+    }
+
+    @Test
+    fun reloadsTextsInTheNewLanguage() = test {
+        recipes.value = listOf(item("1", at = now + 5.hours))
+        language = "pl"
+        viewModel.loadTexts()
+
+        assertEquals("pl", state.comingUp.single().items.single().summary)
     }
 
     @Test
@@ -106,137 +178,10 @@ class HomeViewModelTest {
         assertEquals(true, state.appUpdate?.isDownloading)
     }
 
-    @Test
-    fun searchesPlannerTitlesAndTags() = test {
-        viewModel.onQueryChange("teglia")
-        assertEquals(listOf("teglia"), state.plannerIds())
+    private fun item(id: String, at: Instant) =
+        HomeItemUi(id, id, summary = "", at, steps = emptyList(), checkedCount = 0, ingredientCount = 3, route = HomeRoute, look = FakeLook)
 
-        viewModel.onQueryChange("naples")
-        assertEquals(listOf("napoletana"), state.plannerIds())
-        assertTrue(state.isFiltered)
-
-        viewModel.onQueryChange("")
-        assertEquals(3, state.planners.size)
-    }
-
-    @Test
-    fun searchesSavedPlansByTitleAndPlanner() = test {
-        viewModel.onQueryChange("friday")
-        assertEquals(listOf("1"), state.planIds())
-        assertEquals(emptyList(), state.plannerIds())
-
-        viewModel.onQueryChange("title_bread")
-        assertEquals(listOf("2"), state.planIds())
-    }
-
-    @Test
-    fun categoryFiltersPlannersAndPlans() = test {
-        viewModel.onCategorySelect(PlannerCategory.BREAD)
-        assertEquals(listOf("bread"), state.plannerIds())
-        assertEquals(listOf("2"), state.planIds())
-
-        viewModel.onCategorySelect(null)
-        assertEquals(listOf("1", "2", "3"), state.planIds())
-    }
-
-    @Test
-    fun reloadsTextsInTheNewLanguage() = test {
-        language = "pl"
-        viewModel.loadTexts()
-
-        assertEquals("pl-title_napoletana", state.planners.first().title)
-        assertEquals("pl-title_napoletana", state.savedPlans.first().summary)
-    }
-
-    @Test
-    fun describesAndOpensPlansThroughTheirPlanner() = test {
-        plans.value = listOf(plan("1", "bread", "Loaf", configJson = "2 loaves"), plan("2", "removed", "Old plan"))
-
-        assertEquals("2 loaves", state.savedPlans.first().summary)
-        assertEquals(FakePlanRoute("1"), state.savedPlans.first().route)
-        assertNull(state.savedPlans.last().route)
-    }
-
-    @Test
-    fun showsNewPlansAsTheyAreSaved() = test {
-        plans.value += plan("4", "teglia", "Party")
-
-        assertEquals(listOf("1", "2", "3", "4"), state.planIds())
-    }
-
-    @Test
-    fun separatesPlansBeingBaked() = test {
-        plans.value = listOf(
-            plan("1", "teglia", "Sunday").copy(targetBakeAt = now + 90.minutes),
-            plan("2", "teglia", "Party"),
-            plan("3", "bread", "Loaf").copy(targetBakeAt = now + 10.minutes),
-        )
-
-        assertEquals(listOf("3", "1"), state.activePlans.map { it.id })
-        assertEquals(FakePlanRoute("3", showTimeline = true), state.activePlans.first().route)
-        assertEquals(listOf("2"), state.planIds())
-
-        viewModel.onCategorySelect(PlannerCategory.BREAD)
-        assertEquals(listOf("3"), state.activePlans.map { it.id })
-    }
-
-    @Test
-    fun startsWhereThereIsSomethingToSee() {
-        fun startingTab(vararg initial: SavedPlanSummary): HomeTab {
-            return HomeViewModelTest().also { it.plans.value = initial.toList() }.run {
-                var tab: HomeTab? = null
-                test { tab = state.selectedTab }
-                tab!!
-            }
-        }
-        val plan = plan("1", "teglia", "Party")
-        assertEquals(HomeTab.CREATE, startingTab())
-        assertEquals(HomeTab.PLANS, startingTab(plan))
-        assertEquals(HomeTab.BAKING, startingTab(plan, plan.copy(id = "2", targetBakeAt = now)))
-    }
-
-    @Test
-    fun followsPlansSavedAndBakedOnOtherScreens() = test {
-        viewModel.onTabSelect(HomeTab.CREATE)
-        plans.value += plan("4", "teglia", "Party")
-        assertEquals(HomeTab.PLANS, state.selectedTab)
-
-        val bake = plan("5", "teglia", "Party").copy(targetBakeAt = now)
-        plans.value += bake
-        assertEquals(HomeTab.BAKING, state.selectedTab)
-        plans.value -= bake
-        assertEquals(HomeTab.PLANS, state.selectedTab)
-    }
-
-    @Test
-    fun staysOnTheChosenTabOtherwise() = test {
-        viewModel.onTabSelect(HomeTab.BAKING)
-        plans.value = plans.value.map { it.copy(checkedCount = 3) }.drop(1)
-        assertEquals(HomeTab.BAKING, state.selectedTab)
-
-        viewModel.onQueryChange("sunday")
-        assertEquals(HomeTab.BAKING, state.selectedTab)
-        assertTrue(state.hasMatchesOutside(state.selectedTab))
-        viewModel.onQueryChange("sushi")
-        assertFalse(state.hasMatchesOutside(state.selectedTab))
-    }
-
-    @Test
-    fun showsTheRunningTimerAndFollowsTheClock() = test {
-        assertNull(state.activeTimer)
-
-        val steps = listOf(SessionStep("mix", now + 5.minutes), SessionStep("fridge", now + 10.minutes, 4.0), SessionStep("bake", now + 90.minutes))
-        sessionTracker.start(FermentationSession("7", "bread", "Loaf", steps))
-        assertEquals(ActiveTimerUi(null, 5, null, FakePlanRoute("7", showTimeline = true)), state.activeTimer)
-
-        now += 10.minutes
-        testScheduler.advanceTimeBy(1.minutes + 1.seconds)
-        assertEquals(ActiveTimerUi("step-fridge", 80, 4.0, FakePlanRoute("7", showTimeline = true)), state.activeTimer)
-
-        sessionTracker.stop()
-        assertNull(state.activeTimer)
-    }
-
-    private fun plan(id: String, plannerId: String, title: String, configJson: String = "") =
-        SavedPlanSummary(id, plannerId, title, targetBakeAt = null, configJson = configJson, ingredientCount = 8, checkedCount = 2)
+    /** It rises from an hour after the start. */
+    private fun bake(id: String, startsAt: Instant, bakeAt: Instant) =
+        item(id, bakeAt).copy(steps = listOf(HomeStepUi("mix", startsAt), HomeStepUi("rise", startsAt + 1.hours), HomeStepUi("bake", bakeAt)))
 }

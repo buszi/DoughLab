@@ -74,10 +74,12 @@ class PlanDetailViewModelTest {
     private fun test(
         configJson: String = PreviewDoughConfig().toJson(),
         isBaking: Boolean = true,
+        beforeOpening: suspend () -> Unit = {},
         body: suspend TestScope.() -> Unit,
     ) = runTest(UnconfinedTestDispatcher()) {
         repository.createPlan(PreviewDoughConfig().toDraft("Friday").copy(configJson = configJson))
         if (isBaking) openedId = repository.startBake("1", bakeAt)!!
+        beforeOpening()
         backgroundScope.launch { viewModel.uiState.collect {} }
         body()
     }
@@ -326,7 +328,15 @@ class PlanDetailViewModelTest {
         // The plan can be gone, but the bake still remembers it.
         repository.deletePlan("1")
         assertEquals(last, ready.lastResult?.id)
-        archive(CookingResult(5), finishedAt = bakeAt)
+    }
+
+    @Test
+    fun anArchivedBakeShowsNoOtherResult() = test(
+        beforeOpening = {
+            bakeBefore(bakeAt - 7.days, CookingResult(4))
+            archive(CookingResult(5), finishedAt = bakeAt)
+        },
+    ) {
         assertNull(ready.lastResult)
     }
 
@@ -344,9 +354,7 @@ class PlanDetailViewModelTest {
     }
 
     @Test
-    fun aBakeFinishedBeforeIsShownAsArchived() = test {
-        archive(CookingResult(4, "Less yeast"), finishedAt = bakeAt + 60.minutes)
-
+    fun aBakeFinishedBeforeIsShownAsArchived() = test(beforeOpening = { archive(CookingResult(4, "Less yeast"), finishedAt = bakeAt + 60.minutes) }) {
         assertEquals(ArchivedUi(bakeAt, CookingResult(4, "Less yeast")), ready.archived)
         assertFalse(ready.isBaking)
         assertEquals(PlanTimer.UNAVAILABLE, ready.timer)
@@ -360,8 +368,7 @@ class PlanDetailViewModelTest {
     }
 
     @Test
-    fun theResultOfAnArchivedBakeCanBeChangedAndTheBakeDeleted() = test {
-        archive(CookingResult(4), finishedAt = bakeAt)
+    fun theResultOfAnArchivedBakeCanBeChangedAndTheBakeDeleted() = test(beforeOpening = { archive(CookingResult(4), finishedAt = bakeAt) }) {
         val plan = repository.plans.value.first()
         viewModel.onEvent(PlanDetailEvent.SaveResult(CookingResult(note = "Too salty")))
         assertEquals(CookingResult(note = "Too salty"), ready.archived?.result)
@@ -372,8 +379,7 @@ class PlanDetailViewModelTest {
     }
 
     @Test
-    fun anArchivedBakeWithUnreadableInputsKeepsItsResult() = test(configJson = "{}") {
-        archive(CookingResult(2, "Burnt"), finishedAt = bakeAt)
+    fun anArchivedBakeWithUnreadableInputsKeepsItsResult() = test(configJson = "{}", beforeOpening = { archive(CookingResult(2, "Burnt"), finishedAt = bakeAt) }) {
         assertNull(ready.config)
         assertEquals(CookingResult(2, "Burnt"), ready.archived?.result)
         assertEquals(PlanTimer.UNAVAILABLE, ready.timer)
@@ -418,9 +424,21 @@ class PlanDetailViewModelTest {
     }
 
     @Test
-    fun saysWhenThePlanIsGone() = test {
-        repository.deletePlan(openedId)
+    fun closesWhenItIsFinishedOrDeletedOnAnotherScreen() {
+        test {
+            archive(CookingResult(4), finishedAt = bakeAt)
+            assertEquals(PlanDetailUiState.Closed, viewModel.uiState.value)
+        }
+        PlanDetailViewModelTest().run {
+            test(isBaking = false) {
+                repository.deletePlan(openedId)
+                assertEquals(PlanDetailUiState.Closed, viewModel.uiState.value)
+            }
+        }
+    }
 
+    @Test
+    fun saysWhenThePlanIsGone() = test(beforeOpening = { repository.deletePlan(openedId) }) {
         assertEquals(PlanDetailUiState.NotFound, viewModel.uiState.value)
     }
 

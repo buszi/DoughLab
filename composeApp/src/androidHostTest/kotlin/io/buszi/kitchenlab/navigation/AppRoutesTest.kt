@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import io.buszi.kitchenlab.core.model.ModelKoinModule
 import io.buszi.kitchenlab.core.model.planner.PlannerRegistry
 import io.buszi.kitchenlab.feature.focaccia.FocacciaKoinModule
+import io.buszi.kitchenlab.feature.home.ShoppingRoute
 import io.buszi.kitchenlab.feature.pizza.PizzaKoinModule
 import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
 import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
@@ -29,7 +30,7 @@ class AppRoutesTest {
             .koin.get<PlannerRegistry>().planners
         assertTrue(planners.isNotEmpty())
 
-        for (route in planners.flatMap { listOf(it.route, it.planRoute("1"), it.planRoute("1", showTimeline = true)) } + AppSection.entries.map { it.root } + RecipeRoute("1") + PlannedRecipeRoute("1") + RecipeEditorRoute("1") + RecipeEditorRoute.forShared() + TagListRoute + TagRoute("1", isNew = true)) {
+        for (route in planners.flatMap { listOf(it.route, it.planRoute("1"), it.planRoute("1", showTimeline = true)) } + AppSection.entries.map { it.root } + ShoppingRoute + RecipeRoute("1") + PlannedRecipeRoute("1") + RecipeEditorRoute("1") + RecipeEditorRoute.forShared() + TagListRoute + TagRoute("1", isNew = true)) {
             assertEquals(route, json.decodeFromString(serializer, json.encodeToString(serializer, route)))
         }
     }

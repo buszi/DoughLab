@@ -31,6 +31,8 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import io.buszi.kitchenlab.core.model.planner.PlannerRegistry
 import io.buszi.kitchenlab.feature.focaccia.focacciaEntries
 import io.buszi.kitchenlab.feature.focaccia.focacciaRoutes
+import io.buszi.kitchenlab.feature.dough.doughEntries
+import io.buszi.kitchenlab.feature.dough.doughRoutes
 import io.buszi.kitchenlab.feature.home.homeEntries
 import io.buszi.kitchenlab.feature.home.homeRoutes
 import io.buszi.kitchenlab.feature.pizza.pizzaEntries
@@ -43,7 +45,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.modules.plus
 import org.koin.compose.koinInject
 
-internal val appRoutes = homeRoutes + pizzaRoutes + focacciaRoutes + recipesRoutes
+internal val appRoutes = homeRoutes + doughRoutes + pizzaRoutes + focacciaRoutes + recipesRoutes
 
 private val savedStateConfiguration = SavedStateConfiguration { serializersModule = appRoutes }
 
@@ -58,7 +60,7 @@ internal fun AppNavigation(
     plannerRegistry: PlannerRegistry = koinInject(),
     sharedRecipes: SharedRecipeInbox = koinInject(),
 ) {
-    val section = rememberSaveable { mutableStateOf(AppSection.DOUGH) }
+    val section = rememberSaveable { mutableStateOf(AppSection.HOME) }
     val backStacks = AppSection.entries.associateWith { rememberNavBackStack(savedStateConfiguration, it.root) }
     val navigator = remember { AppNavigator(section, backStacks) }
 
@@ -79,7 +81,13 @@ internal fun AppNavigation(
     }
 
     val screens = entryProvider {
-        homeEntries(onOpen = navigator::open, onBack = navigator::goBack)
+        homeEntries(
+            onOpen = navigator::open,
+            onOpenDough = { navigator.switchTo(AppSection.DOUGH) },
+            onOpenRecipes = { navigator.switchTo(AppSection.RECIPES) },
+            onBack = navigator::goBack,
+        )
+        doughEntries(onOpen = navigator::open, onBack = navigator::goBack)
         pizzaEntries(onOpen = navigator::open, onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
         focacciaEntries(onOpen = navigator::open, onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
         recipesEntries(onOpen = navigator::open, onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
@@ -92,7 +100,7 @@ internal fun AppNavigation(
 
     Box(modifier) {
         SharedTransitionLayout {
-            // Both stacks stay remembered, so that a section which isn't shown keeps the state of its screens.
+            // All stacks stay remembered, so that a section which isn't shown keeps the state of its screens.
             val entries = backStacks.mapValues { (section, backStack) ->
                 rememberDecoratedNavEntries(
                     backStack = backStack,
@@ -102,15 +110,16 @@ internal fun AppNavigation(
                     ),
                     entryProvider = { route ->
                         val screen = screens(route)
-                        NavEntry(route, screen.contentKey, screen.metadata + section.asMetadata()) {
+                        // The same plan can be open in two sections, and each needs a state and view models of its own.
+                        NavEntry(route, "${section.name}/${screen.contentKey}", screen.metadata + section.asMetadata()) {
                             AppScreen(route, this@SharedTransitionLayout, screenMotion, bottomPadding = if (route == section.root) barHeight else 0.dp) { screen.Content() }
                         }
                     },
                 )
             }
             NavDisplay(
-                // The first section is always below the other, because back leads to it.
-                entries = setOf(AppSection.DOUGH, navigator.section).flatMap { entries.getValue(it) },
+                // The first section is always below another, because back leads to it.
+                entries = setOf(AppSection.HOME, navigator.section).flatMap { entries.getValue(it) },
                 onBack = navigator::goBack,
                 transitionSpec = {
                     screenMotion.start(isGoingBack = false)

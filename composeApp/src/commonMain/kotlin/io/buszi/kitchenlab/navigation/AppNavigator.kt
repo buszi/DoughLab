@@ -40,7 +40,7 @@ internal class AppNavigator(section: MutableState<AppSection>, private val backS
 
     /** From the root of another section, back leads to the first one, and only from there out of the app. */
     fun goBack() {
-        if (isAtRoot) section = AppSection.DOUGH else backStack.removeAt(backStack.lastIndex)
+        if (isAtRoot) section = AppSection.HOME else backStack.removeAt(backStack.lastIndex)
     }
 
     /** Opens a screen from outside the app, on top of nothing but the root of its section. */

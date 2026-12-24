@@ -95,7 +95,7 @@
 ### Motion
 
 * Every animation takes its spec from `MaterialTheme.motionScheme` (expressive): the *spatial* specs, which bounce a little, for things that move or change size, and the *effects* specs for colour, fading, and whole pages and screens, where a bounce would show what is behind.
-* **Screens:** a card marked with `Modifier.growsInto(route)` grows into the screen it opens and back. Otherwise the upper screen slides a little to the side while fading. The screen below only fades and never moves, so that everything around a shrinking card stays where it is. The two sections fade into each other. While the user drags a screen back, it moves evenly with the finger (`followFinger`), the only exception to the rule above.
+* **Screens:** a card marked with `Modifier.growsInto(route)` grows into the screen it opens and back. Otherwise the upper screen slides a little to the side while fading. The screen below only fades and never moves, so that everything around a shrinking card stays where it is. The sections fade into each other. While the user drags a screen back, it moves evenly with the finger (`followFinger`), the only exception to the rule above.
 * **Tabs** swipe sideways, and their line follows the finger (`rememberTabPagerState` with `CountedTabRow`).
 * **Shapes answer to touch:** cards get rounder while pressed (`pressShape`, `ListSegment`), and buttons and icon buttons squarer (`ButtonDefaults.shapes()`, `IconButtonDefaults.shapes()`).
 * **Numbers roll:** in a `RollingText`, changed digits roll up if the number grows and down if it shrinks. Only the drawing is animated: the text is the new one at once, for the layout, screen readers and tests alike.
@@ -110,7 +110,7 @@
    * Pill-shaped (`height >= 56.dp`), `surfaceContainerLowest` fill, leading search icon, and a trailing clear button that springs in when non-empty.
 2. **`MetricStripCard`** (Active Fermentation Banner)
    * Filled with `secondary`: the **Stage** on top, and under it the **Remaining** time and **Target Temp** in `headlineLarge`, to be read from across the kitchen.
-   * The same three values as in the Android 17 Live Update (`MetricStyle`).
+   * The same three values as in the Android 17 Live Update (`MetricStyle`). On Home, where it stands without its bake's card, the plan's title is above them.
 3. **`TactileStepperCard`**
    * Used for Ball Count, Ball Weight, Dimensions.
    * Filled with `surfaceContainerLowest`, without an outline, like all input cards. Label with an optional icon on top, large `RollingText` value in center, `-` and `+` circular `48.dp` icon buttons on left/right.
@@ -157,14 +157,14 @@
 
 ## 5. Screen Specifications
 
-### Screen 1: Home & Planner Catalog (`:feature:home`)
+### Screen 1: DoughLab & Planner Catalog (`:feature:dough`)
 
 **Layout:** The section's name (left out in windows lower than `480.dp`), search, category chips and tabs fixed at the top, and below them the list of the selected tab, which scrolls by itself and can be swiped sideways to the next tab. `16.dp` horizontal padding and `12.dp` item spacing.
 
 1. **Top Search Bar:** `KitchenLabSearchBar` with localized placeholder (*"Search planners or saved plans"*). Filters all tabs at once. An icon button beside it (`ic_history`) opens the archive of bakes.
 2. **Category Filter Row:** Horizontally scrollable row of connected `ToggleButton`s, of which the chosen one is round (`All`, `Pizza`, `Bread`, `Focaccia`, `Pasta` — dynamically populated from `PlannerRegistry`), each with the icon of its first planner. Filters all tabs too.
 3. **Tabs:** `Baking`, `Plans` and `New plan`, underlined, each with the number of its items in a small `secondaryContainer` pill. `New plan` has one only while filtering. A tab without items shows an `EmptyState`, which says so if a search has matches in other tabs.
-   * Home starts on `Baking` if something is baking, else on `Plans`, or on `New plan` if there are none. Saving a plan leads to `Plans`, starting a bake to `Baking`, and ending the last bake back to `Plans`.
+   * It starts on `Baking` if something is baking, else on `Plans`, or on `New plan` if there are none. Saving a plan leads to `Plans`, starting a bake to `Baking`, and ending the last bake back to `Plans`.
 4. **Baking Tab:**
    * **Active Fermentation Banner (Conditional):** `MetricStripCard` shown only when a fermentation timer is running. Tapping opens the active plan's Timeline tab.
    * Bakes, the next one first, on cards filled with their category's colour, with their bake time and a `ProgressWave` for the shopping list (`1/3 prepped`). Tapping opens the Timeline tab.
@@ -173,7 +173,6 @@
 6. **New Plan Tab:** `LazyVerticalGrid` of planners (adaptive columns, 2 on phones).
    * Cards filled with their category's colour, min height `208.dp`.
    * Each card: a `72.dp` `ShapeIcon`, planner title (`Pizza Napoletana`, `Teglia alla Romana`), and 1-line spec tag (`60–75% hydr.` / `Pan area · 80% hydr.`).
-7. **Update Card (Conditional):** First in every tab when a newer version is out. `primaryContainer` card with a download `ShapeIcon`, the version, a status line and an `Update` button, disabled while downloading. With large text the button goes below them. Progress and installing are left to Android's own notification and dialogs.
 
 ### Screen 2: Pizza Calculator (`:feature:pizza`)
 
@@ -206,11 +205,11 @@
    * Plan title (`Friday Napoletana`) in the top bar. Everything else is on one big card in the category's colour: the planner's `ShapeIcon`, the batch (`4 balls × 260 g`), chips (`65%`, `Biga`), and the times and buttons below. The main button takes the whole width.
    * **Saved plan:** the total time (`Takes 24 h from start to baking`) and a `"Start baking"` button.
    * **From a plan to a bake:** the screen stays and turns into the bake: the sheet slides away, the icon turns around once, the dates and buttons change in the same place, and the tabs move to the timeline.
-   * **While baking:** `Start Wed 19:00 · Bake Sat 19:00`, a prominent `"Start Live Timer"` button and a `"Finish"` text button, which opens the finish sheet and then leads back to Home. The delete button is for a bake started by mistake, and its dialog says that the plan stays.
+   * **While baking:** `Start Wed 19:00 · Bake Sat 19:00`, a prominent `"Start Live Timer"` button and a `"Finish"` text button, which opens the finish sheet and then leads back to where it was opened from. The delete button is for a bake started by mistake, and its dialog says that the plan stays.
    * **In the archive:** the day of the bake with its year, the planned `Start … · Bake …` line, and a `ResultCard` above the tabs. The tabs look the same but can only be read: no checkboxes, edit, add, remove or share buttons, and no assistant. Every stage of the timeline is completed.
    * `LastResultCard` is above the tabs, on a saved plan and while baking.
    * **Start Baking Sheet:** day and time steppers (30 min) for both the start and the bake. Moving one moves the other by the same amount, since the dough's total time is fixed. Opens on the first 19:00 that leaves enough time. A start in the past shows a warning in `error`; a bake time in the past also disables the button.
-2. **Tab Switcher:** The same underlined tabs as on Home, for **Toppings**, **Dough** and **Timeline**.
+2. **Tab Switcher:** The same underlined tabs as in DoughLab, for **Toppings**, **Dough** and **Timeline**.
 3. **Toppings Tab:**
    * **Pizzas** (or **Pans**): one `ListSegment` for each ball or pan with its number, the name of its toppings and what is in them. Tapping opens the toppings sheet.
    * **Shopping list:** `IngredientRow`s with total grams and `for 4 pizzas`, ticked with instant Room persistence while baking and without checkboxes in a saved plan, and an `Add item` button. While baking, a `ProgressWave` above the rows shows how much is ready (`1 of 3 ready`). A share button is next to the heading, disabled when there is nothing left to buy. Only items added by hand have a remove button. A line above says that essentials aren't listed.
@@ -226,7 +225,7 @@
 
 ### Screens 4–6: Recipes (`:feature:recipes`)
 
-**Bottom Bar:** Material 3 `ShortNavigationBar` with `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height. It slides away over the screens, so that nothing is laid out again.
+**Bottom Bar:** Material 3 `ShortNavigationBar` with `Home`, `DoughLab` and `Recipes`, each with an icon and a label. Shown only on the first screen of each section, so calculators, plans, recipes and the editor use the full height. It slides away over the screens, so that nothing is laid out again.
 
 **Look:** a recipe has the icon and colour of its first tag that has them (`BuiltInTag.look` in `:feature:recipes`), so that kinds of food are told apart at a glance: wheat (`tertiary`) for sweet things, bread, pasta, grains, eggs and cheese, olive (`secondary`) for vegetables, salads and preserves, and terracotta (`primary`) for the rest. Tags such as `Dinner` or a cuisine have none, and a recipe without a look has a fork and spoon on terracotta. The `ShapeIcon` of every recipe is a four-leaf clover. A planned recipe looks like the one it was copied from.
 
@@ -269,6 +268,20 @@
    * Problems are listed above it in a `tertiaryContainer` card, each with its line, the text of that line and what is wrong. `Copy problems for Gemini` copies them as a message for the chat, and `Paste from clipboard` takes the corrected recipe. If there is no recipe in the clipboard, the preview stays and says so.
    * In the editor, lines that couldn't be fully read have a `tertiary` border and a `Check this` pill, and a card at the top counts them and opens them one by one. A line counts as checked once its card has been closed. If something was typed before pasting, `Undo` brings it back.
    * Sharing text to KitchenLab from another app shows the same preview. A waiting editor or an open preview takes the shared recipe, so a corrected one replaces the first. Over a recipe being edited it opens on top, and closing or saving it leads back to that recipe.
+
+### Screen 7: Home (`:feature:home`)
+
+**Layout:** `KitchenLab` in `headlineLarge` (hidden in a low window) and below it one list, in as many columns of at least `320.dp` as fit. Parts start with a `PartTitle` and are left out when empty.
+
+1. **Update Card (Conditional):** First on the list when a newer version is out. `primaryContainer` card with a download `ShapeIcon`, the version, a status line and an `Update` button, disabled while downloading. With large text the button goes below them. Progress and installing are left to Android's own notification and dialogs.
+2. **Now:** the `MetricStripCard` of the running timer, then a card for everything else that has started: the current step in `titleMedium` and `Next: Shape the balls, 14:30`, with the weekday if that isn't today.
+3. **Shopping card:** white, with the basket on `secondaryContainer`, and `5 left to buy`. Left out when everything is ticked.
+4. **Coming up:** under `Today`, `Tomorrow` or the date in `titleMedium`. A bake shows its first and last step (`Knead the dough: 10:00`, `Bake: Sat 19:00`), a recipe its time.
+5. **How did it turn out?** The same cards on white, with the date and without the shopping progress, since they are no longer active.
+6. **Cards** have the colours, icon and shape of their own section, and a `ProgressWave` for the shopping.
+7. **Nothing planned:** an `EmptyState` and two tonal buttons, `DoughLab` and `Recipes`.
+
+**Shopping list:** a back button, `Shopping list` and a share button at the top. Below, for each bake or recipe its icon, title and time, and its ingredients as `IngredientRow`s with checkboxes in `LazyListSegment`s, olive and round once ticked. An `EmptyState` says when there is nothing left to buy.
 
 ---
 

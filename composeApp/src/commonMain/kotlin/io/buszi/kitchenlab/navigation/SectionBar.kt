@@ -37,5 +37,5 @@ internal fun SectionBar(selected: AppSection, onSelect: (AppSection) -> Unit, mo
 @PreviewLightDark
 @Composable
 private fun SectionBarPreview() {
-    PreviewSurface { SectionBar(AppSection.DOUGH, onSelect = {}) }
+    PreviewSurface { SectionBar(AppSection.HOME, onSelect = {}) }
 }

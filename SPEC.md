@@ -50,7 +50,8 @@ The app uses a **plugin-style modular architecture**. Adding a future culinary c
 :core:ai                     // Shared AI tool facades/use-cases invoked by Android AppFunctions & future Ktor MCP
 :core:planner                // Shared dough planner UI: calculator frame & inputs, saved plan, assistant chat, dough texts
 
-:feature:home                // Global searchable planner catalog + active saved plans list
+:feature:home                // What is being made and planned in the whole app
+:feature:dough               // Global searchable planner catalog + active saved plans list
 :feature:pizza               // MVP plugin: Napoletana & Teglia alla Romana calculators + topping/ingredient planner
 :feature:focaccia            // Focaccia calculator
 :feature:recipes             // Written recipes: list, editor and recipe screen
@@ -71,7 +72,7 @@ The app uses a **plugin-style modular architecture**. Adding a future culinary c
 
 ## 4. Core Extensibility Contract (`:core:model`)
 
-Every culinary planner registers itself via a shared interface so the Home catalog, Global Search, Ingredient Aggregator, Room storage, and AI tools work generically across all modules.
+Every culinary planner registers itself via a shared interface so DoughLab's catalog, Global Search, Ingredient Aggregator, Room storage, and AI tools work generically across all modules.
 
 ```kotlin
 enum class PlannerCategory {
@@ -137,17 +138,17 @@ interface PlannerDescriptor {
   ```
 * ViewModels are annotated with `@KoinViewModel` so no manual factory boilerplate is needed.
 * `:core:model` provides `@Single class PlannerRegistry(@Provided planners: List<PlannerDescriptor>)` (resolved via Koin multibinding / `getAll<PlannerDescriptor>()`, sorted by category and id), which powers:
-  * Home screen catalog & category filters.
+  * DoughLab's catalog & category filters.
   * Global search across titles, subtitles, categories, and localized tags (EN & PL).
   * AI tool discovery (`listAvailablePlanners`).
-* `:composeApp` aggregates all modules in one root `@Module(includes = [ModelKoinModule::class, DatabaseKoinModule::class, AiKoinModule::class, PlannerKoinModule::class, HomeKoinModule::class, PizzaKoinModule::class, FocacciaKoinModule::class, RecipesKoinModule::class])`. Adding another feature only requires adding its Koin module to `includes` and registering its routes and entries in `AppNavigation.kt`.
+* `:composeApp` aggregates all modules in one root `@Module(includes = [ModelKoinModule::class, DatabaseKoinModule::class, AiKoinModule::class, PlannerKoinModule::class, HomeKoinModule::class, DoughKoinModule::class, PizzaKoinModule::class, FocacciaKoinModule::class, RecipesKoinModule::class])`. Adding another feature only requires adding its Koin module to `includes` and registering its routes and entries in `AppNavigation.kt`.
 * Enable Koin compile-time safety (`arg("KOIN_CONFIG_CHECK", "true")` in KSP) to catch missing bindings at build time. The check runs per Gradle module, so a feature's `@Module` must list in `includes` the Koin modules of the `:core:*` modules it injects from.
 
 ---
 
 ## 5. MVP Feature Specification
 
-### 5.1 Home & Global Search (`:feature:home`)
+### 5.1 DoughLab & Global Search (`:feature:dough`)
 
 * **Search Bar:** Live filtering across all registered `PlannerDescriptor` items (matching localized title, subtitle, category, and tags) AND saved user plans in Room.
 * **Category Chips:** Dynamic filter chips derived from registered `PlannerCategory` values.
@@ -218,7 +219,7 @@ One planner (`focaccia`) for a soft, very wet focaccia, using `:core:focaccia`:
 
 ### 5.5 Recipes (`:feature:recipes`)
 
-A section of its own for dishes written from start to end, such as an orzotto or a lasagna. A bottom bar in `:composeApp` switches between **DoughLab** (everything above) and **Recipes**, and each section keeps its own back stack. Back from the first screen of Recipes leads to DoughLab, and only from there out of the app. The timer's notification opens its plan in DoughLab. Recipes aren't planners: they don't use `PlannerDescriptor`, saved plans or bakes. The model and scaling are in `:core:recipe`.
+A section of its own for dishes written from start to end, such as an orzotto or a lasagna. A bottom bar in `:composeApp` switches between **Home** (5.7), **DoughLab** (everything above) and **Recipes**, and each keeps its own back stack. Back from the first screen of DoughLab or Recipes leads to Home, and only from there out of the app. The timer's notification opens its plan in DoughLab. Recipes aren't planners: they don't use `PlannerDescriptor`, saved plans or bakes. The model and scaling are in `:core:recipe`.
 
 * **Recipe:** a title, base servings, ingredients, steps and optionally a main ingredient and a description, one sentence that says what the dish is. Ingredients and steps can be grouped under optional section headings, such as *Ragù* and *Béchamel*. No recipes are built in; the user's own texts are in one language and aren't translated.
 * **Ingredient:** a name, a quantity and an optional note (*"finely diced"*, *"about 170 g"*). The quantity is one of:
@@ -246,6 +247,19 @@ A skill the user imports into the Gemini app (`gemini/kitchenlab-recipe/SKILL.md
 * **Reading:** tolerant of small deviations. List marks, `#` and the code block can be missing. What can't be read is kept as text and pointed out, never dropped, except for the chat before the title or outside the code block, and nothing is saved before the user has seen it in the editor.
 * **Problems:** the reader returns all of them at once (`ImportedRecipe.problems`), with line numbers. The app shows them above a preview and copies them as a message in the app's language. The skill corrects them and writes the whole recipe again.
 * **Sharing:** KitchenLab is in Android's share menu for plain text, which goes the same way as pasted text. `ShareActivity` passes it to the only `MainActivity`, so the app never runs as a second copy inside another app's task.
+
+### 5.7 Home (`:feature:home`)
+
+The first tab of the bottom bar, where the app opens. It shows only what is active in both sections, never templates.
+
+* **Contract:** each section implements `HomeItemSource` (`:core:ui`), and Home shows whatever they give it as `HomeItemUi`: a title, a time, optional steps, shopping progress, look and route. Home therefore depends on neither doughs nor recipes, and a new dough category needs no change there. Bakes get their steps from `DoughPlanner.readConfig`, recipes have none.
+* **Now:** what has started, by when its next step begins, with the current step and the next one. The bake with the running timer is first and shows the timer.
+* **Coming up:** what starts later, grouped by the day it **starts**, since that is when there is something to do: a dough baked on Saturday can start on Friday. A recipe starts at its planned time.
+* **How did it turn out?** What should have been ready at least an hour ago but wasn't finished in the app. Until then it stays under *Now*.
+* **What can't be read** is listed by its time, without steps, and can't be opened if its planner is no longer in the app.
+* **Shopping list:** one for everything that isn't over yet, opened from a card that says how many things are left to buy. It is grouped by bake and recipe, in the planned size, and shows what wasn't ticked when it was opened. Ticking ticks it in the bake or recipe itself. Ticked ones stay on the list until it is closed, so that a mistake can be undone. The same ingredient of two dishes stays two rows, because names are free text and units differ. All that is still to buy can be shared at once, as in 5.2 C.
+* **Opening:** an item opens on top of Home, so back returns there. The same bake or recipe can then be open in its own section too. Each copy has a state of its own, and finishing or deleting it in one place closes it in the other.
+* **Updates of the app** are offered here.
 
 ---
 
@@ -439,12 +453,12 @@ The tools of the in-app assistant (8.3), built with `androidx.appfunctions`. The
 2. **Unit Test Math First:** All `:core:math` and `:core:<category>` formulas (baker's %, biga flour-water subtraction, Teglia pan area, yeast estimation) MUST have deterministic unit tests in `commonTest` before wiring UI.
 3. **Stateful vs. Stateless Compose:** Separate `*Screen` (injects Koin ViewModel, collects `StateFlow`) from `*Content` (pure stateless composable taking `UiState` + event lambdas) for easy previews and testing.
 4. **No Hardcoded Strings:** Every visible label, error, unit suffix, and search tag goes into both `values/strings.xml` (EN) and `values-pl/strings.xml` (PL).
-5. **Preserve Plugin Decoupling:** Before adding code to `:feature:home` or `:core:*`, ask: *"Will this need editing when `:feature:pasta` is added?"* If yes, abstract it behind `PlannerDescriptor` or `:core:model`.
+5. **Preserve Plugin Decoupling:** Before adding code to `:feature:dough` or `:core:*`, ask: *"Will this need editing when `:feature:pasta` is added?"* If yes, abstract it behind `PlannerDescriptor` or `:core:model`.
 
 ### Recommended Execution Phases
 
 * **Phase 1 — Project Scaffold & Core Contracts:** Gradle multi-module setup (`minSdk = 37`, `compileSdk = 37`, `targetSdk = 37`), `libs.versions.toml`, KMP/CMP Android target config, KSP + Koin Annotations (`KOIN_CONFIG_CHECK = true`) bootstrap, `:core:model`, `:core:ui` theme.
 * **Phase 2 — Pure Math Engine & Tests (`:core:math`, `:core:pizza`):** Napoletana, Teglia alla Romana, biga, yeast estimation, prep timeline generator + full `commonTest` suite.
 * **Phase 3 — Persistence (`:core:database`):** Room KMP entities, DAOs, `expect/actual` `DatabaseBuilderFactory` using `AndroidSQLiteDriver` (`androidx.sqlite:sqlite-framework`), repositories + DB tests.
-* **Phase 4 — Features & Localization (`:feature:home`, `:feature:pizza`):** Catalog + global search, Napoletana & Teglia calculators, topping/ingredient checklist, complete EN + PL Compose Resources.
+* **Phase 4 — Features & Localization (`:feature:dough`, `:feature:pizza`):** Catalog + global search, Napoletana & Teglia calculators, topping/ingredient checklist, complete EN + PL Compose Resources.
 * **Phase 5 — Android 17 Platform & AI Integrations (`:core:ai` + `:androidApp`):** Shared AI use-case facade, Live Updates (`MetricStyle`) fermentation timer controller, Jetpack AppFunctions service with KDoc schemas + `adb` verification steps, and optional in-app Gemini assistant hook.

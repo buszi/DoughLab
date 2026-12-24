@@ -1,4 +1,5 @@
 <resources>
+    <string name="section_home">Home</string>
     <string name="section_dough">DoughLab</string>
     <string name="section_recipes">Recipes</string>
 </resources>

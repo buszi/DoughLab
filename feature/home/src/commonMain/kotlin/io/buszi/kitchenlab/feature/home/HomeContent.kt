@@ -2,16 +2,16 @@ package io.buszi.kitchenlab.feature.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -19,12 +19,9 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,228 +35,248 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import io.buszi.kitchenlab.core.model.planner.PlannerCategory
-import io.buszi.kitchenlab.core.ui.component.KitchenLabSearchBar
+import io.buszi.kitchenlab.core.model.update.AppUpdate
+import io.buszi.kitchenlab.core.ui.component.EmptyState
+import io.buszi.kitchenlab.core.ui.component.Fact
 import io.buszi.kitchenlab.core.ui.component.MetricStripCard
+import io.buszi.kitchenlab.core.ui.component.PartTitle
 import io.buszi.kitchenlab.core.ui.component.itemMotion
-import io.buszi.kitchenlab.core.ui.component.rememberTabPagerState
+import io.buszi.kitchenlab.core.ui.format.DateFormat
 import io.buszi.kitchenlab.core.ui.format.celsiusText
 import io.buszi.kitchenlab.core.ui.format.durationText
+import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
+import io.buszi.kitchenlab.core.ui.home.HomeItemUi
 import io.buszi.kitchenlab.core.ui.navigation.growsInto
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
-import io.buszi.kitchenlab.core.ui.resources.archive
-import io.buszi.kitchenlab.core.ui.resources.ic_flour
-import io.buszi.kitchenlab.core.ui.resources.ic_history
+import io.buszi.kitchenlab.core.ui.resources.ic_event
+import io.buszi.kitchenlab.core.ui.resources.ic_schedule
+import io.buszi.kitchenlab.core.ui.resources.ic_star
 import io.buszi.kitchenlab.core.ui.theme.Spacing
-import io.buszi.kitchenlab.feature.home.component.CategoryChips
-import io.buszi.kitchenlab.feature.home.component.EmptyTab
-import io.buszi.kitchenlab.feature.home.component.HomeTabs
-import io.buszi.kitchenlab.feature.home.component.PlannerCard
-import io.buszi.kitchenlab.feature.home.component.SavedPlanCard
+import io.buszi.kitchenlab.feature.home.component.HomeItemCard
+import io.buszi.kitchenlab.feature.home.component.PreviewLook
+import io.buszi.kitchenlab.feature.home.component.ShoppingCard
 import io.buszi.kitchenlab.feature.home.component.UpdateCard
-import io.buszi.kitchenlab.feature.home.model.ActiveTimerUi
-import io.buszi.kitchenlab.feature.home.model.HomeTab
+import io.buszi.kitchenlab.feature.home.component.previewItem
+import io.buszi.kitchenlab.feature.home.component.previewNow
+import io.buszi.kitchenlab.feature.home.model.CurrentItemUi
+import io.buszi.kitchenlab.feature.home.model.HomeDayUi
 import io.buszi.kitchenlab.feature.home.model.HomeUiState
-import io.buszi.kitchenlab.feature.home.model.PlannerCardUi
-import io.buszi.kitchenlab.feature.home.model.SavedPlanCardUi
+import io.buszi.kitchenlab.feature.home.model.RelativeDay
 import io.buszi.kitchenlab.feature.home.resources.Res
-import io.buszi.kitchenlab.feature.home.resources.home_search_placeholder
-import io.buszi.kitchenlab.feature.home.resources.home_timer_before_start
+import io.buszi.kitchenlab.feature.home.resources.home_before_start
+import io.buszi.kitchenlab.feature.home.resources.home_coming_up
+import io.buszi.kitchenlab.feature.home.resources.home_empty
+import io.buszi.kitchenlab.feature.home.resources.home_empty_hint
+import io.buszi.kitchenlab.feature.home.resources.home_next_step
+import io.buszi.kitchenlab.feature.home.resources.home_now
+import io.buszi.kitchenlab.feature.home.resources.home_open_dough
+import io.buszi.kitchenlab.feature.home.resources.home_open_recipes
+import io.buszi.kitchenlab.feature.home.resources.home_past
+import io.buszi.kitchenlab.feature.home.resources.home_step_at
 import io.buszi.kitchenlab.feature.home.resources.home_title
+import io.buszi.kitchenlab.feature.home.resources.home_today
+import io.buszi.kitchenlab.feature.home.resources.home_tomorrow
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
-/** The search and tabs stay in place, and only the chosen list scrolls. The lists can be swiped sideways. */
+/** One list for the whole app: what is being made, what comes next and what waits for its result. */
 @Composable
 internal fun HomeContent(
     uiState: HomeUiState,
-    searchState: TextFieldState,
-    onCategorySelect: (PlannerCategory?) -> Unit,
-    onTabSelect: (HomeTab) -> Unit,
     onOpen: (route: NavKey) -> Unit,
+    onOpenDough: () -> Unit,
+    onOpenRecipes: () -> Unit,
     onUpdateClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-                .padding(top = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    Column(modifier.fillMaxSize().testTag("home_screen")) {
+        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
             // A low window, such as a phone on its side, needs the space for the list.
             if (LocalWindowInfo.current.containerDpSize.height >= 480.dp) {
                 Text(
                     text = stringResource(Res.string.home_title),
-                    modifier = Modifier.padding(horizontal = Spacing.screenHorizontal).semantics { heading() },
+                    modifier = Modifier
+                        .padding(start = Spacing.screenHorizontal, top = 16.dp, end = Spacing.screenHorizontal, bottom = 4.dp)
+                        .semantics { heading() },
                     style = MaterialTheme.typography.headlineLarge,
                 )
             }
-            Row(Modifier.padding(start = Spacing.screenHorizontal, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                KitchenLabSearchBar(
-                    state = searchState,
-                    placeholder = stringResource(Res.string.home_search_placeholder),
-                    testTag = "home_search_bar",
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton({ onOpen(BakeArchiveRoute) }, IconButtonDefaults.shapes(), Modifier.padding(start = 4.dp).size(Spacing.minTouchTarget).testTag("btn_open_archive")) {
-                    Icon(painterResource(CoreRes.drawable.ic_history), stringResource(CoreRes.string.archive), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            if (!uiState.isLoading) {
-                CategoryChips(
-                    categories = uiState.categories,
-                    icons = uiState.categoryIcons,
-                    selected = uiState.selectedCategory,
-                    onSelect = onCategorySelect,
-                )
-            }
         }
-        if (!uiState.isLoading) Tabs(uiState, onTabSelect, onOpen, onUpdateClick)
+        when {
+            uiState.isLoading -> Unit
+            uiState.isEmpty -> NothingPlanned(uiState.appUpdate, onOpenDough, onOpenRecipes, onUpdateClick)
+            else -> Items(uiState, onOpen, onUpdateClick)
+        }
     }
 }
 
 @Composable
-private fun Tabs(uiState: HomeUiState, onTabSelect: (HomeTab) -> Unit, onOpen: (route: NavKey) -> Unit, onUpdateClick: () -> Unit) {
-    val tabs = rememberTabPagerState(uiState.selectedTab.ordinal, HomeTab.entries.size, onSelect = { onTabSelect(HomeTab.entries[it]) })
-    HomeTabs(
-        selected = HomeTab.entries[tabs.selectedIndex],
-        // All planners are always the same, so their number only says something in a search.
-        countIn = { if (it == HomeTab.CREATE && !uiState.isFiltered) 0 else uiState.countIn(it) },
-        onSelect = { tabs.select(it.ordinal) },
-        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-        position = { tabs.position },
-    )
-    HorizontalPager(tabs.pagerState, Modifier.fillMaxSize(), key = { HomeTab.entries[it].name }) { index ->
-        val tab = HomeTab.entries[index]
-        if (uiState.countIn(tab) == 0) EmptyTabContent(tab, uiState, onOpen, onUpdateClick) else TabContent(tab, uiState, onOpen, onUpdateClick)
-    }
-}
-
-@Composable
-private fun TabContent(tab: HomeTab, uiState: HomeUiState, onOpen: (route: NavKey) -> Unit, onUpdateClick: () -> Unit) {
-    // Two columns on phones, more on wide screens, one in a narrow bubble.
+private fun Items(uiState: HomeUiState, onOpen: (NavKey) -> Unit, onUpdateClick: () -> Unit) {
+    val dates = rememberDateFormat()
+    // One column on phones, more on wide screens.
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 150.dp),
-        modifier = Modifier.fillMaxSize(),
+        columns = GridCells.Adaptive(minSize = 320.dp),
+        modifier = Modifier.fillMaxSize().testTag("home_list"),
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-            .add(WindowInsets(left = Spacing.screenHorizontal, top = 16.dp, right = Spacing.screenHorizontal, bottom = 16.dp))
+            .add(WindowInsets(left = Spacing.screenHorizontal, right = Spacing.screenHorizontal, bottom = 16.dp))
             .asPaddingValues(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        uiState.appUpdate?.let { update ->
-            fullWidthItem("app_update") { UpdateCard(update, onUpdateClick, itemMotion()) }
+        uiState.appUpdate?.let { fullWidthItem("app_update") { UpdateCard(it, onUpdateClick, itemMotion()) } }
+        if (uiState.current.isNotEmpty()) {
+            fullWidthItem("now") { PartTitle(stringResource(Res.string.home_now), itemMotion(), CoreRes.drawable.ic_schedule, spaceAbove = 8.dp) }
+            items(uiState.current, key = { it.item.id }) { CurrentCard(it, uiState.now, dates, onOpen, itemMotion()) }
         }
-        when (tab) {
-            HomeTab.BAKING -> {
-                val timerRoute = uiState.activeTimer?.route
-                uiState.activeTimer?.let { timer ->
-                    fullWidthItem("active_timer") { ActiveTimerCard(timer, onOpen, itemMotion().growsInto(timerRoute, MaterialTheme.shapes.extraLarge)) }
+        if (uiState.toBuyCount > 0) {
+            fullWidthItem("shopping") { ShoppingCard(uiState.toBuyCount, { onOpen(ShoppingRoute) }, itemMotion().growsInto(ShoppingRoute)) }
+        }
+        if (uiState.comingUp.isNotEmpty()) {
+            fullWidthItem("coming_up") { PartTitle(stringResource(Res.string.home_coming_up), itemMotion(), CoreRes.drawable.ic_event, spaceAbove = 8.dp) }
+            for (day in uiState.comingUp) {
+                fullWidthItem("day_${dates.dayAndYear(day.date)}") { DayTitle(day, dates, itemMotion()) }
+                items(day.items, key = { it.id }) { item ->
+                    HomeItemCard(item, onOpen, itemMotion().growsInto(item.route).testTag("home_coming_card")) { ComingTimes(item, dates) }
                 }
-                // The timer's card opens the same bake, and only one of them can grow into it.
-                planCards(uiState.activePlans, onOpen, testTag = "active_plan_card", growsInto = { it.takeIf { it != timerRoute } })
             }
-            HomeTab.PLANS -> planCards(uiState.savedPlans, onOpen, testTag = "saved_plan_card")
-            HomeTab.CREATE -> items(uiState.planners, key = { it.id }) { planner ->
-                PlannerCard(
-                    planner = planner,
-                    onClick = { onOpen(planner.route) },
-                    modifier = itemMotion().growsInto(planner.route).testTag("planner_card_${planner.id}"),
-                )
+        }
+        if (uiState.past.isNotEmpty()) {
+            fullWidthItem("past") { PartTitle(stringResource(Res.string.home_past), itemMotion(), CoreRes.drawable.ic_star, spaceAbove = 8.dp) }
+            items(uiState.past, key = { it.id }) { item ->
+                HomeItemCard(item, onOpen, itemMotion().growsInto(item.route).testTag("home_past_card"), isFilled = false) {
+                    Fact("${dates.day(item.at)}, ${dates.time(item.at)}", CoreRes.drawable.ic_event, "home_item_time")
+                }
             }
         }
     }
-}
-
-/** What the tab shows above its list, with the rest of the screen left to [EmptyTab]. */
-@Composable
-private fun EmptyTabContent(tab: HomeTab, uiState: HomeUiState, onOpen: (route: NavKey) -> Unit, onUpdateClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .padding(horizontal = Spacing.screenHorizontal, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        uiState.appUpdate?.let { UpdateCard(it, onUpdateClick) }
-        if (tab == HomeTab.BAKING) uiState.activeTimer?.let { ActiveTimerCard(it, onOpen) }
-        EmptyTab(tab, uiState, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun ActiveTimerCard(timer: ActiveTimerUi, onOpen: (route: NavKey) -> Unit, modifier: Modifier = Modifier) {
-    MetricStripCard(
-        stage = timer.stage ?: stringResource(Res.string.home_timer_before_start),
-        remaining = durationText(timer.remainingMinutes),
-        targetTemperature = timer.temperatureCelsius?.let { celsiusText(it) } ?: "–",
-        onClick = { timer.route?.let(onOpen) },
-        modifier = modifier.testTag("home_active_fermentation_card"),
-    )
 }
 
 private fun LazyGridScope.fullWidthItem(key: String, content: @Composable LazyGridItemScope.() -> Unit) {
     item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
 }
 
-/** @param growsInto the route whose screen a card turns into when opened. */
-private fun LazyGridScope.planCards(
-    plans: List<SavedPlanCardUi>,
-    onOpen: (NavKey) -> Unit,
-    testTag: String,
-    growsInto: (NavKey?) -> NavKey? = { it },
-) {
-    items(plans, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { plan ->
-        SavedPlanCard(plan, onClick = { plan.route?.let(onOpen) }, itemMotion().growsInto(growsInto(plan.route)).testTag(testTag))
+@Composable
+private fun DayTitle(day: HomeDayUi, dates: DateFormat, modifier: Modifier = Modifier) {
+    Text(
+        text = when (day.day) {
+            RelativeDay.TODAY -> stringResource(Res.string.home_today)
+            RelativeDay.TOMORROW -> stringResource(Res.string.home_tomorrow)
+            RelativeDay.LATER -> dates.day(day.date)
+        },
+        modifier = modifier.testTag("home_day").semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+    )
+}
+
+@Composable
+private fun CurrentCard(current: CurrentItemUi, now: Instant?, dates: DateFormat, onOpen: (NavKey) -> Unit, modifier: Modifier = Modifier) {
+    val item = current.item
+    if (item.isTimerRunning && current.remainingMinutes != null) {
+        MetricStripCard(
+            stage = current.step?.title ?: stringResource(Res.string.home_before_start),
+            remaining = durationText(current.remainingMinutes),
+            targetTemperature = current.step?.temperatureCelsius?.let { celsiusText(it) } ?: "–",
+            onClick = { item.route?.let(onOpen) },
+            modifier = modifier.growsInto(item.route, MaterialTheme.shapes.extraLarge).testTag("home_timer_card"),
+            title = item.title,
+        )
+        return
+    }
+    HomeItemCard(item, onOpen, modifier.growsInto(item.route).testTag("home_now_card")) {
+        current.step?.let { Text(it.title, Modifier.testTag("home_current_step"), style = MaterialTheme.typography.titleMedium) }
+        val next = current.next
+        if (next != null) {
+            Fact(stringResource(Res.string.home_next_step, next.title, dates.timeSeenFrom(now, next.startAt)), CoreRes.drawable.ic_schedule, "home_next_step")
+        } else {
+            Fact(dates.time(item.at), CoreRes.drawable.ic_schedule, "home_item_time")
+        }
+    }
+}
+
+/** The day is in the heading, so only a last step on another day needs its own. */
+@Composable
+private fun ComingTimes(item: HomeItemUi, dates: DateFormat) {
+    val first = item.steps.firstOrNull()
+    val last = item.steps.lastOrNull()
+    if (first == null || last == null) {
+        Fact(dates.time(item.at), CoreRes.drawable.ic_schedule, "home_item_time")
+        return
+    }
+    Fact(stringResource(Res.string.home_step_at, first.title, dates.time(first.startAt)), CoreRes.drawable.ic_schedule, "home_first_step")
+    if (last != first) {
+        Fact(stringResource(Res.string.home_step_at, last.title, dates.timeSeenFrom(first.startAt, last.startAt)), CoreRes.drawable.ic_event, "home_last_step")
+    }
+}
+
+/** With the weekday if it isn't the day of [from]. */
+private fun DateFormat.timeSeenFrom(from: Instant?, instant: Instant): String =
+    if (from != null && dayAndYear(from) == dayAndYear(instant)) time(instant) else weekdayAndTime(instant)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun NothingPlanned(update: AppUpdate?, onOpenDough: () -> Unit, onOpenRecipes: () -> Unit, onUpdateClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .padding(horizontal = Spacing.screenHorizontal, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        update?.let { UpdateCard(it, onUpdateClick) }
+        EmptyState(
+            icon = painterResource(CoreRes.drawable.ic_event),
+            title = stringResource(Res.string.home_empty),
+            modifier = Modifier.weight(1f).testTag("home_empty"),
+            hint = stringResource(Res.string.home_empty_hint),
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilledTonalButton(onOpenDough, ButtonDefaults.shapes(), Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_open_dough")) {
+                Text(stringResource(Res.string.home_open_dough))
+            }
+            FilledTonalButton(onOpenRecipes, ButtonDefaults.shapes(), Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_open_recipes")) {
+                Text(stringResource(Res.string.home_open_recipes))
+            }
+        }
     }
 }
 
 private val previewState = HomeUiState(
     isLoading = false,
-    categories = listOf(PlannerCategory.PIZZA),
-    categoryIcons = mapOf(PlannerCategory.PIZZA to CoreRes.drawable.ic_flour),
-    planners = listOf(
-        PlannerCardUi("napoletana", "Pizza Napoletana", "55–75% hydr.", CoreRes.drawable.ic_flour, HomeRoute, PlannerCategory.PIZZA),
-        PlannerCardUi("teglia", "Teglia alla Romana", "Any pan · 80% hydr.", CoreRes.drawable.ic_flour, HomeRoute, PlannerCategory.PIZZA),
+    now = previewNow,
+    current = listOf(
+        CurrentItemUi(previewItem.copy(isTimerRunning = true), previewItem.steps[1], previewItem.steps[2], remainingMinutes = 860),
+        CurrentItemUi(
+            previewItem.copy(id = "2", title = "Focaccia for lunch", look = PreviewLook(PlannerCategory.FOCACCIA)),
+            previewItem.steps[0],
+            previewItem.steps[1],
+            remainingMinutes = 20,
+        ),
     ),
-    activeTimer = ActiveTimerUi("In the fridge", remainingMinutes = 860, temperatureCelsius = 4.0, HomeRoute),
-    activePlans = listOf(
-        SavedPlanCardUi("2", "Sunday Teglia", "2 pans · 80%", 9, 9, HomeRoute, bakeAt = Instant.parse("2026-12-27T18:00:00Z"), PlannerCategory.FOCACCIA, CoreRes.drawable.ic_flour),
+    comingUp = listOf(
+        HomeDayUi(RelativeDay.TODAY, previewNow, listOf(previewItem.copy(id = "3", title = "Barley with squash", summary = "", steps = emptyList(), at = previewNow + 1.hours, look = PreviewLook(PlannerCategory.PASTA)))),
+        HomeDayUi(RelativeDay.LATER, previewNow + 3.days, listOf(previewItem.copy(id = "4", title = "Sunday Teglia"))),
     ),
-    savedPlans = listOf(SavedPlanCardUi("1", "Friday Napoletana", "4 balls · 65%", 4, 8, HomeRoute, category = PlannerCategory.PIZZA, icon = CoreRes.drawable.ic_flour)),
+    toBuyCount = 14,
+    past = listOf(previewItem.copy(id = "5", title = "Tuesday soup", at = previewNow - 2.days)),
 )
 
 @PreviewLightDark
 @Composable
-private fun HomeBakingPreview() {
-    PreviewSurface { HomeContent(previewState.copy(selectedTab = HomeTab.BAKING), rememberTextFieldState(), {}, {}, {}, {}) }
+private fun HomePreview() {
+    PreviewSurface { HomeContent(previewState, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
-private fun HomePlansPreview() {
-    PreviewSurface { HomeContent(previewState.copy(selectedTab = HomeTab.PLANS), rememberTextFieldState(), {}, {}, {}, {}) }
-}
-
-@PreviewLightDark
-@Composable
-private fun HomeCreatePreview() {
-    PreviewSurface { HomeContent(previewState.copy(selectedTab = HomeTab.CREATE), rememberTextFieldState(), {}, {}, {}, {}) }
-}
-
-@PreviewLightDark
-@Composable
-private fun HomeResultsInOtherTabsPreview() {
-    val uiState = previewState.copy(planners = emptyList(), activePlans = emptyList(), isFiltered = true)
-    PreviewSurface { HomeContent(uiState, rememberTextFieldState("friday"), {}, {}, {}, {}) }
-}
-
-@PreviewLightDark
-@Composable
-private fun HomeNothingBakingPreview() {
-    val uiState = previewState.copy(selectedTab = HomeTab.BAKING, activeTimer = null, activePlans = emptyList())
-    PreviewSurface { HomeContent(uiState, rememberTextFieldState(), {}, {}, {}, {}) }
+private fun HomeNothingPlannedPreview() {
+    PreviewSurface { HomeContent(HomeUiState(isLoading = false, appUpdate = AppUpdate("2.4.0")), {}, {}, {}, {}) }
 }

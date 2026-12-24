@@ -52,8 +52,11 @@ class AppDriver:
         self.launch()
 
     def launch(self):
+        """Opens the app on Home and goes to DoughLab, where most tests start."""
         self.adb("shell", "am", "start", "-W", "-n", f"{self.package}/{MAIN_ACTIVITY}")
-        self.wait_for("home_search_bar", seconds=20)
+        self.wait_for("home_screen", seconds=20)
+        self.tap("section_dough")
+        self.wait_for("home_search_bar")
 
     def restart(self):
         self.adb("shell", "am", "force-stop", self.package)
@@ -126,6 +129,18 @@ class AppDriver:
 
         self.wait_until(stands_still, f"{tag} to stand still")
         self._on_element(tag, "POST", "click", {})
+
+    def tap_text(self, tag: str, text: str):
+        """Taps the one of several elements with the same tag that shows a text the test has typed itself."""
+        query = {"using": "-android uiautomator", "value": f'new UiSelector().resourceId("{tag}").text("{text}")'}
+
+        def tap() -> bool:
+            found = self._call("POST", f"{self.session}/elements", query)
+            if found:
+                self._call("POST", f"{self.session}/element/{next(iter(found[0].values()))}/click", {})
+            return bool(found)
+
+        self.wait_until(tap, f"{tag} with {text}")
 
     def tap_quickly(self, *tags: str):
         """Taps one after another without waiting for the app in between."""

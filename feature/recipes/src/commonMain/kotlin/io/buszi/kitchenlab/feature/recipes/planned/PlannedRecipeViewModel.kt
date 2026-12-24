@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.feature.recipes.planned
 
 import androidx.compose.foundation.layout.size
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
@@ -35,6 +36,7 @@ import org.koin.core.annotation.InjectedParam
 @KoinViewModel
 internal class PlannedRecipeViewModel(
     @InjectedParam private val route: PlannedRecipeRoute,
+    private val savedStateHandle: SavedStateHandle,
     private val repository: PlannedRecipeRepository,
     private val recipeRepository: RecipeRepository,
 ) : ViewModel() {
@@ -42,8 +44,10 @@ internal class PlannedRecipeViewModel(
     /** Shown before it is saved, so that quick taps on a stepper all count. Null until the user changes the size here. */
     private val chosenSize = MutableStateFlow<ChosenSize?>(null)
 
-    /** Whether the user is finishing it here. One finished before is shown as archived instead. */
-    private var isFinishing = false
+    /** Whether it has been shown here unfinished, so it closes once it is finished, even on another screen. Otherwise it is shown as archived. */
+    private var wasPlanned: Boolean
+        get() = savedStateHandle["wasPlanned"] ?: false
+        set(value) = savedStateHandle.set("wasPlanned", value)
 
     val uiState: StateFlow<PlannedRecipeUiState> =
         combine(repository.observePlannedRecipe(route.plannedRecipeId), chosenSize, observeLastResult(), observeLook(), ::createState)
@@ -63,7 +67,6 @@ internal class PlannedRecipeViewModel(
             is PlannedRecipeEvent.TickIngredient -> viewModelScope.launch { repository.setIngredientChecked(id, event.ingredientId, event.isTicked) }
             PlannedRecipeEvent.ClearTicks -> viewModelScope.launch { repository.clearChecks(id) }
             is PlannedRecipeEvent.Finish -> viewModelScope.launch {
-                isFinishing = true
                 // First, because the screen closes once the recipe is finished.
                 repository.setResult(id, event.result)
                 repository.finish(id)
@@ -88,7 +91,8 @@ internal class PlannedRecipeViewModel(
 
     private fun createState(planned: PlannedRecipe?, chosen: ChosenSize?, lastResult: LastResultUi?, look: RecipeLook): PlannedRecipeUiState {
         val archived = planned?.cookedAt?.let { ArchivedUi(it, planned.result) }
-        if (planned == null || archived != null && isFinishing) return PlannedRecipeUiState.Closed
+        if (planned == null || archived != null && wasPlanned) return PlannedRecipeUiState.Closed
+        wasPlanned = archived == null
         val recipe = planned.recipe ?: return PlannedRecipeUiState.Unreadable(planned.title, archived, look)
         return PlannedRecipeUiState.Ready(recipe.inSize(chosen ?: planned.size), planned.plannedFor, planned.checkedIngredientIds, archived, lastResult, look)
     }
