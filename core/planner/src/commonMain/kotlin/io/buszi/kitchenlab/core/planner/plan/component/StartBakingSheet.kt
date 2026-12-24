@@ -1,26 +1,11 @@
 package io.buszi.kitchenlab.core.planner.plan.component
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.planner.plan.PlanDetailEvent
 import io.buszi.kitchenlab.core.planner.plan.model.BakeScheduleUi
 import io.buszi.kitchenlab.core.planner.resources.Res
@@ -28,29 +13,27 @@ import io.buszi.kitchenlab.core.planner.resources.bake_schedule_hint
 import io.buszi.kitchenlab.core.planner.resources.bake_schedule_start
 import io.buszi.kitchenlab.core.planner.resources.bake_start
 import io.buszi.kitchenlab.core.planner.resources.bake_time
+import io.buszi.kitchenlab.core.planner.resources.ic_bake
 import io.buszi.kitchenlab.core.planner.resources.schedule_bake_in_past
 import io.buszi.kitchenlab.core.planner.resources.schedule_start_in_past
 import io.buszi.kitchenlab.core.ui.component.DayAndTimeSteppers
+import io.buszi.kitchenlab.core.ui.component.KitchenLabSheet
+import io.buszi.kitchenlab.core.ui.component.SheetButton
+import io.buszi.kitchenlab.core.ui.component.SheetContent
 import io.buszi.kitchenlab.core.ui.format.durationText
 import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
-import io.buszi.kitchenlab.core.ui.testing.exposeTestTags
-import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Picks when to bake a saved plan. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StartBakingSheet(schedule: BakeScheduleUi, onEvent: (PlanDetailEvent) -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = { onEvent(PlanDetailEvent.DismissSchedule) },
-        sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
-        containerColor = MaterialTheme.colorScheme.background,
-    ) {
-        StartBakingSheetContent(schedule, onEvent, Modifier.exposeTestTags())
+    KitchenLabSheet(onDismiss = { onEvent(PlanDetailEvent.DismissSchedule) }) {
+        StartBakingSheetContent(schedule, onEvent)
     }
 }
 
@@ -62,26 +45,15 @@ private fun StartBakingSheetContent(
     modifier: Modifier = Modifier,
 ) {
     val dates = rememberDateFormat()
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(start = Spacing.screenHorizontal, end = Spacing.screenHorizontal, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    SheetContent(
+        icon = painterResource(Res.drawable.ic_bake),
+        title = stringResource(Res.string.bake_start),
+        message = stringResource(
+            Res.string.bake_schedule_hint,
+            durationText((schedule.bakeAt - schedule.startAt).inWholeMinutes.toInt()),
+        ),
+        messageTag = "bake_schedule_hint",
     ) {
-        Text(
-            text = stringResource(Res.string.bake_start),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        Text(
-            text = stringResource(
-                Res.string.bake_schedule_hint,
-                durationText((schedule.bakeAt - schedule.startAt).inWholeMinutes.toInt()),
-            ),
-            modifier = Modifier.testTag("bake_schedule_hint"),
-            style = MaterialTheme.typography.bodyMedium.tabular(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         for ((title, instant, testTag) in listOf(
             Triple(Res.string.bake_schedule_start, schedule.startAt, "stepper_start"),
             Triple(Res.string.bake_time, schedule.bakeAt, "stepper_bake"),
@@ -106,13 +78,12 @@ private fun StartBakingSheetContent(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        Button(
+        SheetButton(
+            text = stringResource(Res.string.bake_start),
             onClick = { onEvent(PlanDetailEvent.StartBaking) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget).testTag("btn_confirm_baking"),
+            testTag = "btn_confirm_baking",
             enabled = !schedule.isBakeInPast,
-        ) {
-            Text(stringResource(Res.string.bake_start))
-        }
+        )
     }
 }
 

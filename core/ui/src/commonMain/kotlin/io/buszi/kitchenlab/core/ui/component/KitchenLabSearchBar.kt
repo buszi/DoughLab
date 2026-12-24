@@ -1,5 +1,10 @@
 package io.buszi.kitchenlab.core.ui.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,8 +20,10 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +46,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** @param testTag tag of the text field; the clear button is tagged `<testTag>_clear`. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun KitchenLabSearchBar(
     state: TextFieldState,
@@ -46,6 +54,7 @@ fun KitchenLabSearchBar(
     testTag: String,
     modifier: Modifier = Modifier,
 ) {
+    val motion = MaterialTheme.motionScheme
     BasicTextField(
         state = state,
         modifier = modifier.fillMaxWidth().testTag(testTag),
@@ -78,9 +87,14 @@ fun KitchenLabSearchBar(
                     }
                     textField()
                 }
-                if (state.text.isNotEmpty()) {
+                AnimatedVisibility(
+                    visible = state.text.isNotEmpty(),
+                    enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
+                    exit = scaleOut(motion.fastEffectsSpec()) + fadeOut(motion.fastEffectsSpec()),
+                ) {
                     IconButton(
                         onClick = { state.clearText() },
+                        shapes = IconButtonDefaults.shapes(),
                         modifier = Modifier.size(Spacing.minTouchTarget).testTag("${testTag}_clear"),
                     ) {
                         Icon(

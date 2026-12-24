@@ -17,6 +17,8 @@ import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.Res
 import io.buszi.kitchenlab.core.ui.resources.date_day
 import io.buszi.kitchenlab.core.ui.resources.date_time
+import io.buszi.kitchenlab.core.ui.resources.ic_event
+import io.buszi.kitchenlab.core.ui.resources.ic_schedule
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
 
@@ -44,6 +46,7 @@ fun DayAndTimeSteppers(
                 onDecrease = { onMoveDay(-1) },
                 onIncrease = { onMoveDay(1) },
                 testTag = "${testTag}_day",
+                icon = Res.drawable.ic_event,
                 modifier = Modifier.weight(1f),
             )
             TactileStepperCard(
@@ -52,6 +55,7 @@ fun DayAndTimeSteppers(
                 onDecrease = { onMoveTime(-30) },
                 onIncrease = { onMoveTime(30) },
                 testTag = "${testTag}_hour",
+                icon = Res.drawable.ic_schedule,
                 modifier = Modifier.weight(1f),
             )
         }

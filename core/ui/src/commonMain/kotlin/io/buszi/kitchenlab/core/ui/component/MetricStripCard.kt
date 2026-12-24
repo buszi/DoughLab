@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.core.ui.component
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -39,12 +41,14 @@ fun MetricStripCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interactions = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = pressShape(interactions, corner = 32.dp),
         color = MaterialTheme.colorScheme.secondary,
         contentColor = MaterialTheme.colorScheme.onSecondary,
+        interactionSource = interactions,
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Metric(stringResource(Res.string.metric_stage), stage, "metric_stage", MaterialTheme.typography.titleLarge)
@@ -83,7 +87,7 @@ private fun Metric(
             if (icon != null) Icon(painterResource(icon), contentDescription = null, Modifier.size(16.dp))
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(value, Modifier.testTag(testTag), style = style.tabular())
+        RollingText(value, Modifier.testTag(testTag), style = style.tabular())
     }
 }
 

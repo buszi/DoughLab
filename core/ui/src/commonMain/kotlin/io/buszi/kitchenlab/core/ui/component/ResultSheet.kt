@@ -1,21 +1,10 @@
 package io.buszi.kitchenlab.core.ui.component
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,17 +16,17 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.Res
 import io.buszi.kitchenlab.core.ui.resources.finish
+import io.buszi.kitchenlab.core.ui.resources.ic_edit
+import io.buszi.kitchenlab.core.ui.resources.ic_finish
 import io.buszi.kitchenlab.core.ui.resources.result_edit
 import io.buszi.kitchenlab.core.ui.resources.result_note
 import io.buszi.kitchenlab.core.ui.resources.result_rating
 import io.buszi.kitchenlab.core.ui.resources.result_save
-import io.buszi.kitchenlab.core.ui.testing.exposeTestTags
-import io.buszi.kitchenlab.core.ui.theme.Spacing
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -55,7 +44,6 @@ fun EditResultSheet(isOpen: Boolean, result: CookingResult, onSave: (CookingResu
     ResultSheet(isOpen, stringResource(Res.string.result_edit), null, stringResource(Res.string.result_save), "btn_save_result", result, onSave, onDismiss)
 
 /** @param initial starts the sheet, and starts it again whenever it changes, such as after saving. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ResultSheet(
     isOpen: Boolean,
@@ -70,11 +58,7 @@ private fun ResultSheet(
     var rating by rememberSaveable(initial) { mutableStateOf(initial.rating) }
     var note by rememberSaveable(initial) { mutableStateOf(initial.note) }
     if (!isOpen) return
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
-        containerColor = MaterialTheme.colorScheme.background,
-    ) {
+    KitchenLabSheet(onDismiss) {
         ResultSheetContent(
             title = title,
             message = message,
@@ -86,7 +70,6 @@ private fun ResultSheet(
                 note = it.note
             },
             onConfirm = onConfirm,
-            modifier = Modifier.exposeTestTags(),
         )
     }
 }
@@ -100,16 +83,8 @@ private fun ResultSheetContent(
     result: CookingResult,
     onChange: (CookingResult) -> Unit,
     onConfirm: (CookingResult) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(start = Spacing.screenHorizontal, end = Spacing.screenHorizontal, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-        if (message != null) Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SheetContent(painterResource(if (message == null) Res.drawable.ic_edit else Res.drawable.ic_finish), title, message = message) {
         Text(stringResource(Res.string.result_rating), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         RatingInput(result.rating, onChange = { onChange(result.copy(rating = it)) })
         OutlinedTextField(
@@ -121,12 +96,7 @@ private fun ResultSheetContent(
             minLines = 3,
             maxLines = 6,
         )
-        Button(
-            onClick = { onConfirm(result) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget).testTag(actionTag),
-        ) {
-            Text(action)
-        }
+        SheetButton(action, onClick = { onConfirm(result) }, actionTag)
     }
 }
 

@@ -1,18 +1,10 @@
 package io.buszi.kitchenlab.core.planner.calculator.component
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -42,18 +34,20 @@ import io.buszi.kitchenlab.core.planner.resources.time_at_room_temperature
 import io.buszi.kitchenlab.core.planner.resources.time_left_for_fridge
 import io.buszi.kitchenlab.core.planner.resources.total_time
 import io.buszi.kitchenlab.core.planner.resources.total_time_hint
+import io.buszi.kitchenlab.core.ui.component.KitchenLabSheet
 import io.buszi.kitchenlab.core.ui.component.PresetChips
+import io.buszi.kitchenlab.core.ui.component.SheetContent
 import io.buszi.kitchenlab.core.ui.component.TactileStepperCard
 import io.buszi.kitchenlab.core.ui.format.celsiusText
 import io.buszi.kitchenlab.core.ui.format.hoursText
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
-import io.buszi.kitchenlab.core.ui.testing.exposeTestTags
-import io.buszi.kitchenlab.core.ui.theme.Spacing
+import io.buszi.kitchenlab.core.ui.resources.ic_schedule
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FermentationSheet(
     uiState: CalculatorUiState<DoughConfig>,
@@ -61,12 +55,8 @@ internal fun FermentationSheet(
     totalHoursPresets: List<Double>,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
-        containerColor = MaterialTheme.colorScheme.background,
-    ) {
-        FermentationSheetContent(uiState, onEvent, totalHoursPresets, Modifier.exposeTestTags())
+    KitchenLabSheet(onDismiss = onDismiss) {
+        FermentationSheetContent(uiState, onEvent, totalHoursPresets)
     }
 }
 
@@ -78,14 +68,11 @@ private fun FermentationSheetContent(
     modifier: Modifier = Modifier,
 ) {
     val profile = uiState.config.fermentation
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(start = Spacing.screenHorizontal, end = Spacing.screenHorizontal, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    SheetContent(
+        icon = painterResource(CoreRes.drawable.ic_schedule),
+        title = stringResource(Res.string.total_time),
+        message = stringResource(Res.string.total_time_hint),
     ) {
-        Header(Res.string.total_time)
-        Hint(stringResource(Res.string.total_time_hint))
         PresetChips(
             presets = totalHoursPresets,
             selected = profile.totalHours,

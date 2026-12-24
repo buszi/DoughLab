@@ -111,12 +111,11 @@ fun IngredientRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(
+        RollingText(
             text = amount,
             // Words instead of a number can be long, and the name needs space too.
             modifier = amountModifier.widthIn(max = 160.dp),
-            style = MaterialTheme.typography.labelLarge.tabular(),
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelLarge.tabular().copy(fontWeight = FontWeight.Bold),
             textAlign = TextAlign.End,
         )
     }

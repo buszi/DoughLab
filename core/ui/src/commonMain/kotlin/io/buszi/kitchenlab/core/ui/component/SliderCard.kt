@@ -1,6 +1,5 @@
 package io.buszi.kitchenlab.core.ui.component
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +9,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -23,14 +21,18 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.Res
+import io.buszi.kitchenlab.core.ui.resources.ic_water
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * A large readout with a slider and optional quick picks.
  *
  * @param step the slider reports values rounded to this.
+ * @param icon what is being set, shown before the label.
  * @param testTag prefix for the `_value`, `_slider` and `_preset_<number>` tags.
  */
 @Composable
@@ -44,23 +46,18 @@ fun SliderCard(
     testTag: String,
     modifier: Modifier = Modifier,
     presets: List<Double> = emptyList(),
+    icon: DrawableResource? = null,
 ) {
     val text = valueText(value)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(Spacing.cardPadding)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = label,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
+                CardLabel(label, icon, Modifier.weight(1f))
+                RollingText(
                     text = text,
                     modifier = Modifier.testTag("${testTag}_value"),
                     style = MaterialTheme.typography.headlineMedium.tabular(),
@@ -103,6 +100,7 @@ private fun SliderCardPreview() {
             testTag = "hydration",
             modifier = Modifier.padding(16.dp),
             presets = listOf(62.0, 65.0, 68.0, 70.0),
+            icon = Res.drawable.ic_water,
         )
     }
 }

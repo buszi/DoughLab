@@ -5,18 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -28,8 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.model.topping.ToppingSet
@@ -43,11 +37,16 @@ import io.buszi.kitchenlab.core.planner.resources.Res
 import io.buszi.kitchenlab.core.planner.resources.toppings_choose
 import io.buszi.kitchenlab.core.planner.resources.toppings_create
 import io.buszi.kitchenlab.core.planner.resources.toppings_edit
+import io.buszi.kitchenlab.core.ui.component.KitchenLabSheet
+import io.buszi.kitchenlab.core.ui.component.ListSegment
+import io.buszi.kitchenlab.core.ui.component.SegmentedList
+import io.buszi.kitchenlab.core.ui.component.SheetContent
 import io.buszi.kitchenlab.core.ui.format.rememberNumberFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.ic_add
+import io.buszi.kitchenlab.core.ui.resources.ic_basket
 import io.buszi.kitchenlab.core.ui.resources.ic_check
 import io.buszi.kitchenlab.core.ui.resources.ic_edit
-import io.buszi.kitchenlab.core.ui.testing.exposeTestTags
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.json.Json
@@ -61,7 +60,6 @@ private val draftSaver = Saver<ToppingSetDraft?, String>(
 )
 
 /** Chooses what goes on one pizza or pan. The sets can also be edited and created here. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ToppingsSheet(
     plan: PlanDetailUiState.Ready,
@@ -73,11 +71,7 @@ internal fun ToppingsSheet(
     val numberFormat = rememberNumberFormat()
     var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(null) }
 
-    ModalBottomSheet(
-        onDismissRequest = onClose,
-        sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
-        containerColor = MaterialTheme.colorScheme.background,
-    ) {
+    KitchenLabSheet(onDismiss = onClose) {
         ToppingsSheetContent(
             plan = plan,
             portion = portion,
@@ -87,7 +81,6 @@ internal fun ToppingsSheet(
             },
             onEdit = { set -> draft = ToppingSetDraft.of(set, scale, plan::nameOf, numberFormat::formatInput) },
             onCreate = { draft = ToppingSetDraft() },
-            modifier = Modifier.exposeTestTags(),
         )
     }
     draft?.let { current ->
@@ -118,36 +111,35 @@ private fun ToppingsSheetContent(
     onChoose: (setId: String) -> Unit,
     onEdit: (ToppingSet) -> Unit,
     onCreate: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(start = Spacing.screenHorizontal, end = Spacing.screenHorizontal, bottom = 16.dp),
+    SheetContent(
+        icon = painterResource(plan.look.icon ?: CoreRes.drawable.ic_basket),
+        title = portionText(plan.config?.batch, portion),
+        message = stringResource(Res.string.toppings_choose),
     ) {
-        Text(
-            text = portionText(plan.config?.batch, portion),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        Text(
-            text = stringResource(Res.string.toppings_choose),
-            modifier = Modifier.padding(bottom = 8.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        for ((set, origin) in plan.toppingSets) key(set.id) {
-            val tag = if (origin == ToppingSetOrigin.OWN) "topping_set_own" else "topping_set_${set.id}"
-            ToppingSetRow(
-                name = plan.nameOf(set.nameKey),
-                toppings = set.toppings.joinToString { plan.nameOf(it.nameKey) },
-                isSelected = plan.portions.getOrNull(portion)?.id == set.id,
-                onClick = { onChoose(set.id) },
-                onEdit = { onEdit(set) },
-                testTag = tag,
-            )
+        SegmentedList {
+            plan.toppingSets.forEachIndexed { index, (set, origin) ->
+                key(set.id) {
+                    val isSelected = plan.portions.getOrNull(portion)?.id == set.id
+                    ListSegment(index, plan.toppingSets.size, isDone = isSelected) {
+                        ToppingSetRow(
+                            name = plan.nameOf(set.nameKey),
+                            toppings = set.toppings.joinToString { plan.nameOf(it.nameKey) },
+                            isSelected = isSelected,
+                            onClick = { onChoose(set.id) },
+                            onEdit = { onEdit(set) },
+                            testTag = if (origin == ToppingSetOrigin.OWN) "topping_set_own" else "topping_set_${set.id}",
+                        )
+                    }
+                }
+            }
         }
-        TextButton(onClick = onCreate, modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_create_toppings")) {
+        FilledTonalButton(
+            onClick = onCreate,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_create_toppings"),
+        ) {
+            ButtonIcon(CoreRes.drawable.ic_add)
             Text(stringResource(Res.string.toppings_create))
         }
     }
@@ -168,7 +160,7 @@ private fun ToppingSetRow(
                 .weight(1f)
                 .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
                 .heightIn(min = 52.dp)
-                .padding(vertical = 8.dp)
+                .padding(start = Spacing.cardPadding, top = 8.dp, bottom = 8.dp)
                 .testTag(testTag),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -185,7 +177,7 @@ private fun ToppingSetRow(
                 Icon(painterResource(CoreRes.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
         }
-        IconButton(onClick = onEdit, modifier = Modifier.testTag("${testTag}_edit")) {
+        IconButton(onClick = onEdit, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag("${testTag}_edit")) {
             Icon(
                 painter = painterResource(CoreRes.drawable.ic_edit),
                 contentDescription = stringResource(Res.string.toppings_edit, name),

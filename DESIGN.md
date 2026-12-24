@@ -94,6 +94,8 @@
 * **Screens:** a card marked with `Modifier.growsInto(route)` grows into the screen it opens and back. Otherwise the upper screen slides a little to the side while fading. The screen below only fades and never moves, so that everything around a shrinking card stays where it is. The two sections fade into each other. While the user drags a screen back, it moves evenly with the finger (`followFinger`), the only exception to the rule above.
 * **Tabs** swipe sideways, and their line follows the finger (`rememberTabPagerState` with `CountedTabRow`).
 * **Shapes answer to touch:** cards get rounder while pressed (`pressShape`, `ListSegment`), and buttons and icon buttons squarer (`ButtonDefaults.shapes()`, `IconButtonDefaults.shapes()`).
+* **Numbers roll:** in a `RollingText`, changed digits roll up if the number grows and down if it shrinks. Only the drawing is animated: the text is the new one at once, for the layout, screen readers and tests alike.
+* **Lists:** items slide when one is added, removed or moved, with `itemMotion` in lazy lists and by themselves in a `SegmentedList`.
 * Nothing waits for an animation, nothing moves by itself, and everything changes at once when Android's animations are off.
 
 ---
@@ -101,13 +103,13 @@
 ## 4. Shared Components (`:core:ui`)
 
 1. **`KitchenLabSearchBar`**
-   * Pill-shaped (`height >= 56.dp`), `surfaceContainerLowest` fill, leading search icon, trailing clear button when non-empty.
+   * Pill-shaped (`height >= 56.dp`), `surfaceContainerLowest` fill, leading search icon, and a trailing clear button that springs in when non-empty.
 2. **`MetricStripCard`** (Active Fermentation Banner)
    * Filled with `secondary`: the **Stage** on top, and under it the **Remaining** time and **Target Temp** in `headlineLarge`, to be read from across the kitchen.
    * The same three values as in the Android 17 Live Update (`MetricStyle`).
 3. **`TactileStepperCard`**
    * Used for Ball Count, Ball Weight, Dimensions.
-   * Label on top, large tabular value in center, `-` and `+` circular `48.dp` icon buttons on left/right.
+   * Filled with `surfaceContainerLowest`, without an outline, like all input cards. Label with an optional icon on top, large `RollingText` value in center, `-` and `+` circular `48.dp` icon buttons on left/right.
 4. **`IngredientRow`**
    * Checkable row (`minHeight = 52.dp`) with custom rounded checkbox, whose tick springs in, an optional icon of the kind of ingredient, ingredient name (left, `weight(1f)`), optional baker's % pill, and bold tabular gram value (right). Can have a small second line, and no checkbox where there is nothing to tick.
    * Checked state applies `0.7f` alpha + strikethrough on label.
@@ -116,9 +118,9 @@
    * A card with the clock time (e.g., `Fri 18:00`), step title, duration, and target temperature badge. The active one is filled with `secondaryContainer` and has a `ProgressWave` that shows how much of the step is over.
 6. **`EmptyState`**
    * Used wherever a screen or tab has nothing to show. Centered in the free space, above the keyboard if it is open.
-   * `56.dp` icon in a `112.dp` `primaryContainer` circle, a `titleLarge` title and an optional `bodyMedium` hint on what to do next.
+   * Icon on a `128.dp` `ShapeIcon` in `primaryContainer`, a `titleLarge` title and an optional `bodyMedium` hint on what to do next.
 7. **`RatingInput`**
-   * Five stars with `48.dp` touch targets, filled in `primary` up to the chosen one. Tapping the chosen one again takes the rating away.
+   * Five stars with `48.dp` touch targets, springing into `primary` up to the chosen one. Tapping the chosen one again takes the rating away.
 8. **`FinishSheet`**
    * The same for bakes and planned recipes: what finishing does, `RatingInput`, a note for next time and a `Finish` button, which works with both empty. What was typed is still there after a swipe closes the sheet.
    * `EditResultSheet` is the same sheet for something in the archive: it starts with the saved result, and its button is `Save`.
@@ -132,6 +134,14 @@
    * Rows that belong together, such as ingredients: one card cut by `2.dp` gaps, round outside and with `6.dp` corners inside. A row turns into a round card of its own while pressed, and stays one on `secondaryContainer` when ticked.
 13. **`ProgressWave`**
    * Material's wavy progress bar with waves that stand still. A text next to it says the same.
+14. **`KitchenLabSheet`** with **`SheetContent`** and **`SheetButton`**
+   * Every bottom sheet: an icon on a `56.dp` `ShapeIcon` beside a `headlineMedium` title, an optional line on what the sheet is for, and one main button as wide as the sheet (`56.dp`). It always opens fully.
+15. **`KitchenLabDialog`**
+   * Every dialog: an icon, a title, a text or input, a text button to cancel and a filled one to confirm, which is in `error` if something will be gone for good.
+16. **`SegmentedControl`** and **`PresetChips`**
+   * `SegmentedControl` picks one of a few options with connected buttons, of which the chosen one is round. `PresetChips` are quick picks for a number, and the chosen one is squarer. Both in `primary` when chosen, else `surfaceContainerHigh`.
+17. **`SliderCard`**
+   * Label with an optional icon, a large `RollingText` value, a slider and optional `PresetChips`.
 
 ---
 
@@ -160,7 +170,7 @@
 **Layout:** `Scaffold` with TopAppBar, scrollable input body, and a sticky bottom **Live Results Summary** card (or expandable bottom sheet).
 
 1. **Top Bar:** Back button, title (`Pizza Calculator`), and primary `Save Plan` button that asks for a name; the saved plan then replaces the calculator, so Back leads home.
-2. **Mode Switcher:** Material 3 `SingleChoiceSegmentedButtonRow` (`Napoletana` | `Teglia`).
+2. **Mode Switcher:** `SegmentedControl` (`Napoletana` | `Teglia`).
 3. **Input Controls (Napoletana mode):**
    * Row of 2 `TactileStepperCard`s: **Ball Count** (`4`) and **Ball Weight** (`260 g`).
    * **Hydration Card:** Bold tabular readout (`65%`) + Material 3 `Slider` (`55..75`) + quick-tap preset chips (`62%`, `65%`, `68%`, `70%`).

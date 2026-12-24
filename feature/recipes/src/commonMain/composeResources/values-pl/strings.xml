@@ -20,7 +20,6 @@
     <string name="recipe_delete">Usuń</string>
     <string name="recipe_delete_title">Usunąć przepis?</string>
     <string name="recipe_delete_message">„%1$s” zniknie na zawsze.</string>
-    <string name="dialog_cancel">Anuluj</string>
     <string name="editor_new">Nowy przepis</string>
     <string name="editor_edit">Edytuj przepis</string>
     <string name="editor_close">Zamknij</string>

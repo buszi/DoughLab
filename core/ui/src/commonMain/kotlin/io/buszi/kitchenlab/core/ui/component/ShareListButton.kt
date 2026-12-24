@@ -1,8 +1,10 @@
 package io.buszi.kitchenlab.core.ui.component
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -21,11 +23,13 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param lines one for each item, from [io.buszi.kitchenlab.core.ui.share.listLine].
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ShareListButton(title: String, lines: List<String>, modifier: Modifier = Modifier) {
     val shareText = rememberShareText()
     IconButton(
         onClick = { shareText(title, listText(lines)) },
+        shapes = IconButtonDefaults.shapes(),
         modifier = modifier.testTag("btn_share_list"),
         enabled = lines.isNotEmpty(),
     ) {

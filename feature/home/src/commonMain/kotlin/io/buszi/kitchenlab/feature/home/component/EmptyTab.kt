@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.buszi.kitchenlab.core.ui.component.EmptyState
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.ic_bookmark
 import io.buszi.kitchenlab.core.ui.resources.ic_search
 import io.buszi.kitchenlab.feature.home.model.HomeTab
 import io.buszi.kitchenlab.feature.home.model.HomeUiState
@@ -17,7 +18,6 @@ import io.buszi.kitchenlab.feature.home.resources.home_no_results_hint
 import io.buszi.kitchenlab.feature.home.resources.home_results_in_other_tabs
 import io.buszi.kitchenlab.feature.home.resources.home_saved_plans_empty
 import io.buszi.kitchenlab.feature.home.resources.home_saved_plans_empty_hint
-import io.buszi.kitchenlab.feature.home.resources.ic_bookmark
 import io.buszi.kitchenlab.feature.home.resources.ic_oven
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -42,7 +42,7 @@ internal fun EmptyTab(tab: HomeTab, uiState: HomeUiState, modifier: Modifier = M
             hint = stringResource(Res.string.home_baking_empty_hint),
         )
         tab == HomeTab.PLANS -> EmptyState(
-            icon = painterResource(Res.drawable.ic_bookmark),
+            icon = painterResource(CoreRes.drawable.ic_bookmark),
             title = stringResource(Res.string.home_saved_plans_empty),
             modifier = modifier.testTag("home_saved_plans_empty"),
             hint = stringResource(Res.string.home_saved_plans_empty_hint),

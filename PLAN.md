@@ -684,7 +684,7 @@ Every task updates DESIGN.md, has previews in light and dark, and is checked wit
 
 ### Task 17.1: Look and Motion on Real Screens (`:core:ui`, `:composeApp`, `:feature:home`, `:core:planner`)
 
-* \[ \] **Task 17.1 Complete**
+* \[x\] **Task 17.1 Complete**
 * **Scope:**
   * **Theme:** the expressive motion scheme, larger shapes and type, and which colour a card gets for what, all in `:core:ui`. DESIGN.md sections 1 to 4 describe them.
   * **DoughLab's first screen:** the tabs swipe sideways, with the underline following the finger. New cards for planners, plans, bakes and the running timer, and a new search and bottom bar.
@@ -701,7 +701,7 @@ Every task updates DESIGN.md, has previews in light and dark, and is checked wit
 
 ### Task 17.2: Shared Components (`:core:ui`)
 
-* \[ \] **Task 17.2 Complete**
+* \[x\] **Task 17.2 Complete**
 * **Scope:**
   * The components in DESIGN.md section 4 in the approved look: steppers, ingredient rows, timeline items, rating, result cards, search bar, empty states, sheets and dialogs.
   * Numbers roll when changed, stars spring, sheets and dialogs share one layout with an icon, and list items slide when something is added, removed or reordered.

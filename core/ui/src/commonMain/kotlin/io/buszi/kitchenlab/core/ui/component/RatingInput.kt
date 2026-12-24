@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.core.ui.component
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,9 +13,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -43,11 +46,22 @@ fun RatingInput(rating: Int?, onChange: (Int?) -> Unit, modifier: Modifier = Mod
                     .testTag("rating_$value"),
                 contentAlignment = Alignment.Center,
             ) {
+                // The full star springs out of the empty one.
+                val fill by animateFloatAsState(if (isFilled) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec())
                 Icon(
-                    painter = painterResource(if (isFilled) Res.drawable.ic_star else Res.drawable.ic_star_outline),
+                    painter = painterResource(Res.drawable.ic_star_outline),
                     contentDescription = stringResource(Res.string.result_rating_value, value),
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(36.dp),
                     tint = if (isFilled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Icon(
+                    painter = painterResource(Res.drawable.ic_star),
+                    contentDescription = null,
+                    modifier = Modifier.size(36.dp).graphicsLayer {
+                        scaleX = fill.coerceAtLeast(0f)
+                        scaleY = fill.coerceAtLeast(0f)
+                    },
+                    tint = MaterialTheme.colorScheme.primary,
                 )
             }
         }

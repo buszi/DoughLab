@@ -40,6 +40,7 @@ import androidx.navigation3.runtime.NavKey
 import io.buszi.kitchenlab.core.model.planner.PlannerCategory
 import io.buszi.kitchenlab.core.ui.component.KitchenLabSearchBar
 import io.buszi.kitchenlab.core.ui.component.MetricStripCard
+import io.buszi.kitchenlab.core.ui.component.itemMotion
 import io.buszi.kitchenlab.core.ui.component.rememberTabPagerState
 import io.buszi.kitchenlab.core.ui.format.celsiusText
 import io.buszi.kitchenlab.core.ui.format.durationText
@@ -171,12 +172,6 @@ private fun TabContent(tab: HomeTab, uiState: HomeUiState, onOpen: (route: NavKe
             }
         }
     }
-}
-
-/** Cards slide to their new place while searching, and when something is added or gone. */
-@Composable
-private fun LazyGridItemScope.itemMotion(): Modifier = with(MaterialTheme.motionScheme) {
-    Modifier.animateItem(fadeInSpec = defaultEffectsSpec(), placementSpec = defaultSpatialSpec(), fadeOutSpec = fastEffectsSpec())
 }
 
 /** What the tab shows above its list, with the rest of the screen left to [EmptyTab]. */

@@ -1,6 +1,5 @@
 package io.buszi.kitchenlab.core.ui.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,11 +8,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +32,7 @@ import org.jetbrains.compose.resources.painterResource
  *
  * @param hint what the user can do about it.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EmptyState(icon: Painter, title: String, modifier: Modifier = Modifier, hint: String? = null) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -40,15 +41,14 @@ fun EmptyState(icon: Painter, title: String, modifier: Modifier = Modifier, hint
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .padding(bottom = 12.dp)
-                    .size(112.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
-            }
+            ShapeIcon(
+                icon = icon,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 12.dp),
+                size = 128.dp,
+                shape = MaterialShapes.Cookie12Sided.toShape(),
+            )
             Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             if (hint != null) {
                 Text(
@@ -68,4 +68,10 @@ private fun EmptyStatePreview() {
     PreviewSurface {
         EmptyState(painterResource(Res.drawable.ic_search), title = "Nothing found", hint = "Try another word or category.")
     }
+}
+
+@PreviewLightDark
+@Composable
+private fun EmptyStateWithoutHintPreview() {
+    PreviewSurface { EmptyState(painterResource(Res.drawable.ic_search), title = "This plan is gone") }
 }

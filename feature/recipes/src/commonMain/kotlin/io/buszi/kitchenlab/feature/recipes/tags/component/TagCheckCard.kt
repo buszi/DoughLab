@@ -19,16 +19,17 @@ import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.ai.tagging.TagCheck
 import io.buszi.kitchenlab.core.ai.tagging.TagCheckMethod
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.dialog_cancel
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.recipes.resources.Res
-import io.buszi.kitchenlab.feature.recipes.resources.dialog_cancel
 import io.buszi.kitchenlab.feature.recipes.resources.tag_check
 import io.buszi.kitchenlab.feature.recipes.resources.tag_check_names
 import io.buszi.kitchenlab.feature.recipes.resources.tag_check_partly
 import io.buszi.kitchenlab.feature.recipes.resources.tag_check_preparing
 import io.buszi.kitchenlab.feature.recipes.resources.tag_check_progress
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /**
  * Starts a check of the recipes, or shows how far it has got.
@@ -51,7 +52,7 @@ internal fun TagCheckCard(check: TagCheck?, method: TagCheckMethod?, onCheck: ()
                     style = MaterialTheme.typography.bodyMedium.tabular(),
                 )
                 TextButton(onCancel, Modifier.heightIn(min = Spacing.minTouchTarget).testTag("btn_cancel_check")) {
-                    Text(stringResource(Res.string.dialog_cancel))
+                    Text(stringResource(CoreRes.string.dialog_cancel))
                 }
             }
             if (check.isPreparing) {

@@ -4,11 +4,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -22,17 +20,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
 import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer
+import io.buszi.kitchenlab.core.ui.component.KitchenLabDialog
 import io.buszi.kitchenlab.core.ui.format.rememberNumberFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
-import io.buszi.kitchenlab.core.ui.testing.exposeTestTags
+import io.buszi.kitchenlab.core.ui.resources.ic_edit
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.recipes.format.unitName
 import io.buszi.kitchenlab.feature.recipes.resources.Res
-import io.buszi.kitchenlab.feature.recipes.resources.dialog_cancel
 import io.buszi.kitchenlab.feature.recipes.resources.editor_servings_wrong
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_set
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_size_wrong
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /**
  * Lets the user type how much to make.
@@ -50,41 +50,34 @@ internal fun SizeDialog(title: String, initial: Double, unit: DisplayUnit?, onSe
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.exposeTestTags(),
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                state = state,
-                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag("input_size"),
-                textStyle = MaterialTheme.typography.bodyLarge.tabular(),
-                suffix = unit?.takeIf { it != DisplayUnit.NONE }?.let { { Text(unitName(it)) } },
-                supportingText = if (value == null) {
-                    { Text(stringResource(if (unit == null) Res.string.editor_servings_wrong else Res.string.recipe_size_wrong)) }
-                } else {
-                    null
-                },
-                isError = value == null,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = if (unit == null) KeyboardType.Number else KeyboardType.Decimal,
-                    imeAction = ImeAction.Done,
-                ),
-                onKeyboardAction = { value?.let(onSet) },
-                lineLimits = TextFieldLineLimits.SingleLine,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { value?.let(onSet) }, modifier = Modifier.testTag("btn_set_size"), enabled = value != null) {
-                Text(stringResource(Res.string.recipe_set))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag("btn_cancel")) {
-                Text(stringResource(Res.string.dialog_cancel))
-            }
-        },
-    )
+    KitchenLabDialog(
+        icon = painterResource(CoreRes.drawable.ic_edit),
+        title = title,
+        confirmText = stringResource(Res.string.recipe_set),
+        confirmTag = "btn_set_size",
+        onConfirm = { value?.let(onSet) },
+        onDismiss = onDismiss,
+        canConfirm = value != null,
+    ) {
+        OutlinedTextField(
+            state = state,
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag("input_size"),
+            textStyle = MaterialTheme.typography.bodyLarge.tabular(),
+            suffix = unit?.takeIf { it != DisplayUnit.NONE }?.let { { Text(unitName(it)) } },
+            supportingText = if (value == null) {
+                { Text(stringResource(if (unit == null) Res.string.editor_servings_wrong else Res.string.recipe_size_wrong)) }
+            } else {
+                null
+            },
+            isError = value == null,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (unit == null) KeyboardType.Number else KeyboardType.Decimal,
+                imeAction = ImeAction.Done,
+            ),
+            onKeyboardAction = { value?.let(onSet) },
+            lineLimits = TextFieldLineLimits.SingleLine,
+        )
+    }
 }
 
 @PreviewLightDark

@@ -1,14 +1,15 @@
 package io.buszi.kitchenlab.core.ui.component
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,13 +30,13 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** How something in the archive turned out, with the whole note. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ResultCard(result: CookingResult, onEdit: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.padding(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -52,7 +53,7 @@ fun ResultCard(result: CookingResult, onEdit: () -> Unit, modifier: Modifier = M
                     )
                 }
             }
-            IconButton(onEdit, Modifier.size(Spacing.minTouchTarget).testTag("btn_edit_result")) {
+            IconButton(onEdit, IconButtonDefaults.shapes(), Modifier.size(Spacing.minTouchTarget).testTag("btn_edit_result")) {
                 Icon(painterResource(Res.drawable.ic_edit), stringResource(Res.string.result_edit), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

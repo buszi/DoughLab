@@ -44,6 +44,7 @@ import io.buszi.kitchenlab.core.ui.component.IngredientRow
 import io.buszi.kitchenlab.core.ui.component.ListSegment
 import io.buszi.kitchenlab.core.ui.component.ProgressWave
 import io.buszi.kitchenlab.core.ui.component.SegmentedList
+import io.buszi.kitchenlab.core.ui.component.SegmentedListScope
 import io.buszi.kitchenlab.core.ui.component.ShapeIcon
 import io.buszi.kitchenlab.core.ui.component.ShareListButton
 import io.buszi.kitchenlab.core.ui.format.gramsText
@@ -156,7 +157,7 @@ private fun amountText(item: ShoppingItemUi): String = if (item.grams > 0) grams
 
 /** @param onClick null if the toppings can't be changed. */
 @Composable
-private fun PortionCard(
+private fun SegmentedListScope.PortionCard(
     index: Int,
     count: Int,
     label: String,

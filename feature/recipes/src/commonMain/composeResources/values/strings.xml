@@ -20,7 +20,6 @@
     <string name="recipe_delete">Delete</string>
     <string name="recipe_delete_title">Delete recipe?</string>
     <string name="recipe_delete_message">“%1$s” will be gone for good.</string>
-    <string name="dialog_cancel">Cancel</string>
     <string name="editor_new">New recipe</string>
     <string name="editor_edit">Edit recipe</string>
     <string name="editor_close">Close</string>

@@ -33,7 +33,6 @@ import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.kitchenlab.core.planner.resources.Res
 import io.buszi.kitchenlab.core.planner.resources.bake_start
 import io.buszi.kitchenlab.core.planner.resources.ic_bake
-import io.buszi.kitchenlab.core.planner.resources.ic_finish
 import io.buszi.kitchenlab.core.planner.resources.ic_stop
 import io.buszi.kitchenlab.core.planner.resources.ic_timer
 import io.buszi.kitchenlab.core.planner.resources.plan_duration
@@ -50,6 +49,7 @@ import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.finish
 import io.buszi.kitchenlab.core.ui.resources.ic_event
+import io.buszi.kitchenlab.core.ui.resources.ic_finish
 import io.buszi.kitchenlab.core.ui.resources.ic_schedule
 import io.buszi.kitchenlab.core.ui.resources.ic_water
 import io.buszi.kitchenlab.core.ui.resources.ic_yeast
@@ -189,7 +189,7 @@ private fun Actions(
             modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget).testTag("btn_finish_bake"),
             colors = ButtonDefaults.textButtonColors(contentColor = colors.onContainer),
         ) {
-            ButtonIcon(Res.drawable.ic_finish)
+            ButtonIcon(CoreRes.drawable.ic_finish)
             Text(stringResource(CoreRes.string.finish))
         }
     }

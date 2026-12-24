@@ -1,6 +1,6 @@
 package io.buszi.kitchenlab.core.ui.archive.component
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.ui.archive.model.ArchiveItemUi
 import io.buszi.kitchenlab.core.ui.component.RatingStars
+import io.buszi.kitchenlab.core.ui.component.pressShape
 import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.theme.Spacing
@@ -27,14 +29,15 @@ import kotlin.time.Instant
 
 @Composable
 internal fun ArchiveCard(item: ArchiveItemUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interactions = remember { MutableInteractionSource() }
     val dates = rememberDateFormat()
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         enabled = item.canOpen,
-        shape = MaterialTheme.shapes.large,
+        shape = pressShape(interactions),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        interactionSource = interactions,
     ) {
         Column(Modifier.padding(Spacing.cardPadding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -48,7 +48,6 @@
     <string name="plan_name">Name</string>
     <string name="dialog_save">Save</string>
     <string name="dialog_add">Add</string>
-    <string name="dialog_cancel">Cancel</string>
     <string name="plan_not_found">This plan no longer exists</string>
     <string name="tab_timeline">Timeline</string>
     <string name="plan_biga_portion">Of that, in the biga: %1$s flour, %2$s water and all the yeast (%3$s).</string>
@@ -121,7 +120,7 @@
     <string name="shopping_empty">Nothing to buy.</string>
     <string name="pizza_number">Pizza %1$d</string>
     <string name="toppings_choose">What goes on it?</string>
-    <string name="toppings_create">+ Create your own</string>
+    <string name="toppings_create">Create your own</string>
     <string name="toppings_edit">Edit: %1$s</string>
     <string name="toppings_new">Your own toppings</string>
     <string name="toppings_edit_title">Edit toppings</string>

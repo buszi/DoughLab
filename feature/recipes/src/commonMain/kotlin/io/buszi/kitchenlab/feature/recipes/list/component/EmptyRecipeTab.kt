@@ -6,12 +6,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.buszi.kitchenlab.core.ui.component.EmptyState
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.ic_event
+import io.buszi.kitchenlab.core.ui.resources.ic_recipes
 import io.buszi.kitchenlab.core.ui.resources.ic_search
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListTab
 import io.buszi.kitchenlab.feature.recipes.list.model.RecipeListUiState
 import io.buszi.kitchenlab.feature.recipes.resources.Res
-import io.buszi.kitchenlab.feature.recipes.resources.ic_calendar
-import io.buszi.kitchenlab.feature.recipes.resources.ic_recipes
 import io.buszi.kitchenlab.feature.recipes.resources.planned_empty
 import io.buszi.kitchenlab.feature.recipes.resources.planned_empty_hint
 import io.buszi.kitchenlab.feature.recipes.resources.recipes_empty
@@ -45,13 +45,13 @@ internal fun EmptyRecipeTab(uiState: RecipeListUiState, modifier: Modifier = Mod
             ),
         )
         isPlannedTab -> EmptyState(
-            icon = painterResource(Res.drawable.ic_calendar),
+            icon = painterResource(CoreRes.drawable.ic_event),
             title = stringResource(Res.string.planned_empty),
             modifier = modifier.testTag("planned_empty"),
             hint = stringResource(Res.string.planned_empty_hint),
         )
         else -> EmptyState(
-            icon = painterResource(Res.drawable.ic_recipes),
+            icon = painterResource(CoreRes.drawable.ic_recipes),
             title = stringResource(Res.string.recipes_empty),
             modifier = modifier.testTag("recipes_empty"),
             hint = stringResource(Res.string.recipes_empty_hint),

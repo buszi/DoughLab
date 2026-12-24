@@ -16,8 +16,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -34,6 +36,7 @@ import io.buszi.kitchenlab.core.ui.archive.model.ArchiveItemUi
 import io.buszi.kitchenlab.core.ui.archive.model.ArchiveUiState
 import io.buszi.kitchenlab.core.ui.component.EmptyState
 import io.buszi.kitchenlab.core.ui.component.KitchenLabSearchBar
+import io.buszi.kitchenlab.core.ui.component.itemMotion
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.Res
 import io.buszi.kitchenlab.core.ui.resources.archive
@@ -55,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param emptyHint how something gets here.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ArchiveContent(
     uiState: ArchiveUiState,
@@ -71,7 +74,7 @@ fun ArchiveContent(
             TopAppBar(
                 title = { Text(stringResource(Res.string.archive), maxLines = 1) },
                 navigationIcon = {
-                    IconButton(onBack, Modifier.testTag("btn_back")) {
+                    IconButton(onBack, IconButtonDefaults.shapes(), Modifier.testTag("btn_back")) {
                         Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.archive_back))
                     }
                 },
@@ -117,7 +120,7 @@ fun ArchiveContent(
                         ),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(uiState.items, key = { it.id }) { ArchiveCard(it, onClick = { onOpen(it.id) }, Modifier.testTag("archive_card")) }
+                        items(uiState.items, key = { it.id }) { ArchiveCard(it, onClick = { onOpen(it.id) }, itemMotion().testTag("archive_card")) }
                     }
                 }
             }

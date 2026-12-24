@@ -42,6 +42,7 @@
     <string name="date_day">Dzień</string>
     <string name="date_time">Godzina</string>
     <string name="share_list">Udostępnij listę</string>
+    <string name="dialog_cancel">Anuluj</string>
     <string name="finish">Zakończ</string>
     <string name="result_rating">Jak wyszło?</string>
     <string name="result_rating_value">%1$d na 5</string>
