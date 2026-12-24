@@ -3,8 +3,11 @@ package io.buszi.kitchenlab.core.planner.plan
 import androidx.lifecycle.SavedStateHandle
 import io.buszi.kitchenlab.core.math.dough.DoughIngredientKeys
 import io.buszi.kitchenlab.core.math.dough.DoughStepKeys
+import io.buszi.kitchenlab.core.model.photo.PhotoChange
+import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
+import io.buszi.kitchenlab.core.planner.FakePhotoRepository
 import io.buszi.kitchenlab.core.planner.FakePlanRepository
 import io.buszi.kitchenlab.core.planner.FakeSessionTracker
 import io.buszi.kitchenlab.core.planner.FakeToppingSetRepository
@@ -18,6 +21,7 @@ import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetDraft
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetOrigin
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetUi
 import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
+import io.buszi.kitchenlab.core.ui.archive.model.ArchivePhotosUi
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.core.ui.component.PrepTimelineStatus
@@ -55,13 +59,14 @@ class PlanDetailViewModelTest {
     private var now = bakeAt - 48.hours
     private val repository = FakePlanRepository()
     private val toppingSets = FakeToppingSetRepository()
+    private val photos = FakePhotoRepository()
     private val sessionTracker = FakeSessionTracker()
     private val timeCalculator = TimeCalculator(
         clock = object : Clock { override fun now() = now },
         timeZoneProvider = { TimeZone.UTC },
     )
     private var openedId = "1"
-    private val viewModel by lazy { PlanDetailViewModel(openedId, SavedStateHandle(), repository, toppingSets, fakeRegistry, timeCalculator, sessionTracker, FakeAssistant()) }
+    private val viewModel by lazy { PlanDetailViewModel(openedId, SavedStateHandle(), repository, toppingSets, photos, fakeRegistry, timeCalculator, sessionTracker, FakeAssistant()) }
 
     private val ready get() = assertIs<PlanDetailUiState.Ready>(viewModel.uiState.value)
 
@@ -276,13 +281,14 @@ class PlanDetailViewModelTest {
         viewModel.onEvent(PlanDetailEvent.CheckIngredient(ready.shoppingList.first().id, checked = true))
         viewModel.onEvent(PlanDetailEvent.StartTimer)
         val bake = repository.plans.value.last()
-        viewModel.onEvent(PlanDetailEvent.FinishBake(CookingResult(4, "Less yeast")))
+        viewModel.onEvent(PlanDetailEvent.FinishBake(CookingResult(4, "Less yeast"), listOf("a", "b")))
 
         assertEquals(PlanDetailUiState.Closed, viewModel.uiState.value)
         assertNull(sessionTracker.activeSession.value)
         val finished = repository.plans.value.last()
         assertNotNull(finished.finishedAt)
         assertEquals(listOf(plan, bake.copy(finishedAt = finished.finishedAt, result = CookingResult(4, "Less yeast"))), repository.plans.value)
+        assertEquals(mapOf<PhotoOwner, List<String>>(PhotoOwner.Bake(bake.id) to listOf("a", "b")), photos.photos.value)
     }
 
     @Test
@@ -355,7 +361,7 @@ class PlanDetailViewModelTest {
 
     @Test
     fun aBakeFinishedBeforeIsShownAsArchived() = test(beforeOpening = { archive(CookingResult(4, "Less yeast"), finishedAt = bakeAt + 60.minutes) }) {
-        assertEquals(ArchivedUi(bakeAt, CookingResult(4, "Less yeast")), ready.archived)
+        assertEquals(ArchivedUi(bakeAt, CookingResult(4, "Less yeast"), ArchivePhotosUi(hasSource = true)), ready.archived)
         assertFalse(ready.isBaking)
         assertEquals(PlanTimer.UNAVAILABLE, ready.timer)
         assertEquals(bakeAt, ready.steps.last().startAt)
@@ -368,9 +374,19 @@ class PlanDetailViewModelTest {
     }
 
     @Test
+    fun thePhotosOfAnArchivedBakeCanBeChanged() = test(beforeOpening = { archive(CookingResult(4), finishedAt = bakeAt) }) {
+        viewModel.onEvent(PlanDetailEvent.SaveResult(CookingResult(4), listOf("a", "b")))
+        assertEquals(listOf("a", "b"), ready.archived?.photos?.all?.map { it.id })
+        viewModel.onEvent(PlanDetailEvent.ChangePhoto(PhotoChange.MakeMain("b")))
+        assertEquals(listOf<PhotoChange>(PhotoChange.MakeMain("b")), photos.changes)
+        repository.deletePlan("1")
+        assertEquals(false, ready.archived?.photos?.hasSource)
+    }
+
+    @Test
     fun theResultOfAnArchivedBakeCanBeChangedAndTheBakeDeleted() = test(beforeOpening = { archive(CookingResult(4), finishedAt = bakeAt) }) {
         val plan = repository.plans.value.first()
-        viewModel.onEvent(PlanDetailEvent.SaveResult(CookingResult(note = "Too salty")))
+        viewModel.onEvent(PlanDetailEvent.SaveResult(CookingResult(note = "Too salty"), emptyList()))
         assertEquals(CookingResult(note = "Too salty"), ready.archived?.result)
 
         viewModel.onEvent(PlanDetailEvent.DeletePlan)

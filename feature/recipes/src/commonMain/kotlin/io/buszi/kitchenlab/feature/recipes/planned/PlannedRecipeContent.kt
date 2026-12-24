@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
+import io.buszi.kitchenlab.core.ui.archive.ArchivePhotos
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.core.ui.component.ButtonIcon
 import io.buszi.kitchenlab.core.ui.component.EditResultSheet
@@ -72,6 +75,7 @@ import io.buszi.kitchenlab.feature.recipes.resources.cooking_continue
 import io.buszi.kitchenlab.feature.recipes.resources.cooking_start
 import io.buszi.kitchenlab.feature.recipes.resources.ic_servings
 import io.buszi.kitchenlab.feature.recipes.resources.ic_skillet
+import io.buszi.kitchenlab.feature.recipes.resources.photo_of_recipe
 import io.buszi.kitchenlab.feature.recipes.resources.planned_delete
 import io.buszi.kitchenlab.feature.recipes.resources.planned_finish_message
 import io.buszi.kitchenlab.feature.recipes.resources.planned_finish_title
@@ -140,7 +144,17 @@ internal fun PlannedRecipeContent(
                     onCook = onCook,
                     bottomPadding = insets.calculateBottomPadding() + 32.dp,
                 )
-                is PlannedRecipeUiState.Unreadable -> Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = Spacing.screenHorizontal), Arrangement.spacedBy(12.dp)) {
+                is PlannedRecipeUiState.Unreadable -> Column(
+                    modifier = Modifier
+                        .widthIn(max = 640.dp)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = Spacing.screenHorizontal, end = Spacing.screenHorizontal, bottom = insets.calculateBottomPadding() + 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    uiState.archived?.let { archived ->
+                        ArchivePhotos(archived.photos, stringResource(Res.string.photo_of_recipe), onChange = { onEvent(PlannedRecipeEvent.ChangePhoto(it)) })
+                    }
                     RecipeHeader(uiState.title, uiState.look) {
                         uiState.archived?.let { CookedOn(it) }
                         Text(stringResource(Res.string.recipe_unreadable), style = MaterialTheme.typography.bodyLarge)
@@ -155,19 +169,19 @@ internal fun PlannedRecipeContent(
         isOpen = isFinishing,
         title = stringResource(Res.string.planned_finish_title),
         message = stringResource(Res.string.planned_finish_message),
-        onFinish = { result ->
+        onFinish = { result, photoIds ->
             isFinishing = false
-            onEvent(PlannedRecipeEvent.Finish(result))
+            onEvent(PlannedRecipeEvent.Finish(result, photoIds))
         },
         onDismiss = { isFinishing = false },
     )
     uiState.archived?.let { archived ->
         EditResultSheet(
             isOpen = isEditingResult,
-            result = archived.result,
-            onSave = { result ->
+            archived = archived,
+            onSave = { result, photoIds ->
                 isEditingResult = false
-                onEvent(PlannedRecipeEvent.SaveResult(result))
+                onEvent(PlannedRecipeEvent.SaveResult(result, photoIds))
             },
             onDismiss = { isEditingResult = false },
         )
@@ -199,6 +213,16 @@ private fun PlannedRecipeList(
         modifier = Modifier.widthIn(max = 640.dp).fillMaxSize().testTag("recipe_content"),
         contentPadding = PaddingValues(start = Spacing.screenHorizontal, end = Spacing.screenHorizontal, bottom = bottomPadding),
     ) {
+        if (archived != null && archived.photos.all.isNotEmpty()) {
+            item(key = "photos") {
+                ArchivePhotos(
+                    photos = archived.photos,
+                    pictureText = stringResource(Res.string.photo_of_recipe),
+                    onChange = { onEvent(PlannedRecipeEvent.ChangePhoto(it)) },
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+            }
+        }
         item(key = "header") {
             RecipeHeader(state.scaled.recipe.title, state.look, Modifier.padding(bottom = 12.dp)) {
                 if (archived != null) {

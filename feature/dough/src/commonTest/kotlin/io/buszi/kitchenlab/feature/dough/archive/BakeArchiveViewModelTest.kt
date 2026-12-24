@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.dough.archive
 
+import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import io.buszi.kitchenlab.core.model.plan.SavedPlanSummary
 import io.buszi.kitchenlab.core.model.planner.PlannerCategory
 import io.buszi.kitchenlab.core.model.planner.PlannerRegistry
@@ -7,6 +8,7 @@ import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.model.text.TextResolver
 import io.buszi.kitchenlab.core.ui.archive.model.ArchiveItemUi
 import io.buszi.kitchenlab.core.ui.archive.model.ArchiveUiState
+import io.buszi.kitchenlab.feature.dough.FakePhotoRepository
 import io.buszi.kitchenlab.feature.dough.FakePlanRepository
 import io.buszi.kitchenlab.feature.dough.FakePlanRoute
 import io.buszi.kitchenlab.feature.dough.FakePlanner
@@ -40,6 +42,7 @@ class BakeArchiveViewModelTest {
             bake("1", "napoletana", "Friday dinner", christmas - 7.days, CookingResult()),
         ),
     )
+    private val photos = FakePhotoRepository()
     private var language = "en"
 
     private val viewModel by lazy {
@@ -49,6 +52,7 @@ class BakeArchiveViewModelTest {
                 override suspend fun resolve(resource: StringResource) = "$language-${resource.key}"
             },
             planRepository = FakePlanRepository(finishedBakes = bakes),
+            photoRepository = photos,
         )
     }
 
@@ -60,10 +64,16 @@ class BakeArchiveViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun test(body: TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) {
+    private fun test(body: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) {
         backgroundScope.launch { viewModel.uiState.collect {} }
         viewModel.onLanguageChange("en")
         body()
+    }
+
+    @Test
+    fun showsTheMainPhotos() = test {
+        photos.add(PhotoOwner.Bake("2"), listOf("a", "b"))
+        assertEquals(listOf(null, "a.jpg", null), state.items.map { it.photoPath })
     }
 
     @Test

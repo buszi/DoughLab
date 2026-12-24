@@ -126,18 +126,18 @@
 7. **`RatingInput`**
    * Five stars with `48.dp` touch targets, springing into `primary` up to the chosen one. Tapping the chosen one again takes the rating away.
 8. **`FinishSheet`**
-   * The same for bakes and planned recipes: what finishing does, `RatingInput`, a note for next time and a `Finish` button, which works with both empty. What was typed is still there after a swipe closes the sheet.
-   * `EditResultSheet` is the same sheet for something in the archive: it starts with the saved result, and its button is `Save`.
+   * The same for bakes and planned recipes: what finishing does, `RatingInput`, a note for next time, photos (11) and a `Finish` button, which works with all of them empty. What was typed is still there after a swipe closes the sheet.
+   * `EditResultSheet` is the same sheet for something in the archive: it starts with the saved result and photos, and its button is `Save`.
 9. **`RatingStars`** and **`ResultCard`**
    * `RatingStars` shows a rating to read, with `20.dp` stars. `ResultCard` shows it with the whole note and an edit button, or says that there is neither.
 10. **`ArchiveContent`**
    * The archive screen of either section: a top bar, a search bar and white cards with the icon the bake or recipe has elsewhere, title, a summary line, the date and year, `RatingStars` and up to two lines of the note on `surfaceContainerLow`. A card grows into the archived item. An `EmptyState` says how something gets there, without a search bar.
 11. **Photos** (Phase 21)
    * Photos are cropped to fill their place, except full screen, and fade in over `surfaceContainerHigh`. Text never lies on a photo.
-   * In the finish and edit sheets, `Take photo` and `Choose photo` stand side by side above a row of `80.dp` previews, each with a remove button.
+   * In the finish and edit sheets, `Take photo` and `Choose photo` stand side by side above a row of `80.dp` previews, each with a remove button in its corner. With large text, the buttons are below each other.
    * An archive card or list shows a photo in place of its icon, in the icon's size and shape.
    * An archived item has its main photo on top, `4:3` with `extraLarge` corners, and the others in a row of `80.dp` ones below. A recipe, plan or anything copied from it has its picture on top of the header card, `16:9`.
-   * Full screen, a photo is shown whole on black, and the others are a swipe away. The top bar closes it and deletes the photo, and two buttons at the bottom make it the main photo or the picture of the recipe or plan. A chosen one is filled.
+   * Full screen, a photo is shown whole on black, and the others are a swipe away. The top bar closes it and deletes the photo, and two buttons at the bottom make it the main photo or the picture of the recipe or plan. A chosen one is filled. A single photo is the main one anyway, so it has no button for that.
 12. **`LastResultCard`**
    * `Last time: Sat 26 Dec 2026` with `RatingStars` and the whole note on `secondaryContainer`, so that it stands out from what is planned. Tapping it opens the archived item. Not shown without a result, or in the archive.
 13. **`SegmentedList`** and **`ListSegment`**

@@ -100,6 +100,7 @@
     <string name="assistant_action_allow">Tak</string>
     <string name="assistant_action_refuse">Nie</string>
     <string name="bake_start">Zacznij pieczenie</string>
+    <string name="photo_of_plan">Zdjęcie planu</string>
     <string name="bake_finish_title">Zakończyć to pieczenie?</string>
     <string name="bake_finish_message">Trafi do archiwum, a jego minutnik się zatrzyma. Zapisane plany się nie zmienią.</string>
     <string name="bake_delete">Usuń pieczenie</string>
@@ -134,5 +135,5 @@
     <string name="toppings_delete">Usuń z mojej listy</string>
     <string name="toppings_restore">Przywróć oryginał</string>
     <string name="dialog_close">Zamknij</string>
-    <string name="bake_archived_delete_message">To pieczenie, jego ocena i notatka znikną na zawsze. Zapisane plany się nie zmienią.</string>
+    <string name="bake_archived_delete_message">To pieczenie, jego ocena, notatka i zdjęcia znikną na zawsze. Zapisane plany się nie zmienią.</string>
 </resources>

@@ -3,6 +3,7 @@ package io.buszi.kitchenlab.feature.dough.archive
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
+import io.buszi.kitchenlab.core.database.repository.PhotoRepository
 import io.buszi.kitchenlab.core.database.repository.PlanRepository
 import io.buszi.kitchenlab.core.model.plan.SavedPlanSummary
 import io.buszi.kitchenlab.core.model.planner.PlannerDescriptor
@@ -25,6 +26,7 @@ internal class BakeArchiveViewModel(
     private val registry: PlannerRegistry,
     private val textResolver: TextResolver,
     planRepository: PlanRepository,
+    photoRepository: PhotoRepository,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -34,7 +36,9 @@ internal class BakeArchiveViewModel(
 
     private val bakes = planRepository.observeFinishedBakes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val items = combine(bakes.filterNotNull(), language.filterNotNull()) { bakes, _ -> bakes.mapNotNull { it.toItem() } }
+    private val items = combine(bakes.filterNotNull(), photoRepository.observeBakePictures(), language.filterNotNull()) { bakes, pictures, _ ->
+        bakes.mapNotNull { it.toItem(pictures.ofItems[it.id]) }
+    }
 
     val uiState: StateFlow<ArchiveUiState> = combine(items, query) { items, text ->
         val search = SearchQuery(text)
@@ -57,7 +61,7 @@ internal class BakeArchiveViewModel(
 
     private fun SavedPlanSummary.planner() = registry.planners.find { it.id == plannerId }
 
-    private suspend fun SavedPlanSummary.toItem(): ArchiveItemUi? {
+    private suspend fun SavedPlanSummary.toItem(photoPath: String?): ArchiveItemUi? {
         val planner = planner()
         return ArchiveItemUi(
             id = id,
@@ -65,6 +69,7 @@ internal class BakeArchiveViewModel(
             summary = planner?.run { describePlan(configJson) ?: textResolver.resolve(titleRes) }.orEmpty(),
             cookedAt = bakedAt ?: return null,
             result = result,
+            photoPath = photoPath,
             canOpen = planner != null,
         )
     }

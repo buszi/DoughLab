@@ -50,7 +50,9 @@ import io.buszi.kitchenlab.core.planner.resources.bake_finish_message
 import io.buszi.kitchenlab.core.planner.resources.bake_finish_title
 import io.buszi.kitchenlab.core.planner.resources.delete_plan
 import io.buszi.kitchenlab.core.planner.resources.navigate_back
+import io.buszi.kitchenlab.core.planner.resources.photo_of_plan
 import io.buszi.kitchenlab.core.planner.resources.plan_not_found
+import io.buszi.kitchenlab.core.ui.archive.ArchivePhotos
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.core.ui.component.EditResultSheet
 import io.buszi.kitchenlab.core.ui.component.EmptyState
@@ -118,6 +120,9 @@ internal fun PlanDetailContent(
                     onTabSelect = { tab = it },
                     bottomPadding = insets.calculateBottomPadding(),
                     header = {
+                        uiState.archived?.let { archived ->
+                            ArchivePhotos(archived.photos, stringResource(Res.string.photo_of_plan), onChange = { onEvent(PlanDetailEvent.ChangePhoto(it)) })
+                        }
                         PlanHeader(
                             plan = uiState,
                             areNotificationsOff = areNotificationsOff,
@@ -163,19 +168,19 @@ internal fun PlanDetailContent(
         isOpen = isFinishing,
         title = stringResource(Res.string.bake_finish_title),
         message = stringResource(Res.string.bake_finish_message),
-        onFinish = { result ->
+        onFinish = { result, photoIds ->
             isFinishing = false
-            onEvent(PlanDetailEvent.FinishBake(result))
+            onEvent(PlanDetailEvent.FinishBake(result, photoIds))
         },
         onDismiss = { isFinishing = false },
     )
     plan?.archived?.let { archived ->
         EditResultSheet(
             isOpen = isEditingResult,
-            result = archived.result,
-            onSave = { result ->
+            archived = archived,
+            onSave = { result, photoIds ->
                 isEditingResult = false
-                onEvent(PlanDetailEvent.SaveResult(result))
+                onEvent(PlanDetailEvent.SaveResult(result, photoIds))
             },
             onDismiss = { isEditingResult = false },
         )

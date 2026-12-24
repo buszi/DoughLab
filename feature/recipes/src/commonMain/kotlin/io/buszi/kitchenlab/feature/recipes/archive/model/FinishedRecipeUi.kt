@@ -8,6 +8,7 @@ import kotlin.time.Instant
 /**
  * @property scaled in the size it was made in, or null if it can't be read.
  * @property look from the tags the recipe has now, or the usual one if it was deleted.
+ * @property photoPath the main photo, or null.
  */
 internal data class FinishedRecipeUi(
     val id: String,
@@ -16,4 +17,5 @@ internal data class FinishedRecipeUi(
     val cookedAt: Instant,
     val result: CookingResult,
     val look: RecipeLook = RecipeLook(),
+    val photoPath: String? = null,
 )

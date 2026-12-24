@@ -100,6 +100,7 @@
     <string name="assistant_action_allow">Yes</string>
     <string name="assistant_action_refuse">No</string>
     <string name="bake_start">Start baking</string>
+    <string name="photo_of_plan">Plan photo</string>
     <string name="bake_finish_title">Finish this bake?</string>
     <string name="bake_finish_message">It goes to the archive, and its timer stops. Your saved plans stay as they are.</string>
     <string name="bake_delete">Delete bake</string>
@@ -134,5 +135,5 @@
     <string name="toppings_delete">Delete from my list</string>
     <string name="toppings_restore">Restore the original</string>
     <string name="dialog_close">Close</string>
-    <string name="bake_archived_delete_message">The bake, its rating and its note will be gone for good. Your saved plans stay as they are.</string>
+    <string name="bake_archived_delete_message">The bake, its rating, note and photos will be gone for good. Your saved plans stay as they are.</string>
 </resources>

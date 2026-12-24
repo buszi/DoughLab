@@ -7,7 +7,7 @@ import android.graphics.Color
 import android.media.ExifInterface
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
-import io.buszi.kitchenlab.core.database.photo.PhotoFiles
+import io.buszi.kitchenlab.core.model.photo.PhotoFiles
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.database.repository.SavedRecipe
+import io.buszi.kitchenlab.core.model.photo.PhotoChange
+import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
@@ -15,6 +17,7 @@ import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.feature.recipes.FakeKitchenTimerTracker
+import io.buszi.kitchenlab.feature.recipes.FakePhotoRepository
 import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
@@ -51,8 +54,9 @@ class PlannedRecipeViewModelTest {
     private val first = PlannedRecipe("1", "recipe", recipe.title, recipe, size, dinner, emptySet(), Instant.DISTANT_PAST, finishedAt = null)
     private val recipes = FakeRecipeRepository()
     private val repository = FakePlannedRecipeRepository(recipes, listOf(first, first.copy(id = "2")))
+    private val photos = FakePhotoRepository()
     private val tracker = FakeKitchenTimerTracker()
-    private val viewModel by lazy { PlannedRecipeViewModel(PlannedRecipeRoute("1"), SavedStateHandle(), repository, recipes, tracker) }
+    private val viewModel by lazy { PlannedRecipeViewModel(PlannedRecipeRoute("1"), SavedStateHandle(), repository, recipes, photos, tracker) }
     private val state get() = viewModel.uiState.value as PlannedRecipeUiState.Ready
     private val saved get() = repository.planned.value.first()
 
@@ -115,7 +119,8 @@ class PlannedRecipeViewModelTest {
     @Test
     fun finishingArchivesIt() = test {
         viewModel.onEvent(PlannedRecipeEvent.TickIngredient("squash", isTicked = true))
-        viewModel.onEvent(PlannedRecipeEvent.Finish(CookingResult(4, "More sage")))
+        viewModel.onEvent(PlannedRecipeEvent.Finish(CookingResult(4, "More sage"), listOf("a", "b")))
+        assertEquals(mapOf<PhotoOwner, List<String>>(PhotoOwner.PlannedRecipe("1") to listOf("a", "b")), photos.photos.value)
         assertEquals(PlannedRecipeUiState.Closed, viewModel.uiState.value)
         assertNotNull(saved.finishedAt)
         assertEquals(CookingResult(4, "More sage"), saved.result)
@@ -181,9 +186,20 @@ class PlannedRecipeViewModelTest {
     }
 
     @Test
+    fun thePhotosOfAnArchivedOneCanBeChanged() = test(first.copy(finishedAt = dinner)) {
+        viewModel.onEvent(PlannedRecipeEvent.SaveResult(CookingResult(4), listOf("a", "b")))
+        assertEquals(listOf("a", "b"), state.archived?.photos?.all?.map { it.id })
+        viewModel.onEvent(PlannedRecipeEvent.ChangePhoto(PhotoChange.Delete("b")))
+        assertEquals(listOf<PhotoChange>(PhotoChange.Delete("b")), photos.changes)
+        assertEquals(false, state.archived?.photos?.hasSource)
+        recipes.recipes.value = listOf(SavedRecipe("recipe", recipe.title, recipe, Instant.DISTANT_PAST, Instant.DISTANT_PAST, emptyList()))
+        assertEquals(true, state.archived?.photos?.hasSource)
+    }
+
+    @Test
     fun theResultOfAnArchivedOneCanBeChangedAndItCanBeDeleted() = test(first.copy(finishedAt = dinner - 1.days)) {
         assertEquals(ArchivedUi(dinner - 1.days, CookingResult()), state.archived)
-        viewModel.onEvent(PlannedRecipeEvent.SaveResult(CookingResult(note = "Too salty")))
+        viewModel.onEvent(PlannedRecipeEvent.SaveResult(CookingResult(note = "Too salty"), emptyList()))
         assertEquals(CookingResult(note = "Too salty"), state.archived?.result)
         viewModel.onEvent(PlannedRecipeEvent.Delete)
         assertEquals(PlannedRecipeUiState.Closed, viewModel.uiState.value)

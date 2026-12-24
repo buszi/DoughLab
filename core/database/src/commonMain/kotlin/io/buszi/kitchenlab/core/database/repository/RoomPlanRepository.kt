@@ -2,7 +2,7 @@ package io.buszi.kitchenlab.core.database.repository
 
 import io.buszi.kitchenlab.core.database.dao.PhotoDao
 import io.buszi.kitchenlab.core.database.dao.PlanDao
-import io.buszi.kitchenlab.core.database.photo.PhotoFiles
+import io.buszi.kitchenlab.core.model.photo.PhotoFiles
 import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
 import io.buszi.kitchenlab.core.model.plan.PlanDraft
 import io.buszi.kitchenlab.core.model.plan.SavedPlan

@@ -6,7 +6,7 @@ import io.buszi.kitchenlab.core.database.dao.RecipeDao
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeCheckEntity
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeEntity
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeWithChecks
-import io.buszi.kitchenlab.core.database.photo.PhotoFiles
+import io.buszi.kitchenlab.core.model.photo.PhotoFiles
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import kotlin.time.Clock

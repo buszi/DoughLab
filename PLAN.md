@@ -917,7 +917,7 @@ Finished bakes and recipes can have photos, and one of them becomes the picture 
 
 ### Task 21.2: Adding and Seeing Photos in the Archive (`:core:ui`, `:core:planner`, `:feature:dough`, `:feature:recipes`)
 
-* \[ \] **Task 21.2 Complete**
+* \[x\] **Task 21.2 Complete**
 * **Scope:**
   * Coil loads photos in the background at the size they are shown in.
   * The finish and edit sheets get `Take photo`, `Choose photo` (several at once) and a row of previews. What was typed survives the trip to the camera, also if Android ends the app meanwhile.

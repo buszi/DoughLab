@@ -153,6 +153,7 @@
     <string name="plan_in_past">This time has already passed.</string>
     <string name="planned_for">%1$s, %2$s</string>
     <string name="planned_progress">%1$d/%2$d prepped</string>
+    <string name="photo_of_recipe">Recipe photo</string>
     <string name="planned_finish_title">Finish this recipe?</string>
     <string name="planned_finish_message">It goes to the archive and is no longer shown as planned. The recipe itself stays as it is.</string>
     <string name="planned_delete">Delete plan</string>
@@ -257,7 +258,7 @@
     <string name="recipe_archive_empty_hint">Planned recipes you finish will show up here.</string>
     <string name="archived_delete">Delete from archive</string>
     <string name="archived_delete_title">Delete from the archive?</string>
-    <string name="archived_delete_message">This dish, its rating and its note will be gone for good. Your saved recipes stay as they are.</string>
+    <string name="archived_delete_message">This dish, its rating, note and photos will be gone for good. Your saved recipes stay as they are.</string>
     <string name="cooking_start">Cook</string>
     <string name="cooking_continue">Continue from step %1$d</string>
     <string name="cooking_progress">Step %1$d of %2$d</string>

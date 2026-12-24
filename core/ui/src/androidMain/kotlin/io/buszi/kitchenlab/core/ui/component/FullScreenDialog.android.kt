@@ -11,11 +11,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 
 @Composable
-actual fun FullScreenDialog(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+actual fun FullScreenDialog(onDismissRequest: () -> Unit, isAlwaysDark: Boolean, content: @Composable () -> Unit) {
     val properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     Dialog(onDismissRequest, properties) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        val isDark = isSystemInDarkTheme()
+        val isDark = isAlwaysDark || isSystemInDarkTheme()
         // A dialog has a window of its own, which starts with white icons in the system bars.
         SideEffect {
             val lightBars = APPEARANCE_LIGHT_STATUS_BARS or APPEARANCE_LIGHT_NAVIGATION_BARS

@@ -145,9 +145,9 @@ internal fun CookingContent(
         isOpen = isFinishing,
         title = stringResource(Res.string.planned_finish_title),
         message = stringResource(Res.string.planned_finish_message),
-        onFinish = { result ->
+        onFinish = { result, photoIds ->
             isFinishing = false
-            onEvent(CookingEvent.Finish(result))
+            onEvent(CookingEvent.Finish(result, photoIds))
         },
         onDismiss = { isFinishing = false },
     )

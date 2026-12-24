@@ -13,6 +13,7 @@ import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -291,9 +292,12 @@ class MigrationTest : DatabaseTest() {
 
         assertTrue("photo" in tables())
         val photos = app.koin.get<PhotoRepository>()
+        val folder = File(context.filesDir, "photos").apply { mkdirs() }
+        for (name in listOf("a.jpg", "b.jpg")) File(folder, name).createNewFile()
         photos.add(PhotoOwner.Bake("bake"), listOf("a"))
         photos.add(PhotoOwner.PlannedRecipe("finished"), listOf("b"))
         assertEquals(setOf("plan"), photos.observeBakePictures().first().ofSources.keys)
         assertEquals(setOf("recipe"), photos.observeRecipePictures().first().ofSources.keys)
+        assertTrue(folder.deleteRecursively())
     }
 }

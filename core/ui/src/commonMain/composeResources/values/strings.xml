@@ -54,7 +54,20 @@
     <string name="archive_no_results">Nothing found</string>
     <string name="archive_no_results_hint">Try another word.</string>
     <string name="result_empty">No rating or note yet</string>
-    <string name="result_edit">Edit rating and note</string>
+    <string name="result_edit">Edit rating, note and photos</string>
     <string name="result_save">Save</string>
+    <string name="photo_take">Take photo</string>
+    <string name="photo_choose">Choose photo</string>
+    <string name="photo_failed">Some photos couldn’t be added.</string>
+    <string name="photo_no_camera">No camera app was found.</string>
+    <string name="photo_number">Photo %1$d of %2$d</string>
+    <string name="photo_open">Open photo %1$d</string>
+    <string name="photo_remove">Remove photo %1$d</string>
+    <string name="photo_close">Close</string>
+    <string name="photo_main">Main photo</string>
+    <string name="photo_delete">Delete photo</string>
+    <string name="photo_delete_title">Delete this photo?</string>
+    <string name="photo_delete_message">It will be gone from the app for good.</string>
+    <string name="photo_delete_confirm">Delete</string>
     <string name="last_result">Last time: %1$s</string>
 </resources>

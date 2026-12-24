@@ -2,9 +2,10 @@ package io.buszi.kitchenlab.core.database.repository
 
 import io.buszi.kitchenlab.core.database.dao.PhotoDao
 import io.buszi.kitchenlab.core.database.entity.PhotoOfDish
-import io.buszi.kitchenlab.core.database.photo.PhotoFiles
 import io.buszi.kitchenlab.core.model.photo.DishPhoto
 import io.buszi.kitchenlab.core.model.photo.DishPictures
+import io.buszi.kitchenlab.core.model.photo.PhotoChange
+import io.buszi.kitchenlab.core.model.photo.PhotoFiles
 import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -43,16 +44,28 @@ internal class RoomPhotoRepository(
         ofSources = pictures().mapValues { (_, photo) -> files.pathOf(photo.id) },
     )
 
-    override suspend fun add(owner: PhotoOwner, photoIds: List<String>) = when (owner) {
-        is PhotoOwner.Bake -> dao.addToBake(owner.id, photoIds)
-        is PhotoOwner.PlannedRecipe -> dao.addToPlannedRecipe(owner.id, photoIds)
+    override suspend fun add(owner: PhotoOwner, photoIds: List<String>) {
+        if (photoIds.isEmpty()) return
+        val copies = files.savedAt()?.keys
+        val existing = if (copies == null) photoIds else photoIds.filter { it in copies }
+        when (owner) {
+            is PhotoOwner.Bake -> dao.addToBake(owner.id, existing)
+            is PhotoOwner.PlannedRecipe -> dao.addToPlannedRecipe(owner.id, existing)
+        }
     }
 
-    override suspend fun setMain(photoId: String) = dao.setMain(photoId)
+    override suspend fun replace(owner: PhotoOwner, photoIds: List<String>) {
+        for (photoId in dao.idsOf(owner.id) - photoIds.toSet()) delete(photoId)
+        add(owner, photoIds)
+    }
 
-    override suspend fun setPicture(photoId: String) = dao.setPicture(photoId)
+    override suspend fun change(change: PhotoChange) = when (change) {
+        is PhotoChange.MakeMain -> dao.setMain(change.photoId)
+        is PhotoChange.MakePicture -> dao.setPicture(change.photoId)
+        is PhotoChange.Delete -> delete(change.photoId)
+    }
 
-    override suspend fun delete(photoId: String) {
+    private suspend fun delete(photoId: String) {
         dao.delete(photoId)
         files.delete(listOf(photoId))
     }

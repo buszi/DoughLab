@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.feature.recipes.archive
 
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
+import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
@@ -11,6 +12,7 @@ import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import io.buszi.kitchenlab.core.recipe.scaling.DisplayAmount
 import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
+import io.buszi.kitchenlab.feature.recipes.FakePhotoRepository
 import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.archive.model.RecipeArchiveUiState
@@ -48,7 +50,8 @@ class RecipeArchiveViewModelTest {
             barleyDinner.copy(id = "planned", finishedAt = null),
         ),
     )
-    private val viewModel by lazy { RecipeArchiveViewModel(repository, recipes) }
+    private val photos = FakePhotoRepository()
+    private val viewModel by lazy { RecipeArchiveViewModel(repository, recipes, photos) }
     private val state get() = viewModel.uiState.value
 
     private fun finished(id: String, title: String, recipe: Recipe?, plannedFor: Instant, finishedAt: Instant, result: CookingResult = CookingResult()) =
@@ -63,6 +66,12 @@ class RecipeArchiveViewModelTest {
     private fun test(block: suspend TestScope.() -> Unit) = runTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         block()
+    }
+
+    @Test
+    fun showsTheMainPhotos() = test {
+        photos.add(PhotoOwner.PlannedRecipe("barley"), listOf("a", "b"))
+        assertEquals(mapOf("barley" to "a.jpg", "early" to null), state.recipes.associate { it.id to it.photoPath })
     }
 
     @Test

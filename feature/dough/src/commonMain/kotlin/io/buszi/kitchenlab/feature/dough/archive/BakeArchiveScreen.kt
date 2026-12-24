@@ -41,10 +41,10 @@ internal fun BakeArchiveScreen(
         onOpen = { bakeId -> viewModel.routeOf(bakeId)?.let(onOpen) },
         onBack = onBack,
         routeOf = viewModel::routeOf,
-        badge = { bakeId ->
-            viewModel.plannerOf(bakeId)?.let { planner ->
+        badge = { bake ->
+            viewModel.plannerOf(bake.id)?.let { planner ->
                 val colors = planner.category.colors
-                ShapeIcon(painterResource(planner.iconRes), colors.container, colors.onContainer, size = 56.dp, shape = planner.category.shape)
+                ShapeIcon(painterResource(planner.iconRes), colors.container, colors.onContainer, size = 56.dp, shape = planner.category.shape, photoPath = bake.photoPath)
             }
         },
     )

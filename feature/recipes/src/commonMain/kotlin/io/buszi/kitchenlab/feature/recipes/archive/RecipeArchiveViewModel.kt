@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.feature.recipes.archive
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.buszi.kitchenlab.core.database.repository.PhotoRepository
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
@@ -19,14 +20,18 @@ import kotlinx.coroutines.flow.stateIn
 import org.koin.android.annotation.KoinViewModel
 
 @KoinViewModel
-internal class RecipeArchiveViewModel(repository: PlannedRecipeRepository, recipeRepository: RecipeRepository) : ViewModel() {
+internal class RecipeArchiveViewModel(
+    repository: PlannedRecipeRepository,
+    recipeRepository: RecipeRepository,
+    photoRepository: PhotoRepository,
+) : ViewModel() {
 
     private val query = MutableStateFlow("")
 
     /** Scaled only when the archive changes, and not again for every letter of a search. */
-    private val finished = combine(repository.observeFinishedRecipes(), recipeRepository.observeRecipes()) { all, recipes ->
+    private val finished = combine(repository.observeFinishedRecipes(), recipeRepository.observeRecipes(), photoRepository.observeRecipePictures()) { all, recipes, pictures ->
         val looks = recipes.associate { it.id to it.tags.look() }
-        all.mapNotNull { it.toFinished(looks[it.recipeId] ?: RecipeLook()) }
+        all.mapNotNull { it.toFinished(looks[it.recipeId] ?: RecipeLook(), pictures.ofItems[it.id]) }
     }
 
     val uiState: StateFlow<RecipeArchiveUiState> = combine(finished, query) { recipes, text ->
@@ -38,6 +43,6 @@ internal class RecipeArchiveViewModel(repository: PlannedRecipeRepository, recip
         query.value = text
     }
 
-    private fun PlannedRecipe.toFinished(look: RecipeLook): FinishedRecipeUi? =
-        cookedAt?.let { FinishedRecipeUi(id, title, recipe?.inSize(size), it, result, look) }
+    private fun PlannedRecipe.toFinished(look: RecipeLook, photoPath: String?): FinishedRecipeUi? =
+        cookedAt?.let { FinishedRecipeUi(id, title, recipe?.inSize(size), it, result, look, photoPath) }
 }

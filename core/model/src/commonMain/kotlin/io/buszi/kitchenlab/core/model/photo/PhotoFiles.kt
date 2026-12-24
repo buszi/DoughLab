@@ -1,4 +1,4 @@
-package io.buszi.kitchenlab.core.database.photo
+package io.buszi.kitchenlab.core.model.photo
 
 import kotlin.time.Instant
 

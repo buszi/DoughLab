@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.feature.recipes.cooking
 
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
+import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.Recipe
@@ -8,6 +9,7 @@ import io.buszi.kitchenlab.core.recipe.model.RecipeStep
 import io.buszi.kitchenlab.core.recipe.model.StepSection
 import io.buszi.kitchenlab.core.recipe.text.AmountRecognizer.recognize
 import io.buszi.kitchenlab.feature.recipes.CookingRoute
+import io.buszi.kitchenlab.feature.recipes.FakePhotoRepository
 import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.cooking.model.CookingStepUi
@@ -44,10 +46,11 @@ class CookingViewModelTest {
     private val recipe = Recipe("Barley", 8.0, emptyList(), listOf(StepSection(steps = listOf(stock, barley)), StepSection("To serve", listOf(serve))))
     private val first = PlannedRecipe("1", "recipe", recipe.title, recipe, ChosenSize(), Instant.DISTANT_PAST, emptySet(), Instant.DISTANT_PAST, finishedAt = null)
     private val repository = FakePlannedRecipeRepository(FakeRecipeRepository())
+    private val photos = FakePhotoRepository()
     private var now = Instant.parse("2026-12-24T12:00:00Z")
     private val timeCalculator = TimeCalculator(object : Clock { override fun now() = now }, timeZoneProvider = { TimeZone.UTC })
     private val tracker = FakeKitchenTimerTracker { now }
-    private val viewModel by lazy { CookingViewModel(CookingRoute("1"), repository, tracker, timeCalculator) }
+    private val viewModel by lazy { CookingViewModel(CookingRoute("1"), repository, photos, tracker, timeCalculator) }
     private val state get() = viewModel.uiState.value as CookingUiState.Ready
     private val saved get() = repository.planned.value.first()
 
@@ -118,7 +121,8 @@ class CookingViewModelTest {
 
     @Test
     fun finishingArchivesItWithItsResultAndCloses() = test {
-        viewModel.onEvent(CookingEvent.Finish(CookingResult(4, "More sage")))
+        viewModel.onEvent(CookingEvent.Finish(CookingResult(4, "More sage"), listOf("a")))
+        assertEquals(mapOf<PhotoOwner, List<String>>(PhotoOwner.PlannedRecipe("1") to listOf("a")), photos.photos.value)
         assertEquals(CookingUiState.Closed, viewModel.uiState.value)
         assertNotNull(saved.finishedAt)
         assertEquals(CookingResult(4, "More sage"), saved.result)

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.ai.assistant.CulinaryAssistant
+import io.buszi.kitchenlab.core.database.repository.PhotoRepository
 import io.buszi.kitchenlab.core.database.repository.PlanRepository
 import io.buszi.kitchenlab.core.database.repository.ToppingSetRepository
 import io.buszi.kitchenlab.core.database.repository.observeLastResultFor
@@ -15,6 +16,7 @@ import io.buszi.kitchenlab.core.math.topping.countWith
 import io.buszi.kitchenlab.core.math.topping.withToppings
 import io.buszi.kitchenlab.core.model.ingredient.IngredientItem
 import io.buszi.kitchenlab.core.model.ingredient.IngredientRole
+import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import io.buszi.kitchenlab.core.model.plan.SavedPlan
 import io.buszi.kitchenlab.core.model.planner.PlannerRegistry
 import io.buszi.kitchenlab.core.model.session.FermentationSession
@@ -25,12 +27,14 @@ import io.buszi.kitchenlab.core.model.topping.ToppingSet
 import io.buszi.kitchenlab.core.planner.plan.model.BakeDraft
 import io.buszi.kitchenlab.core.planner.plan.model.BakeScheduleUi
 import io.buszi.kitchenlab.core.planner.plan.model.PlanDetailUiState
+import io.buszi.kitchenlab.core.planner.plan.model.PlanExtras
 import io.buszi.kitchenlab.core.planner.plan.model.PlanLook
 import io.buszi.kitchenlab.core.planner.plan.model.PlanTimer
 import io.buszi.kitchenlab.core.planner.plan.model.ShoppingItemUi
 import io.buszi.kitchenlab.core.planner.plan.model.TimelineStepUi
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetOrigin
 import io.buszi.kitchenlab.core.planner.plan.model.ToppingSetUi
+import io.buszi.kitchenlab.core.ui.archive.model.ArchivePhotosUi
 import io.buszi.kitchenlab.core.ui.archive.model.ArchivedUi
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
 import io.buszi.kitchenlab.core.ui.component.PrepTimelineStatus
@@ -65,6 +69,7 @@ class PlanDetailViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val planRepository: PlanRepository,
     private val toppingSetRepository: ToppingSetRepository,
+    private val photoRepository: PhotoRepository,
     private val plannerRegistry: PlannerRegistry,
     private val timeCalculator: TimeCalculator,
     @Provided private val sessionTracker: FermentationSessionTracker,
@@ -97,7 +102,7 @@ class PlanDetailViewModel(
         planRepository.observePlan(planId),
         sessionTracker.activeSession,
         timeCalculator.everyMinute(),
-        combine(mutableBakeDraft, observeToppingSets(), observeLastResult(), ::Triple),
+        combine(mutableBakeDraft, observeToppingSets(), observeLastResult(), observePhotos(), ::PlanExtras),
         ::createState,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanDetailUiState.Loading)
 
@@ -126,9 +131,14 @@ class PlanDetailViewModel(
                 stopOwnTimer()
                 // First, because the screen closes once the bake is finished.
                 planRepository.setBakeResult(planId, event.result)
+                photoRepository.add(PhotoOwner.Bake(planId), event.photoIds)
                 planRepository.finishBake(planId)
             }
-            is PlanDetailEvent.SaveResult -> planRepository.setBakeResult(planId, event.result)
+            is PlanDetailEvent.SaveResult -> {
+                planRepository.setBakeResult(planId, event.result)
+                photoRepository.replace(PhotoOwner.Bake(planId), event.photoIds)
+            }
+            is PlanDetailEvent.ChangePhoto -> photoRepository.change(event.change)
             PlanDetailEvent.DeletePlan -> {
                 stopOwnTimer()
                 planRepository.deletePlan(planId)
@@ -157,6 +167,16 @@ class PlanDetailViewModel(
         .distinctUntilChangedBy { plan -> plan?.run { listOf(targetBakeAt, sourcePlanId, finishedAt) } }
         .flatMapLatest { plan -> plan?.let { planRepository.observeLastResultFor(it) } ?: flowOf(null) }
         .map { last -> last?.bakedAt?.let { LastResultUi(last.id, it, last.result) } }
+
+    private fun observePhotos(): Flow<ArchivePhotosUi> {
+        val hasPlan = planRepository.observePlan(planId)
+            .map { it?.sourcePlanId }
+            .distinctUntilChanged()
+            .flatMapLatest { sourceId -> sourceId?.let { planRepository.observePlan(it) } ?: flowOf(null) }
+            .map { it != null }
+            .distinctUntilChanged()
+        return combine(photoRepository.observePhotos(PhotoOwner.Bake(planId)), hasPlan, ::ArchivePhotosUi)
+    }
 
     private suspend fun chooseToppings(event: PlanDetailEvent.ChooseToppings) {
         val chosen = observeToppingSets().first().find { it.set.id == event.setId }?.set ?: return
@@ -223,11 +243,11 @@ class PlanDetailViewModel(
         plan: SavedPlan?,
         session: FermentationSession?,
         now: Instant,
-        others: Triple<BakeDraft, List<ToppingSetUi>, LastResultUi?>,
+        extras: PlanExtras,
     ): PlanDetailUiState {
-        val (draft, toppingSets, lastResult) = others
+        val (draft, toppingSets, lastResult, photos) = extras
         if (plan == null) return if (wasShown) PlanDetailUiState.Closed else PlanDetailUiState.NotFound
-        val archived = plan.bakedAt?.let { ArchivedUi(it, plan.result) }
+        val archived = plan.bakedAt?.let { ArchivedUi(it, plan.result, photos) }
         if (archived != null && wasBaking) return PlanDetailUiState.Closed
         wasShown = true
         wasBaking = plan.targetBakeAt != null && archived == null

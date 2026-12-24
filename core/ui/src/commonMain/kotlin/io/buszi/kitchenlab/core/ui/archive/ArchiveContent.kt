@@ -59,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param emptyHint how something gets here.
  * @param routeOf what an item opens, so that its card grows into it, or null.
- * @param badge the icon of an item.
+ * @param badge the photo or icon of an item.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -71,7 +71,7 @@ fun ArchiveContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     routeOf: (id: String) -> Any? = { null },
-    badge: @Composable (id: String) -> Unit = {},
+    badge: @Composable (ArchiveItemUi) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -126,7 +126,7 @@ fun ArchiveContent(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(uiState.items, key = { it.id }) {
-                            ArchiveCard(it, onClick = { onOpen(it.id) }, itemMotion().growsInto(routeOf(it.id)).testTag("archive_card")) { badge(it.id) }
+                            ArchiveCard(it, onClick = { onOpen(it.id) }, itemMotion().growsInto(routeOf(it.id)).testTag("archive_card")) { badge(it) }
                         }
                     }
                 }

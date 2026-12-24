@@ -153,6 +153,7 @@
     <string name="plan_in_past">Ta pora już minęła.</string>
     <string name="planned_for">%1$s, %2$s</string>
     <string name="planned_progress">Gotowe %1$d/%2$d</string>
+    <string name="photo_of_recipe">Zdjęcie przepisu</string>
     <string name="planned_finish_title">Zakończyć ten przepis?</string>
     <string name="planned_finish_message">Trafi do archiwum i zniknie z zaplanowanych. Sam przepis się nie zmieni.</string>
     <string name="planned_delete">Usuń plan</string>
@@ -257,7 +258,7 @@
     <string name="recipe_archive_empty_hint">Tutaj trafią zakończone przepisy z zaplanowanych.</string>
     <string name="archived_delete">Usuń z archiwum</string>
     <string name="archived_delete_title">Usunąć z archiwum?</string>
-    <string name="archived_delete_message">To danie, jego ocena i notatka znikną na zawsze. Zapisane przepisy się nie zmienią.</string>
+    <string name="archived_delete_message">To danie, jego ocena, notatka i zdjęcia znikną na zawsze. Zapisane przepisy się nie zmienią.</string>
     <string name="cooking_start">Gotuj</string>
     <string name="cooking_continue">Wróć do kroku %1$d</string>
     <string name="cooking_progress">Krok %1$d z %2$d</string>

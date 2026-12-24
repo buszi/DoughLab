@@ -44,9 +44,9 @@ internal fun RecipeArchiveScreen(
         onOpen = onOpen,
         onBack = onBack,
         routeOf = ::PlannedRecipeRoute,
-        badge = { id ->
-            uiState.recipes.find { it.id == id }?.look?.let { look ->
-                ShapeIcon(painterResource(look.icon), look.tone.colors.container, look.tone.colors.onContainer, size = 56.dp, shape = RecipeShape)
+        badge = { item ->
+            uiState.recipes.find { it.id == item.id }?.look?.let { look ->
+                ShapeIcon(painterResource(look.icon), look.tone.colors.container, look.tone.colors.onContainer, size = 56.dp, shape = RecipeShape, photoPath = item.photoPath)
             }
         },
     )
@@ -59,4 +59,5 @@ private fun archiveItem(recipe: FinishedRecipeUi) = ArchiveItemUi(
     summary = recipe.scaled?.let { sizeText(it) } ?: stringResource(Res.string.recipe_unreadable),
     cookedAt = recipe.cookedAt,
     result = recipe.result,
+    photoPath = recipe.photoPath,
 )

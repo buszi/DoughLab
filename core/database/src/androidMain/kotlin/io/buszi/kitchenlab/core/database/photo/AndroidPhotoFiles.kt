@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
+import io.buszi.kitchenlab.core.model.photo.PhotoFiles
 import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
@@ -23,9 +24,10 @@ internal class AndroidPhotoFiles(private val context: Context) : PhotoFiles {
         val id = Uuid.random().toString()
         // Under another name until it is whole, in case Android ends the app meanwhile.
         val unfinished = File(folder, "$id$UNFINISHED")
+        val source = Uri.parse(uri)
         try {
             // Turns the photo upright by itself.
-            val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, Uri.parse(uri))) { decoder, info, _ ->
+            val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, source)) { decoder, info, _ ->
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 val scale = MAX_SIDE.toDouble() / maxOf(info.size.width, info.size.height)
                 if (scale < 1) decoder.setTargetSize((info.size.width * scale).roundToInt().coerceAtLeast(1), (info.size.height * scale).roundToInt().coerceAtLeast(1))
@@ -42,6 +44,8 @@ internal class AndroidPhotoFiles(private val context: Context) : PhotoFiles {
             null
         } finally {
             unfinished.delete()
+            // The camera's photo, taken for the app through its own provider. The user's gallery has another authority.
+            if (source.authority == "${context.packageName}.photos") context.contentResolver.delete(source, null, null)
         }
     }
 

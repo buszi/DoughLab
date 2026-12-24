@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.core.database.repository
 
 import io.buszi.kitchenlab.core.model.photo.DishPhoto
 import io.buszi.kitchenlab.core.model.photo.DishPictures
+import io.buszi.kitchenlab.core.model.photo.PhotoChange
 import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import kotlinx.coroutines.flow.Flow
 
@@ -19,18 +20,18 @@ interface PhotoRepository {
     /**
      * Adds photos copied with `PhotoFiles` after those it has. Does nothing if the owner has been deleted.
      *
-     * @param photoIds those added before are left out.
+     * @param photoIds those added before are left out, and those whose copy is gone.
      */
     suspend fun add(owner: PhotoOwner, photoIds: List<String>)
 
-    /** Makes it the main photo of its bake or planned recipe. */
-    suspend fun setMain(photoId: String)
+    /** Leaves the owner with these photos: [add]s the new ones and deletes those that are missing here. */
+    suspend fun replace(owner: PhotoOwner, photoIds: List<String>)
 
-    /** Makes it the picture of the plan or recipe. Does nothing for a bake that doesn't know its plan. */
-    suspend fun setPicture(photoId: String)
-
-    /** For good, with its file. If the user had picked it for something, the choice is left to the app again. */
-    suspend fun delete(photoId: String)
+    /**
+     * Deleting is for good, with the file, and if the user had picked the photo for something, the choice is left to the app
+     * again. A bake that doesn't know its plan can't give it a picture.
+     */
+    suspend fun change(change: PhotoChange)
 
     /**
      * Deletes files that were copied over a day ago but never added, and forgets photos whose file is missing, as after

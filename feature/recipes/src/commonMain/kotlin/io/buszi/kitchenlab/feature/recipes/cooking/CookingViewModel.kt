@@ -2,8 +2,10 @@ package io.buszi.kitchenlab.feature.recipes.cooking
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.buszi.kitchenlab.core.database.repository.PhotoRepository
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
+import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.model.timer.KitchenTimerTracker
 import io.buszi.kitchenlab.core.ui.format.countdownText
@@ -35,6 +37,7 @@ import kotlin.time.Duration.Companion.minutes
 internal class CookingViewModel(
     @InjectedParam private val route: CookingRoute,
     private val repository: PlannedRecipeRepository,
+    private val photoRepository: PhotoRepository,
     @Provided private val timerTracker: KitchenTimerTracker,
     private val timeCalculator: TimeCalculator,
 ) : ViewModel() {
@@ -68,6 +71,7 @@ internal class CookingViewModel(
             is CookingEvent.Finish -> viewModelScope.launch {
                 // First, because the screen closes once the recipe is finished.
                 repository.setResult(route.plannedRecipeId, event.result)
+                photoRepository.add(PhotoOwner.PlannedRecipe(route.plannedRecipeId), event.photoIds)
                 repository.finish(route.plannedRecipeId)
                 timerTracker.stopAll(route.plannedRecipeId)
             }
