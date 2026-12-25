@@ -19,6 +19,7 @@ kotlin {
             implementation(project(":feature:focaccia"))
             implementation(project(":feature:recipes"))
             implementation(project(":core:planner"))
+            implementation(project(":core:sync"))
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.serialization.json)

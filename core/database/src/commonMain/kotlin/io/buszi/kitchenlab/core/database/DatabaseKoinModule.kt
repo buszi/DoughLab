@@ -4,6 +4,7 @@ import io.buszi.kitchenlab.core.database.dao.PhotoDao
 import io.buszi.kitchenlab.core.database.dao.PlanDao
 import io.buszi.kitchenlab.core.database.dao.PlannedRecipeDao
 import io.buszi.kitchenlab.core.database.dao.RecipeDao
+import io.buszi.kitchenlab.core.database.dao.SyncDao
 import io.buszi.kitchenlab.core.database.dao.TagDao
 import io.buszi.kitchenlab.core.database.dao.ToppingSetDao
 import io.buszi.kitchenlab.core.model.ModelKoinModule
@@ -40,4 +41,7 @@ class DatabaseKoinModule {
 
     @Single
     fun photoDao(database: AppDatabase): PhotoDao = database.photoDao()
+
+    @Single
+    fun syncDao(database: AppDatabase): SyncDao = database.syncDao()
 }

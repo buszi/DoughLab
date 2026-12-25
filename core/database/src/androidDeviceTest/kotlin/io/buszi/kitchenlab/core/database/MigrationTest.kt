@@ -9,6 +9,7 @@ import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.database.repository.TagRepository
+import io.buszi.kitchenlab.core.database.sync.SyncStore
 import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
@@ -104,9 +105,28 @@ class MigrationTest : DatabaseTest() {
         "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'eae3717c4d208714867ffdf43eace404')",
     )
 
+    /** From `schemas/6.json`. */
+    private val version6 = listOf(
+        "CREATE TABLE IF NOT EXISTS `saved_plan` (`id` TEXT NOT NULL, `plannerId` TEXT NOT NULL, `title` TEXT NOT NULL, `targetBakeEpochMillis` INTEGER, `configJson` TEXT NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL, `toppingsJson` TEXT NOT NULL, `sourcePlanId` TEXT, `finishedAtEpochMillis` INTEGER, `rating` INTEGER, `note` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `plan_ingredient` (`id` TEXT NOT NULL, `planId` TEXT NOT NULL, `name` TEXT NOT NULL, `customLabel` TEXT, `amountGrams` REAL NOT NULL, `bakersPercentage` REAL, `role` TEXT NOT NULL, `isChecked` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`planId`) REFERENCES `saved_plan`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_plan_ingredient_planId` ON `plan_ingredient` (`planId`)",
+        "CREATE TABLE IF NOT EXISTS `topping_set` (`id` TEXT NOT NULL, `category` TEXT NOT NULL, `name` TEXT NOT NULL, `toppingsJson` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `recipe` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `contentJson` TEXT NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `planned_recipe` (`id` TEXT NOT NULL, `recipeId` TEXT NOT NULL, `title` TEXT NOT NULL, `contentJson` TEXT NOT NULL, `sizeJson` TEXT NOT NULL, `plannedForEpochMillis` INTEGER NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `finishedAtEpochMillis` INTEGER, `rating` INTEGER, `note` TEXT NOT NULL DEFAULT '', `cookingStep` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `planned_recipe_check` (`plannedRecipeId` TEXT NOT NULL, `ingredientId` TEXT NOT NULL, PRIMARY KEY(`plannedRecipeId`, `ingredientId`), FOREIGN KEY(`plannedRecipeId`) REFERENCES `planned_recipe`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE TABLE IF NOT EXISTS `tag` (`id` TEXT NOT NULL, `builtInKey` TEXT, `name` TEXT, `tagGroup` TEXT, `createdAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `recipe_tag` (`recipeId` TEXT NOT NULL, `tagId` TEXT NOT NULL, PRIMARY KEY(`recipeId`, `tagId`), FOREIGN KEY(`recipeId`) REFERENCES `recipe`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`tagId`) REFERENCES `tag`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_recipe_tag_tagId` ON `recipe_tag` (`tagId`)",
+        "CREATE TABLE IF NOT EXISTS `photo` (`id` TEXT NOT NULL, `bakeId` TEXT, `plannedRecipeId` TEXT, `sortOrder` INTEGER NOT NULL, `isMain` INTEGER NOT NULL, `isPicture` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`bakeId`) REFERENCES `saved_plan`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`plannedRecipeId`) REFERENCES `planned_recipe`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_photo_bakeId` ON `photo` (`bakeId`)",
+        "CREATE INDEX IF NOT EXISTS `index_photo_plannedRecipeId` ON `photo` (`plannedRecipeId`)",
+        "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+        "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '34c247221f03160709b2e5b4241c8f53')",
+    )
+
     /** The names of all tables, after a check that the file was brought to the current version. */
     private fun tables(): List<String> = openFile(SQLiteDatabase.OPEN_READONLY).use { db ->
-        assertEquals(6, db.version)
+        assertEquals(7, db.version)
         db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table'", null).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
     }
 
@@ -299,5 +319,33 @@ class MigrationTest : DatabaseTest() {
         assertEquals(setOf("plan"), photos.observeBakePictures().first().ofSources.keys)
         assertEquals(setOf("recipe"), photos.observeRecipePictures().first().ofSources.keys)
         assertTrue(folder.deleteRecursively())
+    }
+
+    @Test
+    fun version6KeepsEverythingAndHasNothingSyncedYet() = runBlocking {
+        stop()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase("kitchenlab.db")
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath("kitchenlab.db"), null).use { db ->
+            version6.forEach(db::execSQL)
+            db.version = 6
+            db.execSQL("INSERT INTO saved_plan VALUES ('bake', 'pizza_napoletana', 'Friday', 5, '{}', 1, 2, '[]', 'plan', 7, 5, 'Good')")
+            db.execSQL("INSERT INTO plan_ingredient VALUES ('basil', 'bake', 'Basil', NULL, 5.0, NULL, 'OTHER', 1, 0)")
+            db.execSQL("INSERT INTO recipe VALUES ('recipe', 'Barley', '{}', 1, 2)")
+            db.execSQL("INSERT INTO planned_recipe VALUES ('finished', 'recipe', 'Barley', '{}', '{}', 5, 1, 7, 4, 'More sage', 2)")
+            db.execSQL("INSERT INTO planned_recipe_check VALUES ('finished', 'barley')")
+            db.execSQL("INSERT INTO tag VALUES ('own', NULL, 'Sunday', NULL, 3)")
+            db.execSQL("INSERT INTO recipe_tag VALUES ('recipe', 'own')")
+            db.execSQL("INSERT INTO topping_set VALUES ('set', 'PIZZA', 'Mine', '[]')")
+            db.execSQL("INSERT INTO photo VALUES ('photo', 'bake', NULL, 0, 1, 0)")
+        }
+        start()
+
+        val store = app.koin.get<SyncStore>()
+        val items = store.items().associateBy { it.id }
+        assertEquals(setOf("bake", "recipe", "finished", "own", "set", "photo"), items.keys)
+        assertTrue("Basil" in items.getValue("bake").content && "own" in items.getValue("recipe").content && "barley" in items.getValue("finished").content)
+        assertEquals("bake", items.getValue("photo").parentId)
+        assertEquals(emptyList(), store.syncedItems())
     }
 }

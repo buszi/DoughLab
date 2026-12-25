@@ -58,8 +58,8 @@ The app uses a **plugin-style modular architecture**. Adding a future culinary c
 :feature:recipes             // Written recipes: list, editor and recipe screen
 :core:syncmodel              // Models of the sync API, shared by the app and the server
 :server                      // Ktor server for backup and sync, a JVM application
+:core:sync                   // The phone's side of syncing
 // Planned in Phase 22:
-// :core:sync                // The phone's side of syncing
 // :feature:settings         // Settings and the sync screen
 // Future drop-in plugins:
 // :feature:pasta
@@ -289,7 +289,7 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 * **Files:** `PhotoFiles` (`:core:model`, implemented in `:core:database`) keeps a copy as a JPEG, upright, at most 2048 px on its longer side and without the original's metadata, such as the location. The original is never changed. A photo is copied as soon as it is chosen and belongs to the item only once the sheet is confirmed. `PhotoRepository.cleanUp` runs when the app is opened: it deletes files that belong to nothing and are over a day old, and forgets photos whose file is missing, as after restoring a cloud backup.
 * **Backup:** photos are excluded from Android's cloud backup (`data_extraction_rules.xml`), because it stops for the whole app above 25 MB. They are copied when moving directly to another phone.
 
-### 5.10 Backup and Sync (Phase 22, only the server so far)
+### 5.10 Backup and Sync (Phase 22: the server and sending so far)
 
 * **Whose data:** the phone stays the source of truth and works fully offline. Features keep using the same repositories.
 * **Server:** Ktor with JetBrains Exposed on one SQLite file, and a photo folder. The queries avoid anything only SQLite has, so that Postgres stays possible.
@@ -374,6 +374,15 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `sortOrder: Int`
    * `isMain: Boolean` (picked as the main photo of its item; at most one of them)
    * `isPicture: Boolean` (picked as the picture of the recipe or plan; at most one of all times it was made)
+
+10. `SyncStateEntity` (what the server has of one item, added in version 7)
+   * `kind: String` (`SyncKind.key`) and `itemId: String`
+   * `parentId: String?` (the bake or planned recipe of a photo)
+   * `hash: String` (of the content last synced) and `revision: Long`
+11. `SyncServerEntity` (at most one row, the server the above is about, added in version 7)
+   * `deviceId: String` (of this phone, made up once)
+   * `instanceId: String?` (null before the first sync)
+   * `latestRevision: Long` and `pulledRevision: Long` (up to which changes were downloaded)
 
 Built-in tags that are missing are added whenever the database is opened. Planned recipes have no tags.
 

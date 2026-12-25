@@ -2,6 +2,7 @@ plugins {
     id("kitchenlab.kmp.library")
     id("kitchenlab.kmp.koin")
     alias(libs.plugins.androidxRoom3)
+    alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {

@@ -955,6 +955,7 @@ Whoever loses the phone installs the app, enters the server's address and key an
 * The server is Ktor with JetBrains Exposed on one SQLite file and a photo folder. It runs in Docker on the user's NAS, which pulls the image from GitHub's container registry.
 * The phone reaches it through Tailscale, at a subdomain of the user's with HTTPS. The user sets up DNS, the reverse proxy and the certificate, and the app only checks that the certificate is valid.
 * The repository and the APKs are public, so no key and no address is in them. The server reads its keys from its configuration, and the user pastes one into the app once.
+* The app doesn't ask for `ACCESS_LOCAL_NETWORK`: on the Pixel 7 Pro, syncing through Tailscale worked without it. An address in the home network itself would need it, and calls there time out.
 * One phone for now, but what would be hard to change later is built for several devices.
 * The server keeps old versions and deleted items for 90 days, with their photos.
 * Photos are sent only on Wi-Fi, unless the user taps a button. Everything else syncs on any network.
@@ -971,7 +972,7 @@ Whoever loses the phone installs the app, enters the server's address and key an
 
 ### Task 22.2: Photos and Running It (`:server`, `.github/workflows`)
 
-* \[ \] **Task 22.2 Complete**
+* \[x\] **Task 22.2 Complete**
 * **Scope:**
   * Storing photos, and removing old versions, deleted items and their photos after 90 days.
   * A Docker image for Intel and ARM, published by the release workflow, with a compose file, a setup guide and a command that brings back a deleted item.
@@ -981,9 +982,9 @@ Whoever loses the phone installs the app, enters the server's address and key an
 
 ### Task 22.3: Upload From the Phone (`:core:database`, new `:core:sync`)
 
-* \[ \] **Task 22.3 Complete**
+* \[x\] **Task 22.3 Complete**
 * **Scope:**
-  * Finding what changed since the last sync by comparing hashes, with a table of its own (database version 6 to 7, with a migration).
+  * Finding what changed since the last sync by comparing hashes, with tables of their own for the items and the server (database version 6 to 7, with a migration).
   * Sending it, and starting over if the server is empty, new or restored from an old copy.
 * **Acceptance Criteria:**
   * Device tests cover the migration with data, each kind of item, deletion, being offline and an interrupted sync.
@@ -996,7 +997,6 @@ Whoever loses the phone installs the app, enters the server's address and key an
   * The sync screen has the address and key, the last sync, errors, how many changes and photos are waiting, `Sync now`, and `Send photos now` when they wait for Wi-Fi.
   * Syncing when the app opens, shortly after a change and in the background through WorkManager.
   * A card on Home if syncing has failed for 3 days.
-  * The `ACCESS_LOCAL_NETWORK` permission, asked for on the sync screen, if Android turns out to need it for an address in Tailscale. Without it, calls to a local address time out.
 * **Acceptance Criteria:**
   * Changes sync after the app is closed.
   * Previews and screenshots in both themes and both languages.
