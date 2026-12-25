@@ -936,7 +936,7 @@ Finished bakes and recipes can have photos, and one of them becomes the picture 
 
 ### Task 21.4: Final Pass (all modules)
 
-* \[ \] **Task 21.4 Complete**
+* \[x\] **Task 21.4 Complete**
 * **Acceptance Criteria:**
   * Previews and screenshots in both themes, both languages and large text.
   * End-to-end tests add a photo and use it as a picture on a shrunk build, in EN and PL.
