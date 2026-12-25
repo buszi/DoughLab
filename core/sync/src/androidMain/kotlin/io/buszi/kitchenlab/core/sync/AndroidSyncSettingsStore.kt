@@ -6,7 +6,6 @@ import kotlinx.serialization.json.Json
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
 
-/** Its file is left out of the cloud backup in `data_extraction_rules.xml`, so rename it in both. */
 internal class AndroidSyncSettingsStore(context: Context) : SyncSettingsStore {
     private val preferences = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
     private val json = Json {

@@ -18,7 +18,6 @@ import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
 
-/** Its folder is left out of the cloud backup in `data_extraction_rules.xml`, so rename it in both. */
 internal class AndroidPhotoFiles(private val context: Context) : PhotoFiles {
 
     private val folder = File(context.filesDir, "photos")

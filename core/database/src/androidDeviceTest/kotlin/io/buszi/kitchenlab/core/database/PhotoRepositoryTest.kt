@@ -204,7 +204,7 @@ class PhotoRepositoryTest : DatabaseTest() {
     fun cleaningUpWithoutThePhotoFolderForgetsAllPhotos() = runBlocking {
         val owner = cook(createRecipe(), 1)
         photos.add(owner, listOf(copy()))
-        // As after restoring a cloud backup.
+        // As after restoring from the server, before the files are here.
         File(context.filesDir, "photos").deleteRecursively()
         photos.cleanUp()
         assertEquals(emptyList(), of(owner))

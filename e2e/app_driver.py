@@ -172,6 +172,10 @@ class AppDriver:
     def attribute(self, tag: str, name: str) -> str:
         return self._on_element(tag, "GET", f"attribute/{name}")
 
+    def source(self) -> str:
+        """Everything on the screen as XML."""
+        return self._call("GET", f"{self.session}/source")
+
     def scroll_to(self, tag: str):
         selector = f'new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().resourceId("{tag}"))'
 

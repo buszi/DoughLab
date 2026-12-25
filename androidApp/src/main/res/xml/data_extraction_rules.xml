@@ -1,10 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Without rules for a transfer to another phone, everything is copied there, photos included. -->
+<!--
+    Nothing is backed up by Android or moved to another phone: the user's own server does it (SPEC.md 5.10). Without the rules
+    for a transfer, some phones move the data even though android:allowBackup is false.
+-->
 <data-extraction-rules>
-    <!-- Above 25 MB, Android would back up nothing of the app. The folder belongs to AndroidPhotoFiles. -->
     <cloud-backup>
-        <exclude domain="file" path="photos/" />
-        <!-- The key of the user's server. The file belongs to AndroidSyncSettingsStore. -->
-        <exclude domain="sharedpref" path="sync.xml" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
+    </device-transfer>
 </data-extraction-rules>

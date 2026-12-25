@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trusts the certificate that e2e/local_server.py has made, and only for the server on this computer. -->
+<network-security-config>
+    <domain-config>
+        <domain includeSubdomains="false">localhost</domain>
+        <trust-anchors>
+            <certificates src="@raw/sync_test_certificate" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

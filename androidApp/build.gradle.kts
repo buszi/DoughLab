@@ -17,6 +17,9 @@ val signingPassword = providers.environmentVariable("SIGNING_PASSWORD")
 // Set by the release workflow, so that nobody builds a release by accident instead of the test app.
 val isReleaseAllowed = providers.gradleProperty("kitchenlab.release").map { it.toBoolean() }.getOrElse(false)
 
+// Set by e2e/sync_test.py: a test app with an id of its own, which trusts the certificate of a server on this computer.
+val isSyncTest = providers.gradleProperty("kitchenlab.syncTest").map { it.toBoolean() }.getOrElse(false)
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
@@ -85,7 +88,7 @@ android {
         create("trial") {
             initWith(getByName("release"))
             isDefault = true
-            applicationIdSuffix = ".trial"
+            applicationIdSuffix = if (isSyncTest) ".synctest" else ".trial"
             versionNameSuffix = "-trial"
             signingConfig = signingConfigs.getByName("debug")
         }
@@ -102,4 +105,11 @@ android {
 
 androidComponents {
     beforeVariants(selector().withBuildType("release")) { it.enable = isReleaseAllowed }
+    if (isSyncTest) {
+        onVariants(selector().withBuildType("trial")) { variant ->
+            variant.sources.manifests.addStaticManifestFile("src/syncTest/AndroidManifest.xml")
+            variant.sources.res?.addStaticSourceDirectory("src/syncTest/res")
+            variant.sources.res?.addStaticSourceDirectory("build/syncTest/res")
+        }
+    }
 }

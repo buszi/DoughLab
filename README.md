@@ -52,4 +52,12 @@ They need Python 3.10 or newer and a running [Appium](https://appium.io) server 
 python3 e2e/mvp_smoke_test.py --udid emulator-5586
 ```
 
+Syncing has tests of its own, which need `openssl` too:
+
+```sh
+python3 e2e/sync_test.py --udid emulator-5586
+```
+
+They run the server from this repository on your computer and build an app for it, `io.buszi.kitchenlab.synctest`, which trusts a certificate made for these tests. It takes the place of the test app's APK, so build that again afterwards.
+
 Add a test's name to run only that one. Screenshots of failed tests go to `e2e/build/`.

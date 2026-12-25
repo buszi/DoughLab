@@ -14,9 +14,8 @@ import unittest
 from pathlib import Path
 
 from app_driver import ALLOW_BUTTON, CYAN, MAGENTA, RELEASE_PACKAGE, AppDriver, adb
+from app_test import ROOT, AppTest
 
-ROOT = Path(__file__).resolve().parent.parent
-SCREENSHOTS = ROOT / "e2e" / "build"
 NAPOLETANA = "planner_card_pizza_napoletana"
 TEGLIA = "planner_card_pizza_teglia"
 FOCACCIA = "planner_card_focaccia"
@@ -24,9 +23,7 @@ FOCACCIA = "planner_card_focaccia"
 options = argparse.Namespace()
 
 
-class MvpSmokeTest(unittest.TestCase):
-    app: AppDriver
-
+class MvpSmokeTest(AppTest):
     @classmethod
     def setUpClass(cls):
         adb(options.udid, "uninstall", options.package, check=False)
@@ -37,21 +34,6 @@ class MvpSmokeTest(unittest.TestCase):
     def tearDownClass(cls):
         cls.app.quit()
         adb(options.udid, "uninstall", options.package)
-
-    def run(self, result=None):
-        """Saves a screenshot when a test goes wrong."""
-        problems = len(result.failures) + len(result.errors)
-        super().run(result)
-        if len(result.failures) + len(result.errors) > problems:
-            path = SCREENSHOTS / f"{self._testMethodName}.png"
-            self.app.save_screenshot(path)
-            print(f"Screenshot: {path}", file=sys.stderr)
-
-    def save_plan(self, title: str):
-        self.app.tap("btn_save_plan")
-        self.app.type("input_plan_title", title)
-        self.app.tap("btn_confirm_save")
-        self.app.expect_text("plan_title", title)
 
     def test_search_and_category_filter_in_english(self):
         self.app.start_fresh("en-US")
