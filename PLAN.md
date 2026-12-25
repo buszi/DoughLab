@@ -1022,7 +1022,7 @@ Whoever loses the phone installs the app, enters the server's address and key an
 
 ### Task 22.7: Final Pass (all modules)
 
-* \[ \] **Task 22.7 Complete**
+* \[x\] **Task 22.7 Complete**
 * **Scope:**
   * Turning off Android's backup, for the cloud and for moving to another phone, after everything else here has passed.
 * **Acceptance Criteria:**
