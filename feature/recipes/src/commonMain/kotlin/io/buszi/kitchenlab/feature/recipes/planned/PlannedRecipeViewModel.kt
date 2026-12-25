@@ -9,6 +9,7 @@ import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.database.repository.SavedRecipe
 import io.buszi.kitchenlab.core.model.photo.DishPhoto
+import io.buszi.kitchenlab.core.model.photo.DishPictures
 import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import io.buszi.kitchenlab.core.model.timer.KitchenTimerTracker
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
@@ -59,7 +60,7 @@ internal class PlannedRecipeViewModel(
         set(value) = savedStateHandle.set("wasPlanned", value)
 
     val uiState: StateFlow<PlannedRecipeUiState> =
-        combine(repository.observePlannedRecipe(route.plannedRecipeId), chosenSize, observeLastResult(), observeRecipe(), photoRepository.observePhotos(owner), ::createState)
+        combine(repository.observePlannedRecipe(route.plannedRecipeId), chosenSize, observeLastResult(), observeRecipe(), observePhotos(), ::createState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlannedRecipeUiState.Loading)
 
     init {
@@ -106,18 +107,32 @@ internal class PlannedRecipeViewModel(
         .distinctUntilChanged()
         .flatMapLatest { recipeId -> recipeId?.let { recipeRepository.observeRecipe(it) } ?: flowOf(null) }
 
+    /** Its own photos, and the pictures of all recipes. */
+    private fun observePhotos(): Flow<Pair<List<DishPhoto>, DishPictures>> =
+        combine(photoRepository.observePhotos(owner), photoRepository.observeRecipePictures(), ::Pair)
+
     private fun createState(
         planned: PlannedRecipe?,
         chosen: ChosenSize?,
         lastResult: LastResultUi?,
         source: SavedRecipe?,
-        photos: List<DishPhoto>,
+        photosAndPictures: Pair<List<DishPhoto>, DishPictures>,
     ): PlannedRecipeUiState {
+        val (photos, pictures) = photosAndPictures
         val look = source?.tags.orEmpty().look()
         val archived = planned?.cookedAt?.let { ArchivedUi(it, planned.result, ArchivePhotosUi(photos, hasSource = source != null)) }
         if (planned == null || archived != null && wasPlanned) return PlannedRecipeUiState.Closed
         wasPlanned = archived == null
         val recipe = planned.recipe ?: return PlannedRecipeUiState.Unreadable(planned.title, archived, look)
-        return PlannedRecipeUiState.Ready(recipe.inSize(chosen ?: planned.size), planned.plannedFor, planned.checkedIngredientIds, archived, lastResult, look, planned.cookingStep)
+        return PlannedRecipeUiState.Ready(
+            scaled = recipe.inSize(chosen ?: planned.size),
+            plannedFor = planned.plannedFor,
+            tickedIds = planned.checkedIngredientIds,
+            archived = archived,
+            lastResult = lastResult,
+            look = look,
+            cookingStep = planned.cookingStep,
+            photoPath = if (archived == null) pictures.ofSources[planned.recipeId] else null,
+        )
     }
 }

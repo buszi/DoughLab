@@ -58,6 +58,7 @@ import io.buszi.kitchenlab.core.ui.component.ShapeIcon
 import io.buszi.kitchenlab.core.ui.format.durationText
 import io.buszi.kitchenlab.core.ui.format.percentText
 import io.buszi.kitchenlab.core.ui.format.rememberDateFormat
+import io.buszi.kitchenlab.core.ui.photo.HeaderPhoto
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.finish
 import io.buszi.kitchenlab.core.ui.resources.ic_event
@@ -88,19 +89,22 @@ internal fun PlanHeader(
 ) {
     val colors = plan.look.category.colors
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = colors.container, contentColor = colors.onContainer) {
-        Column(
-            modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Batch(plan)
-            Changing(plan, contentKey = { it.steps.firstOrNull()?.startAt }) { Schedule(it) }
-            if (plan.archived == null) Changing(plan, contentKey = { it.isBaking to it.timer }) { Actions(it, onScheduleBake, onFinishBake, onStartTimer, onStopTimer) }
-            if (plan.timer == PlanTimer.RUNNING && areNotificationsOff) {
-                Text(
-                    text = stringResource(Res.string.timer_notifications_off),
-                    modifier = Modifier.testTag("timer_notifications_off"),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+        Column {
+            plan.photoPath?.let { HeaderPhoto(it) }
+            Column(
+                modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Batch(plan)
+                Changing(plan, contentKey = { it.steps.firstOrNull()?.startAt }) { Schedule(it) }
+                if (plan.archived == null) Changing(plan, contentKey = { it.isBaking to it.timer }) { Actions(it, onScheduleBake, onFinishBake, onStartTimer, onStopTimer) }
+                if (plan.timer == PlanTimer.RUNNING && areNotificationsOff) {
+                    Text(
+                        text = stringResource(Res.string.timer_notifications_off),
+                        modifier = Modifier.testTag("timer_notifications_off"),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
         }
     }
@@ -129,7 +133,7 @@ private fun Batch(plan: PlanDetailUiState.Ready) {
     // Turns around once when the plan turns into a bake.
     val turn by animateFloatAsState(if (plan.isBaking) 360f else 0f, MaterialTheme.motionScheme.slowSpatialSpec())
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        plan.look.icon?.let { ShapeIcon(painterResource(it), colors.accent, colors.onAccent, Modifier.graphicsLayer { rotationZ = turn }, size = 72.dp, shape = plan.look.category.shape) }
+        if (plan.photoPath == null) plan.look.icon?.let { ShapeIcon(painterResource(it), colors.accent, colors.onAccent, Modifier.graphicsLayer { rotationZ = turn }, size = 72.dp, shape = plan.look.category.shape) }
         plan.config?.let { config ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(batchText(config.batch), Modifier.testTag("plan_batch"), style = MaterialTheme.typography.titleLarge.tabular())
@@ -240,6 +244,7 @@ private fun PlanHeaderPreview() {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             PreviewHeader(previewPlan(PreviewDoughConfig(), isBaking = false))
             PreviewHeader(plan)
+            PreviewHeader(plan.copy(photoPath = ""))
             PreviewHeader(previewArchivedBake)
             PreviewHeader(plan.copy(timer = PlanTimer.RUNNING), areNotificationsOff = true)
         }

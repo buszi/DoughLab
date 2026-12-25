@@ -25,6 +25,7 @@ sealed interface PlanDetailUiState {
      * @property archived set only for a finished bake, which can be read but not changed, except for its result.
      * @property lastResult how the last bake of the same plan turned out, or null if none has a result.
      * @property look the colours and icons.
+     * @property photoPath the picture of the plan, also for its bakes, or null. Null in the archive, which shows its own photos.
      * @property newBake the schedule being picked, or null if the user isn't starting to bake.
      */
     data class Ready(
@@ -42,6 +43,7 @@ sealed interface PlanDetailUiState {
         val archived: ArchivedUi? = null,
         val lastResult: LastResultUi? = null,
         val look: PlanLook = PlanLook(),
+        val photoPath: String? = null,
     ) : PlanDetailUiState {
         private val knownToppings get() = toppingSets.flatMap { it.set.toppings } + portions.flatMap { it.toppings }
 

@@ -102,7 +102,7 @@ class PlanDetailViewModel(
         planRepository.observePlan(planId),
         sessionTracker.activeSession,
         timeCalculator.everyMinute(),
-        combine(mutableBakeDraft, observeToppingSets(), observeLastResult(), observePhotos(), ::PlanExtras),
+        combine(mutableBakeDraft, observeToppingSets(), observeLastResult(), observePhotos(), photoRepository.observeBakePictures(), ::PlanExtras),
         ::createState,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanDetailUiState.Loading)
 
@@ -245,7 +245,7 @@ class PlanDetailViewModel(
         now: Instant,
         extras: PlanExtras,
     ): PlanDetailUiState {
-        val (draft, toppingSets, lastResult, photos) = extras
+        val (draft, toppingSets, lastResult, photos, pictures) = extras
         if (plan == null) return if (wasShown) PlanDetailUiState.Closed else PlanDetailUiState.NotFound
         val archived = plan.bakedAt?.let { ArchivedUi(it, plan.result, photos) }
         if (archived != null && wasBaking) return PlanDetailUiState.Closed
@@ -276,6 +276,7 @@ class PlanDetailViewModel(
             archived = archived,
             lastResult = lastResult,
             look = planner?.look(steps, plan.ingredients, toppingSets.map { it.set }) ?: PlanLook(),
+            photoPath = if (archived == null) pictures.ofSources[plan.sourcePlanId ?: plan.id] else null,
         )
     }
 

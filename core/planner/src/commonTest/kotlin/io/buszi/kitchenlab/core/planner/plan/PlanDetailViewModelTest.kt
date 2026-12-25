@@ -374,6 +374,24 @@ class PlanDetailViewModelTest {
     }
 
     @Test
+    fun aBakeShowsThePictureOfItsPlan() = test {
+        photos.sourcePictures.value = mapOf("1" to "a.jpg")
+        assertEquals("a.jpg", ready.photoPath)
+    }
+
+    @Test
+    fun aSavedPlanShowsItsPicture() = test(isBaking = false) {
+        photos.sourcePictures.value = mapOf("1" to "a.jpg")
+        assertEquals("a.jpg", ready.photoPath)
+    }
+
+    @Test
+    fun anArchivedBakeShowsOnlyItsOwnPhotos() = test(beforeOpening = { archive(CookingResult(4), finishedAt = bakeAt) }) {
+        photos.sourcePictures.value = mapOf("1" to "a.jpg")
+        assertNull(ready.photoPath)
+    }
+
+    @Test
     fun thePhotosOfAnArchivedBakeCanBeChanged() = test(beforeOpening = { archive(CookingResult(4), finishedAt = bakeAt) }) {
         viewModel.onEvent(PlanDetailEvent.SaveResult(CookingResult(4), listOf("a", "b")))
         assertEquals(listOf("a", "b"), ready.archived?.photos?.all?.map { it.id })

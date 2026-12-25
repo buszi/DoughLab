@@ -11,6 +11,7 @@ import io.buszi.kitchenlab.core.recipe.model.Recipe
 import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
+import io.buszi.kitchenlab.feature.recipes.FakePhotoRepository
 import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.RecipeRoute
@@ -51,7 +52,8 @@ class RecipeViewModelTest {
         clock = object : Clock { override fun now() = now },
         timeZoneProvider = { TimeZoneContext.System.get("Europe/London") },
     )
-    private val viewModel by lazy { RecipeViewModel(RecipeRoute("1"), SavedStateHandle(), repository, plannedRepository, timeCalculator) }
+    private val photos = FakePhotoRepository()
+    private val viewModel by lazy { RecipeViewModel(RecipeRoute("1"), SavedStateHandle(), repository, plannedRepository, photos, timeCalculator) }
     private val state get() = viewModel.uiState.value as RecipeUiState.Ready
 
     @BeforeTest
@@ -63,6 +65,13 @@ class RecipeViewModelTest {
     private fun test(block: suspend TestScope.() -> Unit) = runTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         block()
+    }
+
+    @Test
+    fun showsItsPicture() = test {
+        assertNull(state.photoPath)
+        photos.sourcePictures.value = mapOf("1" to "a.jpg", "2" to "b.jpg")
+        assertEquals("a.jpg", state.photoPath)
     }
 
     @Test

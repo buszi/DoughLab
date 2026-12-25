@@ -67,6 +67,7 @@ internal fun HomeItemCard(
                         tint = if (isFilled) colors.onAccent else colors.onContainer,
                         size = 56.dp,
                         shape = item.look.shape,
+                        photoPath = item.photoPath,
                     )
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

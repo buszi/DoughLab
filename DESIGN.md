@@ -136,7 +136,7 @@
    * Photos are cropped to fill their place, except full screen, and fade in over `surfaceContainerHigh`. Text never lies on a photo.
    * In the finish and edit sheets, `Take photo` and `Choose photo` stand side by side above a row of `80.dp` previews, each with a remove button in its corner. With large text, the buttons are below each other.
    * An archive card or list shows a photo in place of its icon, in the icon's size and shape.
-   * An archived item has its main photo on top, `4:3` with `extraLarge` corners, and the others in a row of `80.dp` ones below. A recipe, plan or anything copied from it has its picture on top of the header card, `16:9`.
+   * An archived item has its main photo on top, `4:3` with `extraLarge` corners, and the others in a row of `80.dp` ones below. A recipe, plan or anything copied from it that isn't finished has its picture on top of the header card, `16:9`, and the icon next to the title goes.
    * Full screen, a photo is shown whole on black, and the others are a swipe away. The top bar closes it and deletes the photo, and two buttons at the bottom make it the main photo or the picture of the recipe or plan. A chosen one is filled. A single photo is the main one anyway, so it has no button for that.
 12. **`LastResultCard`**
    * `Last time: Sat 26 Dec 2026` with `RatingStars` and the whole note on `secondaryContainer`, so that it stands out from what is planned. Tapping it opens the archived item. Not shown without a result, or in the archive.

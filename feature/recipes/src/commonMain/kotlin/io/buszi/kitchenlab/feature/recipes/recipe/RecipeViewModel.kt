@@ -3,6 +3,7 @@ package io.buszi.kitchenlab.feature.recipes.recipe
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.buszi.kitchenlab.core.database.repository.PhotoRepository
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
@@ -36,6 +37,7 @@ internal class RecipeViewModel(
     savedStateHandle: SavedStateHandle,
     recipeRepository: RecipeRepository,
     private val plannedRecipeRepository: PlannedRecipeRepository,
+    photoRepository: PhotoRepository,
     private val timeCalculator: TimeCalculator,
 ) : ViewModel() {
 
@@ -50,9 +52,10 @@ internal class RecipeViewModel(
         recipeRepository.observeRecipe(route.recipeId),
         mutableDraft,
         plannedRecipeRepository.observeLastWithResult(route.recipeId),
+        photoRepository.observeRecipePictures(),
         timeCalculator.everyMinute(),
-    ) { saved, draft, last, _ ->
-        saved?.recipe?.let { RecipeUiState.Ready(it, createPlan(it, draft), saved.tags, last?.toLastResult()) } ?: RecipeUiState.Missing
+    ) { saved, draft, last, pictures, _ ->
+        saved?.recipe?.let { RecipeUiState.Ready(it, createPlan(it, draft), saved.tags, last?.toLastResult(), pictures.ofSources[saved.id]) } ?: RecipeUiState.Missing
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeUiState.Loading)
 
     fun onEvent(event: RecipeEvent) {

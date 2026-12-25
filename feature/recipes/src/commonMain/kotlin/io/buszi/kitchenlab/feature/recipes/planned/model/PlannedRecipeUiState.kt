@@ -24,6 +24,7 @@ internal sealed interface PlannedRecipeUiState {
      * @property lastResult how the same recipe turned out the last time. Null in the archive, or if it never got a result.
      * @property cookingStep index of the step last shown while cooking.
      * @property look that of the recipe it was copied from, or the common one if that was deleted.
+     * @property photoPath the picture of the recipe, or null. Null in the archive, which shows its own photos instead.
      */
     data class Ready(
         val scaled: ScaledRecipe,
@@ -33,5 +34,6 @@ internal sealed interface PlannedRecipeUiState {
         val lastResult: LastResultUi? = null,
         val look: RecipeLook = RecipeLook(),
         val cookingStep: Int = 0,
+        val photoPath: String? = null,
     ) : PlannedRecipeUiState
 }

@@ -123,7 +123,7 @@ private fun Header(uiState: RecipeUiState.Ready, onPlan: () -> Unit, onChangeWit
     val recipe = uiState.recipe
     val look = uiState.tags.look()
     val servings = recipe.servings.roundToInt()
-    RecipeHeader(recipe.title, look) {
+    RecipeHeader(recipe.title, look, photoPath = uiState.photoPath) {
         if (recipe.description.isNotBlank()) {
             Text(recipe.description, Modifier.testTag("recipe_description"), style = MaterialTheme.typography.bodyLarge)
         }

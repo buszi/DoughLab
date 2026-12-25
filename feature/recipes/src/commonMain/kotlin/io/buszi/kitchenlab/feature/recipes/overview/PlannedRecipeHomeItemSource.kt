@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.recipes.overview
 
+import io.buszi.kitchenlab.core.database.repository.PhotoRepository
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
@@ -19,9 +20,10 @@ import org.koin.core.annotation.Single
 internal class PlannedRecipeHomeItemSource(
     private val plannedRecipeRepository: PlannedRecipeRepository,
     private val recipeRepository: RecipeRepository,
+    private val photoRepository: PhotoRepository,
 ) : HomeItemSource {
 
-    override fun observeItems(): Flow<List<HomeItemUi>> = observeWithLooks { planned, look ->
+    override fun observeItems(): Flow<List<HomeItemUi>> = observeWithLooks { planned, look, photoPath ->
         HomeItemUi(
             id = planned.id,
             title = planned.title,
@@ -32,10 +34,11 @@ internal class PlannedRecipeHomeItemSource(
             ingredientCount = planned.recipe?.ingredients.orEmpty().size,
             route = PlannedRecipeRoute(planned.id),
             look = look,
+            photoPath = photoPath,
         )
     }
 
-    override fun observeShopping(): Flow<List<HomeShoppingUi>> = observeWithLooks { planned, look ->
+    override fun observeShopping(): Flow<List<HomeShoppingUi>> = observeWithLooks { planned, look, photoPath ->
         planned.recipe?.inSize(planned.size)?.let { scaled ->
             HomeShoppingUi(
                 itemId = planned.id,
@@ -45,6 +48,7 @@ internal class PlannedRecipeHomeItemSource(
                 ingredients = scaled.recipe.ingredients.map {
                     HomeIngredientUi(it.id, it.name, isChecked = it.id in planned.checkedIngredientIds, RecipeIngredientTexts(scaled, it))
                 },
+                photoPath = photoPath,
             )
         }
     }
@@ -52,12 +56,13 @@ internal class PlannedRecipeHomeItemSource(
     override suspend fun setIngredientChecked(itemId: String, ingredientId: String, isChecked: Boolean) =
         plannedRecipeRepository.setIngredientChecked(itemId, ingredientId, isChecked)
 
-    /** Tags belong to the recipe and not to its copy. */
-    private fun <T : Any> observeWithLooks(transform: (planned: PlannedRecipe, look: PlannedRecipeLook) -> T?): Flow<List<T>> = combine(
+    /** Tags and the picture belong to the recipe and not to its copy. */
+    private fun <T : Any> observeWithLooks(transform: (planned: PlannedRecipe, look: PlannedRecipeLook, photoPath: String?) -> T?): Flow<List<T>> = combine(
         plannedRecipeRepository.observePlannedRecipes(),
         recipeRepository.observeRecipes(),
-    ) { planned, recipes ->
+        photoRepository.observeRecipePictures(),
+    ) { planned, recipes, pictures ->
         val tags = recipes.associate { it.id to it.tags }
-        planned.mapNotNull { transform(it, PlannedRecipeLook(tags[it.recipeId].orEmpty().look())) }
+        planned.mapNotNull { transform(it, PlannedRecipeLook(tags[it.recipeId].orEmpty().look()), pictures.ofSources[it.recipeId]) }
     }
 }

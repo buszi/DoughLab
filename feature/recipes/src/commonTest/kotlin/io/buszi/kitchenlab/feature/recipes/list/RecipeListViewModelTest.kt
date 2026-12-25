@@ -11,6 +11,7 @@ import io.buszi.kitchenlab.core.recipe.model.RecipeIngredient
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
 import io.buszi.kitchenlab.core.recipe.scaling.DisplayAmount
 import io.buszi.kitchenlab.core.recipe.scaling.DisplayUnit
+import io.buszi.kitchenlab.feature.recipes.FakePhotoRepository
 import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.list.model.PlannedRecipeCardUi
@@ -44,7 +45,8 @@ class RecipeListViewModelTest {
         listOf(saved("1", squash.title, squash), saved("2", "Żurek", Recipe("Żurek", 4.0)), saved("3", "Damaged", null)),
     )
     private val plannedRepository = FakePlannedRecipeRepository(repository)
-    private val viewModel by lazy { RecipeListViewModel(SavedStateHandle(), repository, plannedRepository) }
+    private val photos = FakePhotoRepository()
+    private val viewModel by lazy { RecipeListViewModel(SavedStateHandle(), repository, plannedRepository, photos) }
 
     private fun saved(id: String, title: String, recipe: Recipe?) =
         SavedRecipe(id, title, recipe, Instant.DISTANT_PAST, Instant.DISTANT_PAST)
@@ -61,6 +63,14 @@ class RecipeListViewModelTest {
     }
 
     private fun titles() = viewModel.uiState.value.recipes.map { it.title }
+
+    @Test
+    fun recipesAndTheirCopiesShowThePicture() = test {
+        plannedRepository.planRecipe("1", ChosenSize(8.0), Instant.DISTANT_FUTURE)
+        photos.sourcePictures.value = mapOf("1" to "a.jpg")
+        assertEquals(listOf("a.jpg", null, null), viewModel.uiState.value.recipes.map { it.photoPath })
+        assertEquals("a.jpg", viewModel.uiState.value.planned.single().photoPath)
+    }
 
     @Test
     fun showsMainIngredientAndServings() = test {

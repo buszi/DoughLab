@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.size
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.buszi.kitchenlab.core.database.repository.PhotoRepository
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
@@ -38,6 +39,7 @@ internal class RecipeListViewModel(
     savedStateHandle: SavedStateHandle,
     private val recipeRepository: RecipeRepository,
     private val plannedRecipeRepository: PlannedRecipeRepository,
+    photoRepository: PhotoRepository,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -46,11 +48,11 @@ internal class RecipeListViewModel(
 
     val uiState: StateFlow<RecipeListUiState> = combine(
         query,
-        recipeRepository.observeRecipes(),
+        combine(recipeRepository.observeRecipes(), photoRepository.observeRecipePictures(), ::Pair),
         plannedRecipeRepository.observePlannedRecipes(),
         mutableSelection,
         builtInNames,
-    ) { query, recipes, planned, selection, builtInNames ->
+    ) { query, (recipes, pictures), planned, selection, builtInNames ->
         val tab = selection.tab ?: return@combine RecipeListUiState()
         val search = SearchQuery(query)
         val tags = recipes.tagsInUse()
@@ -60,10 +62,10 @@ internal class RecipeListViewModel(
         RecipeListUiState(
             isLoading = false,
             selectedTab = tab,
-            planned = planned.filter { search.matches(it.title, it.recipe) }.map { it.toCard(looks[it.recipeId] ?: RecipeLook()) },
+            planned = planned.filter { search.matches(it.title, it.recipe) }.map { it.toCard(looks[it.recipeId] ?: RecipeLook(), pictures.ofSources[it.recipeId]) },
             recipes = recipes
                 .filter { recipe -> recipe.tags.map { it.id }.containsAll(chosenTagIds) && search.matches(recipe, builtInNames) }
-                .map { it.toCard() },
+                .map { it.toCard(pictures.ofSources[it.id]) },
             hasPlanned = planned.isNotEmpty(),
             hasRecipes = recipes.isNotEmpty(),
             tags = tags,
@@ -127,21 +129,23 @@ internal class RecipeListViewModel(
     private fun SearchQuery.matches(title: String, recipe: Recipe?, others: List<String> = emptyList()): Boolean =
         matches(title, *(recipe?.ingredients.orEmpty().map { it.name } + others).toTypedArray())
 
-    private fun PlannedRecipe.toCard(look: RecipeLook) = PlannedRecipeCardUi(
+    private fun PlannedRecipe.toCard(look: RecipeLook, photoPath: String?) = PlannedRecipeCardUi(
         id = id,
         title = title,
         plannedFor = plannedFor,
         checkedCount = checkedIngredientIds.size,
         ingredientCount = recipe?.ingredients.orEmpty().size,
         look = look,
+        photoPath = photoPath,
     )
 
-    private fun SavedRecipe.toCard() = RecipeCardUi(
+    private fun SavedRecipe.toCard(photoPath: String?) = RecipeCardUi(
         id = id,
         title = title,
         mainIngredient = recipe?.run { ingredients.find { it.id == mainIngredientId } }?.name,
         mainAmount = recipe?.mainAmount?.exact(),
         servings = recipe?.servings?.roundToInt(),
         look = tags.look(),
+        photoPath = photoPath,
     )
 }

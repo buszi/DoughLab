@@ -66,6 +66,7 @@ internal fun RecipeCard(
                 modifier = Modifier.padding(start = Spacing.cardPadding),
                 size = 56.dp,
                 shape = RecipeShape,
+                photoPath = recipe.photoPath,
             )
             Column(
                 modifier = Modifier.weight(1f).padding(start = 16.dp, top = Spacing.cardPadding, bottom = Spacing.cardPadding),

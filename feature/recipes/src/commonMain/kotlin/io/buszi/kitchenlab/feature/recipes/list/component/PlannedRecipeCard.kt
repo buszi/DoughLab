@@ -53,7 +53,7 @@ internal fun PlannedRecipeCard(planned: PlannedRecipeCardUi, onClick: () -> Unit
     ) {
         Column(Modifier.padding(Spacing.cardPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                ShapeIcon(painterResource(planned.look.icon), colors.accent, colors.onAccent, size = 56.dp, shape = RecipeShape)
+                ShapeIcon(painterResource(planned.look.icon), colors.accent, colors.onAccent, size = 56.dp, shape = RecipeShape, photoPath = planned.photoPath)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(planned.title, Modifier.testTag("planned_title"), style = MaterialTheme.typography.titleLarge)
                     Fact(

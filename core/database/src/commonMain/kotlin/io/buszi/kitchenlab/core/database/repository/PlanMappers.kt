@@ -36,6 +36,7 @@ internal fun PlanWithProgress.toSummary() = SavedPlanSummary(
     checkedCount = checkedCount,
     finishedAt = plan.finishedAtEpochMillis?.let(Instant::fromEpochMilliseconds),
     result = CookingResult(plan.rating, plan.note),
+    sourcePlanId = plan.sourcePlanId,
 )
 
 internal fun SavedPlan.toEntity() = SavedPlanEntity(

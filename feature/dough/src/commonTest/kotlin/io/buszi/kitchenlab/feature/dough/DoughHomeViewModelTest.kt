@@ -19,6 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -43,6 +44,7 @@ class DoughHomeViewModelTest {
     )
     private var language = "en"
     private var now = Instant.parse("2026-12-22T18:00:00Z")
+    private val photos = FakePhotoRepository()
     private val sessionTracker = FakeSessionTracker()
 
     private val viewModel by lazy {
@@ -59,6 +61,7 @@ class DoughHomeViewModelTest {
                 override suspend fun resolve(resource: StringResource) = "$language-${resource.key}"
             },
             planRepository = FakePlanRepository(plans),
+            photoRepository = photos,
             timeCalculator = TimeCalculator(
                 clock = object : Clock { override fun now() = now },
                 timeZoneProvider = { TimeZone.UTC },
@@ -90,6 +93,16 @@ class DoughHomeViewModelTest {
         assertEquals(listOf(PlannerCategory.PIZZA, PlannerCategory.BREAD), state.categories)
         assertFalse(state.isLoading)
         assertFalse(state.isFiltered)
+    }
+
+    @Test
+    fun plansAndTheirBakesShowThePictureOfThePlan() = test {
+        plans.value += plan("bake", "napoletana", "Friday dinner").copy(targetBakeAt = now + 1.days, sourcePlanId = "1")
+        photos.sourcePictures.value = mapOf("1" to "a.jpg")
+        assertEquals(listOf("a.jpg", null, null), state.savedPlans.map { it.photoPath })
+        assertEquals("a.jpg", state.activePlans.single().photoPath)
+        photos.sourcePictures.value = emptyMap()
+        assertNull(state.activePlans.single().photoPath)
     }
 
     @Test

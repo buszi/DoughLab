@@ -15,11 +15,13 @@ internal sealed interface RecipeUiState {
      * @property newPlan what the user has chosen so far, or null if they aren't planning the recipe.
      * @property tags in the order they are shown.
      * @property lastResult how it turned out the last time, or null if it never got a result.
+     * @property photoPath its picture, or null.
      */
     data class Ready(
         val recipe: Recipe,
         val newPlan: NewPlanUi? = null,
         val tags: List<RecipeTag> = emptyList(),
         val lastResult: LastResultUi? = null,
+        val photoPath: String? = null,
     ) : RecipeUiState
 }

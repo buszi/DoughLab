@@ -14,6 +14,7 @@ import io.buszi.kitchenlab.core.model.planner.PlannerRegistry
 import io.buszi.kitchenlab.core.model.session.FermentationSession
 import io.buszi.kitchenlab.core.model.session.SessionStep
 import io.buszi.kitchenlab.core.ui.home.HomeStepUi
+import io.buszi.kitchenlab.feature.dough.FakePhotoRepository
 import io.buszi.kitchenlab.feature.dough.FakePlanRepository
 import io.buszi.kitchenlab.feature.dough.FakePlanRoute
 import io.buszi.kitchenlab.feature.dough.FakePlanner
@@ -31,8 +32,9 @@ class BakeHomeItemSourceTest {
 
     private val bakeAt = Instant.parse("2026-12-26T18:00:00Z")
     private val plans = MutableStateFlow(listOf(plan("plan", bakeAt = null), plan("bake", bakeAt)))
+    private val photos = FakePhotoRepository()
     private val sessionTracker = FakeSessionTracker()
-    private val source = BakeHomeItemSource(FakePlanRepository(plans), PlannerRegistry(listOf(FakeDough(), FakePlanner("pasta", PlannerCategory.PASTA, "noodles"))), sessionTracker)
+    private val source = BakeHomeItemSource(FakePlanRepository(plans), photos, PlannerRegistry(listOf(FakeDough(), FakePlanner("pasta", PlannerCategory.PASTA, "noodles"))), sessionTracker)
 
     @Test
     fun listsBakesWithTheirSteps() = runTest {
@@ -43,6 +45,13 @@ class BakeHomeItemSourceTest {
         assertEquals(listOf(HomeStepUi("step-fridge", bakeAt - 24.hours, 4.0), HomeStepUi("step-bake", bakeAt)), bake.steps)
         assertEquals(FakePlanRoute("bake", showTimeline = true), bake.route)
         assertEquals(PlannerCategory.PIZZA, (bake.look as BakeLook).category)
+    }
+
+    @Test
+    fun aBakeShowsThePictureOfItsPlan() = runTest {
+        plans.value += plan("other", bakeAt).copy(sourcePlanId = "plan")
+        photos.sourcePictures.value = mapOf("plan" to "a.jpg")
+        assertEquals(mapOf("bake" to null, "other" to "a.jpg"), source.observeItems().first().associate { it.id to it.photoPath })
     }
 
     @Test
@@ -67,13 +76,16 @@ class BakeHomeItemSourceTest {
     @Test
     fun givesTheShoppingListOfEachBake() = runTest {
         val cheese = IngredientItem("cheese", "cheese", amountGrams = 320.0, role = IngredientRole.TOPPING, isChecked = true)
-        val bake = SavedPlan("bake", "dough", "Bake", bakeAt, "a dough", emptyList(), listOf(cheese), Instant.DISTANT_PAST, Instant.DISTANT_PAST)
+        val bake = SavedPlan("bake", "dough", "Bake", bakeAt, "a dough", emptyList(), listOf(cheese), Instant.DISTANT_PAST, Instant.DISTANT_PAST, sourcePlanId = "plan")
         val saved = MutableStateFlow<SavedPlan?>(bake)
         val repository = FakePlanRepository(plans, savedPlans = mapOf("bake" to saved))
-        val source = BakeHomeItemSource(repository, PlannerRegistry(listOf(FakeDough())), sessionTracker)
+        val source = BakeHomeItemSource(repository, photos, PlannerRegistry(listOf(FakeDough())), sessionTracker)
 
         val shopping = source.observeShopping().first().single()
         assertEquals("bake" to bakeAt, shopping.itemId to shopping.at)
+        assertNull(shopping.photoPath)
+        photos.sourcePictures.value = mapOf("plan" to "a.jpg")
+        assertEquals("a.jpg", source.observeShopping().first().single().photoPath)
         shopping.ingredients.single().run {
             assertEquals("name-cheese" to true, name to isChecked)
             assertEquals(ToppingTexts(320.0), texts)

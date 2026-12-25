@@ -3,7 +3,9 @@ package io.buszi.kitchenlab.feature.dough
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.buszi.kitchenlab.core.database.repository.PhotoRepository
 import io.buszi.kitchenlab.core.database.repository.PlanRepository
+import io.buszi.kitchenlab.core.model.photo.DishPictures
 import io.buszi.kitchenlab.core.model.plan.SavedPlanSummary
 import io.buszi.kitchenlab.core.model.planner.PlannerCategory
 import io.buszi.kitchenlab.core.model.planner.PlannerDescriptor
@@ -40,6 +42,7 @@ class DoughHomeViewModel(
     private val registry: PlannerRegistry,
     private val textResolver: TextResolver,
     private val planRepository: PlanRepository,
+    photoRepository: PhotoRepository,
     timeCalculator: TimeCalculator,
     @Provided sessionTracker: FermentationSessionTracker,
 ) : ViewModel() {
@@ -54,7 +57,7 @@ class DoughHomeViewModel(
         query,
         selectedCategory,
         planners.filterNotNull(),
-        planRepository.observePlans(),
+        combine(planRepository.observePlans(), photoRepository.observeBakePictures(), ::Pair),
         combine(sessionTracker.activeSession, timeCalculator.everyMinute(), ::activeTimer),
         ::createState,
     ).combine(mutableSelection) { state, selection ->
@@ -116,9 +119,10 @@ class DoughHomeViewModel(
         query: String,
         category: PlannerCategory?,
         planners: List<LocalizedPlanner>,
-        plans: List<SavedPlanSummary>,
+        plansWithPictures: Pair<List<SavedPlanSummary>, DishPictures>,
         activeTimer: ActiveTimerUi?,
     ): DoughHomeUiState {
+        val (plans, pictures) = plansWithPictures
         val search = SearchQuery(query)
         val plannersById = planners.associateBy { it.descriptor.id }
         val (activePlans, savedPlans) = plans
@@ -136,6 +140,7 @@ class DoughHomeViewModel(
                     bakeAt = it.targetBakeAt,
                     category = planner?.descriptor?.category ?: PlannerCategory.OTHER,
                     icon = planner?.descriptor?.iconRes,
+                    photoPath = pictures.ofSources[it.sourcePlanId ?: it.id],
                 )
             }
             .partition { it.bakeAt != null }

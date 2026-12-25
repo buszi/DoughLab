@@ -224,7 +224,7 @@ private fun PlannedRecipeList(
             }
         }
         item(key = "header") {
-            RecipeHeader(state.scaled.recipe.title, state.look, Modifier.padding(bottom = 12.dp)) {
+            RecipeHeader(state.scaled.recipe.title, state.look, Modifier.padding(bottom = 12.dp), photoPath = state.photoPath) {
                 if (archived != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         CookedOn(archived)

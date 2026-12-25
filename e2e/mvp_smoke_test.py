@@ -151,6 +151,8 @@ class MvpSmokeTest(unittest.TestCase):
         app.tap("btn_back")
         app.wait_for("active_plan_card")
         app.tap("home_tab_create")
+        # Looking for the card by scrolling would stop the pages on their way.
+        app.wait_for(NAPOLETANA)
         app.tap(NAPOLETANA)
         self.save_plan("Later")
         bake_dough(days_earlier=0)
@@ -200,6 +202,7 @@ class MvpSmokeTest(unittest.TestCase):
         app.wait_for("error_paste")
         go_back()
         app.tap("recipe_tab_planned")
+        app.wait_for("planned_recipe_card")
         app.tap("planned_recipe_card")
         self.finish("btn_finish_planned", rating=5, note="Good")
         app.tap("section_home")
@@ -1334,6 +1337,7 @@ tags: dinner, vegetarian
         app.wait_for(TEGLIA)
 
         app.tap("home_tab_baking")
+        app.wait_for("active_plan_card")
         app.tap("active_plan_card")
         app.wait_for("timeline")
         self.finish("btn_finish_bake", rating=5, note="Bake it longer")

@@ -186,6 +186,18 @@ class PlannedRecipeViewModelTest {
     }
 
     @Test
+    fun showsThePictureOfItsRecipe() = test {
+        photos.sourcePictures.value = mapOf("recipe" to "a.jpg")
+        assertEquals("a.jpg", state.photoPath)
+    }
+
+    @Test
+    fun anArchivedOneShowsOnlyItsOwnPhotos() = test(first.copy(finishedAt = dinner)) {
+        photos.sourcePictures.value = mapOf("recipe" to "a.jpg")
+        assertNull(state.photoPath)
+    }
+
+    @Test
     fun thePhotosOfAnArchivedOneCanBeChanged() = test(first.copy(finishedAt = dinner)) {
         viewModel.onEvent(PlannedRecipeEvent.SaveResult(CookingResult(4), listOf("a", "b")))
         assertEquals(listOf("a", "b"), state.archived?.photos?.all?.map { it.id })

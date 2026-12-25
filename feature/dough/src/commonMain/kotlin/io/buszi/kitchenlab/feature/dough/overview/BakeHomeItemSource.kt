@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.dough.overview
 
+import io.buszi.kitchenlab.core.database.repository.PhotoRepository
 import io.buszi.kitchenlab.core.database.repository.PlanRepository
 import io.buszi.kitchenlab.core.math.dough.DoughPlanner
 import io.buszi.kitchenlab.core.model.plan.SavedPlan
@@ -30,6 +31,7 @@ import org.koin.core.annotation.Single
 @Single(binds = [HomeItemSource::class])
 internal class BakeHomeItemSource(
     private val planRepository: PlanRepository,
+    private val photoRepository: PhotoRepository,
     private val plannerRegistry: PlannerRegistry,
     @Provided private val sessionTracker: FermentationSessionTracker,
 ) : HomeItemSource {
@@ -37,8 +39,9 @@ internal class BakeHomeItemSource(
     override fun observeItems(): Flow<List<HomeItemUi>> = combine(
         planRepository.observePlans(),
         sessionTracker.activeSession.map { it?.planId }.distinctUntilChanged(),
-    ) { plans, timedId ->
-        plans.mapNotNull { plan -> plan.targetBakeAt?.let { plan.toItem(bakeAt = it, isTimerRunning = plan.id == timedId) } }
+        photoRepository.observeBakePictures(),
+    ) { plans, timedId, pictures ->
+        plans.mapNotNull { plan -> plan.targetBakeAt?.let { plan.toItem(bakeAt = it, isTimerRunning = plan.id == timedId, pictures.ofSources[plan.sourcePlanId]) } }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -47,14 +50,16 @@ internal class BakeHomeItemSource(
         .distinctUntilChanged()
         .flatMapLatest { ids ->
             if (ids.isEmpty()) return@flatMapLatest flowOf(emptyList())
-            combine(ids.map { planRepository.observePlan(it) }) { bakes -> bakes.mapNotNull { it?.toShopping() } }
+            combine(combine(ids.map { planRepository.observePlan(it) }) { it.filterNotNull() }, photoRepository.observeBakePictures()) { bakes, pictures ->
+                bakes.mapNotNull { it.toShopping(pictures.ofSources[it.sourcePlanId]) }
+            }
         }
 
     /** The ids of a bake's ingredients are its own, so they are enough to find one. */
     override suspend fun setIngredientChecked(itemId: String, ingredientId: String, isChecked: Boolean) =
         planRepository.setIngredientChecked(ingredientId, isChecked)
 
-    private suspend fun SavedPlan.toShopping(): HomeShoppingUi? {
+    private suspend fun SavedPlan.toShopping(photoPath: String?): HomeShoppingUi? {
         val planner = plannerRegistry.planners.find { it.id == plannerId }
         return HomeShoppingUi(
             itemId = id,
@@ -70,10 +75,11 @@ internal class BakeHomeItemSource(
                     icon = planner?.ingredientIcon(it.nameKey) ?: Res.drawable.ic_basket,
                 )
             },
+            photoPath = photoPath,
         )
     }
 
-    private suspend fun SavedPlanSummary.toItem(bakeAt: Instant, isTimerRunning: Boolean): HomeItemUi {
+    private suspend fun SavedPlanSummary.toItem(bakeAt: Instant, isTimerRunning: Boolean, photoPath: String?): HomeItemUi {
         val planner = plannerRegistry.planners.find { it.id == plannerId }
         return HomeItemUi(
             id = id,
@@ -86,6 +92,7 @@ internal class BakeHomeItemSource(
             route = planner?.planRoute(id, showTimeline = true),
             look = BakeLook(planner?.category ?: PlannerCategory.OTHER, planner?.iconRes),
             isTimerRunning = isTimerRunning,
+            photoPath = photoPath,
         )
     }
 

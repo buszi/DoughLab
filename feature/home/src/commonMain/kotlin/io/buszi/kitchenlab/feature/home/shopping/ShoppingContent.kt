@@ -147,7 +147,7 @@ private fun GroupTitle(group: HomeShoppingUi, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        group.look.icon?.let { ShapeIcon(painterResource(it), colors.accent, colors.onAccent, size = 40.dp, shape = group.look.shape) }
+        group.look.icon?.let { ShapeIcon(painterResource(it), colors.accent, colors.onAccent, size = 40.dp, shape = group.look.shape, photoPath = group.photoPath) }
         Column {
             Text(group.title, Modifier.testTag("shopping_group").semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             Text(

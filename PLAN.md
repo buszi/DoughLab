@@ -927,7 +927,7 @@ Finished bakes and recipes can have photos, and one of them becomes the picture 
 
 ### Task 21.3: Picture of the Recipe and Plan (`:core:ui`, `:core:planner`, `:feature:*`)
 
-* \[ \] **Task 21.3 Complete**
+* \[x\] **Task 21.3 Complete**
 * **Scope:**
   * A wide photo on top of the header of a recipe, planned recipe, saved plan and bake, with the text below it.
   * A small photo in place of the icon in the lists of both sections and on Home.
