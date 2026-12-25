@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.core.sync
 
 import io.buszi.kitchenlab.core.syncmodel.DocumentChange
+import io.buszi.kitchenlab.core.syncmodel.PhotoList
 import io.buszi.kitchenlab.core.syncmodel.PullResponse
 import io.buszi.kitchenlab.core.syncmodel.PushOutcome
 import io.buszi.kitchenlab.core.syncmodel.PushRequest
@@ -29,6 +30,11 @@ class FakeServer {
     val documents = mutableMapOf<Pair<String, String>, DocumentChange>()
     val requests = mutableListOf<PushRequest>()
 
+    val photos = mutableMapOf<String, ByteArray>()
+
+    /** How many photos it takes and gives until the connection is lost. */
+    var photosUntilLost = Int.MAX_VALUE
+
     /** Kinds it has in a newer format. */
     val newerKinds = mutableSetOf<String>()
     var isOffline = false
@@ -49,6 +55,17 @@ class FakeServer {
             request.headers[HttpHeaders.Authorization] != "Bearer $KEY" -> respond("", HttpStatusCode.Unauthorized)
             statusCode != HttpStatusCode.OK -> respond("", statusCode)
             request.url.encodedPath == "/v1/status" -> json(Json.encodeToString(status()))
+            request.url.encodedPath == "/v1/photos" -> json(Json.encodeToString(PhotoList(photos.keys.toList())))
+            request.url.encodedPath.startsWith("/v1/photos/") -> {
+                if (photosUntilLost-- <= 0) throw IOException("Connection lost")
+                val id = request.url.encodedPath.substringAfterLast('/')
+                if (request.method == HttpMethod.Put) {
+                    photos[id] = request.body.toByteArray()
+                    respond("", HttpStatusCode.NoContent)
+                } else {
+                    photos[id]?.let { respond(it, headers = headersOf(HttpHeaders.ContentType, "image/jpeg")) } ?: respond("", HttpStatusCode.NotFound)
+                }
+            }
             request.method == HttpMethod.Get -> {
                 if (++pageCount == lostPage) throw IOException("Connection lost")
                 json(Json.encodeToString(page(since = checkNotNull(request.url.parameters["since"]).toLong())))

@@ -11,7 +11,7 @@ import org.koin.core.component.get
 internal class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters), KoinComponent {
 
     override suspend fun doWork(): Result {
-        val result = get<SyncManager>().sync()
+        val result = get<SyncManager>().sync(photosOnAnyNetwork = inputData.getBoolean(PHOTOS_ON_ANY_NETWORK, false))
         Log.i(TAG, "Synced in the background: $result")
         return when (result) {
             null, is SyncResult.Done -> Result.success()
@@ -20,7 +20,8 @@ internal class SyncWorker(context: Context, parameters: WorkerParameters) : Coro
         }
     }
 
-    private companion object {
-        const val TAG = "SyncWorker"
+    companion object {
+        const val PHOTOS_ON_ANY_NETWORK = "photos_on_any_network"
+        private const val TAG = "SyncWorker"
     }
 }

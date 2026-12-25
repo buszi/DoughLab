@@ -19,8 +19,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.sync.SyncFailure
 import io.buszi.kitchenlab.core.sync.SyncState
+import io.buszi.kitchenlab.core.sync.Waiting
 import io.buszi.kitchenlab.core.ui.component.ShapeIcon
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 import io.buszi.kitchenlab.core.ui.resources.ic_cloud_off
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.settings.resources.Res
@@ -28,21 +30,24 @@ import io.buszi.kitchenlab.feature.settings.resources.ic_cloud_done
 import io.buszi.kitchenlab.feature.settings.resources.ic_cloud_sync
 import io.buszi.kitchenlab.feature.settings.resources.sync_done
 import io.buszi.kitchenlab.feature.settings.resources.sync_failed
+import io.buszi.kitchenlab.feature.settings.resources.sync_photos_need_wifi
+import io.buszi.kitchenlab.feature.settings.resources.sync_photos_waiting
 import io.buszi.kitchenlab.feature.settings.resources.sync_refused
 import io.buszi.kitchenlab.feature.settings.resources.sync_running
 import io.buszi.kitchenlab.feature.settings.resources.sync_waiting
-import io.buszi.kitchenlab.feature.settings.resources.sync_without_photos
 import io.buszi.kitchenlab.feature.settings.sync.model.SyncUiState
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /** Whether the server has everything, and if not, why. */
 @Composable
 internal fun SyncStatusCard(uiState: SyncUiState.Connected, modifier: Modifier = Modifier) {
     val sync = uiState.sync
-    val waitingCount = uiState.waitingCount ?: 0
+    val waitingCount = uiState.waiting.changes
+    val photoCount = uiState.waiting.photos
+    val photosText = stringResource(if (uiState.waiting.needsWifi && !sync.isSyncing) Res.string.sync_photos_need_wifi else Res.string.sync_photos_waiting, photoCount)
+    val arePhotosInTitle = photoCount > 0 && waitingCount == 0 && !sync.isSyncing && sync.failure == null
     val hasFailed = sync.failure != null && !sync.isSyncing
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -57,7 +62,7 @@ internal fun SyncStatusCard(uiState: SyncUiState.Connected, modifier: Modifier =
                     icon = painterResource(
                         when {
                             hasFailed -> CoreRes.drawable.ic_cloud_off
-                            sync.isSyncing || waitingCount > 0 -> Res.drawable.ic_cloud_sync
+                            sync.isSyncing || waitingCount > 0 || photoCount > 0 -> Res.drawable.ic_cloud_sync
                             else -> Res.drawable.ic_cloud_done
                         },
                     ),
@@ -70,6 +75,7 @@ internal fun SyncStatusCard(uiState: SyncUiState.Connected, modifier: Modifier =
                         sync.isSyncing -> stringResource(Res.string.sync_running)
                         hasFailed -> stringResource(Res.string.sync_failed)
                         waitingCount > 0 -> stringResource(Res.string.sync_waiting, waitingCount)
+                        arePhotosInTitle -> photosText
                         else -> stringResource(Res.string.sync_done)
                     },
                     modifier = Modifier.testTag("sync_status").semantics { liveRegion = LiveRegionMode.Polite },
@@ -80,7 +86,7 @@ internal fun SyncStatusCard(uiState: SyncUiState.Connected, modifier: Modifier =
             if (hasFailed) sync.failure?.let { Text(failureText(it), Modifier.testTag("sync_failure"), style = textStyle) }
             if (hasFailed && waitingCount > 0) Text(stringResource(Res.string.sync_waiting, waitingCount), Modifier.testTag("sync_waiting"), style = textStyle)
             if (sync.refusedCount > 0) Text(stringResource(Res.string.sync_refused, sync.refusedCount), Modifier.testTag("sync_refused"), style = textStyle)
-            Text(stringResource(Res.string.sync_without_photos), Modifier.testTag("sync_without_photos"), style = textStyle)
+            if (photoCount > 0 && !arePhotosInTitle) Text(photosText, Modifier.testTag("sync_waiting_photos"), style = textStyle)
             Text(lastSyncedText(sync.lastSyncedAt), Modifier.testTag("sync_last"), style = textStyle)
             Text(sync.serverUrl.orEmpty(), Modifier.testTag("sync_server"), style = textStyle)
         }
@@ -94,9 +100,10 @@ private fun SyncStatusCardPreview() {
     val sync = SyncState("https://kitchen.example.com", connectedAt = time, lastSyncedAt = time)
     PreviewSurface {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SyncStatusCard(SyncUiState.Connected(sync, waitingCount = 0))
-            SyncStatusCard(SyncUiState.Connected(sync.copy(isSyncing = true, lastSyncedAt = null), waitingCount = 12))
-            SyncStatusCard(SyncUiState.Connected(sync.copy(failure = SyncFailure.UNREACHABLE, refusedCount = 2), waitingCount = 3))
+            SyncStatusCard(SyncUiState.Connected(sync))
+            SyncStatusCard(SyncUiState.Connected(sync, Waiting(photosToSend = 3, needsWifi = true)))
+            SyncStatusCard(SyncUiState.Connected(sync.copy(isSyncing = true, lastSyncedAt = null), Waiting(changes = 12, photosToGet = 40)))
+            SyncStatusCard(SyncUiState.Connected(sync.copy(failure = SyncFailure.UNREACHABLE, refusedCount = 2), Waiting(changes = 3)))
         }
     }
 }

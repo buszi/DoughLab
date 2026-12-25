@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.sync.SyncAddress
 import io.buszi.kitchenlab.core.sync.SyncManager
+import io.buszi.kitchenlab.core.sync.Waiting
 import io.buszi.kitchenlab.feature.settings.sync.model.SyncUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,15 +23,16 @@ internal class SyncViewModel(private val syncManager: SyncManager) : ViewModel()
     val uiState: StateFlow<SyncUiState> = combine(
         syncManager.state,
         mutableConnecting,
-        syncManager.observeWaitingCount().onStart<Int?> { emit(null) },
-    ) { sync, connecting, waitingCount ->
-        if (sync.serverUrl == null) connecting else SyncUiState.Connected(sync, waitingCount)
+        syncManager.observeWaiting().onStart { emit(Waiting()) },
+    ) { sync, connecting, waiting ->
+        if (sync.serverUrl == null) connecting else SyncUiState.Connected(sync, waiting)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialState())
 
     fun onEvent(event: SyncEvent) {
         when (event) {
             is SyncEvent.Connect -> connect(event)
             SyncEvent.SyncNow -> viewModelScope.launch { syncManager.sync() }
+            SyncEvent.SyncPhotosNow -> viewModelScope.launch { syncManager.syncPhotosNow() }
             SyncEvent.Disconnect -> {
                 mutableConnecting.value = SyncUiState.Disconnected()
                 syncManager.disconnect()

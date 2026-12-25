@@ -5,7 +5,7 @@
     <string name="settings_sync_off">Keep a copy on your own server</string>
     <string name="settings_version">App version</string>
     <string name="sync_intro_title">Your data on your server</string>
-    <string name="sync_intro">Plans, bakes, recipes and tags are copied to your own server, so you can get them back if you lose the phone.</string>
+    <string name="sync_intro">Plans, bakes, recipes, tags and photos are copied to your own server, so you can get them back if you lose the phone.</string>
     <string name="sync_address">Server address</string>
     <string name="sync_key">Key</string>
     <string name="sync_key_hint">The part after the colon in the server’s settings</string>
@@ -19,7 +19,10 @@
     <string name="sync_last">Last synced: %1$s, %2$s</string>
     <string name="sync_never">Not synced yet</string>
     <string name="sync_refused">Needs a newer version of the app: %1$d</string>
-    <string name="sync_without_photos">Photos aren’t copied yet.</string>
+    <string name="sync_photos_waiting">Photos waiting to be copied: %1$d</string>
+    <string name="sync_photos_need_wifi">Photos waiting for Wi-Fi: %1$d</string>
+    <string name="sync_send_photos">Send photos now</string>
+    <string name="sync_get_photos">Download photos now</string>
     <string name="sync_now">Sync now</string>
     <string name="sync_disconnect">Disconnect</string>
     <string name="sync_disconnect_title">Disconnect the server?</string>

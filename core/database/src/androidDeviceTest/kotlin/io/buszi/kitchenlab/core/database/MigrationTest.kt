@@ -126,7 +126,7 @@ class MigrationTest : DatabaseTest() {
 
     /** The names of all tables, after a check that the file was brought to the current version. */
     private fun tables(): List<String> = openFile(SQLiteDatabase.OPEN_READONLY).use { db ->
-        assertEquals(7, db.version)
+        assertEquals(8, db.version)
         db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table'", null).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
     }
 
@@ -347,5 +347,7 @@ class MigrationTest : DatabaseTest() {
         assertTrue("Basil" in items.getValue("bake").content && "own" in items.getValue("recipe").content && "barley" in items.getValue("finished").content)
         assertEquals("bake", items.getValue("photo").parentId)
         assertEquals(emptyList(), store.syncedItems())
+        assertEquals(setOf("photo"), store.photoIds())
+        assertEquals(emptySet(), store.photoIdsOnServer())
     }
 }

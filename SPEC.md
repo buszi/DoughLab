@@ -289,7 +289,7 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 * **Files:** `PhotoFiles` (`:core:model`, implemented in `:core:database`) keeps a copy as a JPEG, upright, at most 2048 px on its longer side and without the original's metadata, such as the location. The original is never changed. A photo is copied as soon as it is chosen and belongs to the item only once the sheet is confirmed. `PhotoRepository.cleanUp` runs when the app is opened: it deletes files that belong to nothing and are over a day old, and forgets photos whose file is missing, as after restoring a cloud backup.
 * **Backup:** photos are excluded from Android's cloud backup (`data_extraction_rules.xml`), because it stops for the whole app above 25 MB. They are copied when moving directly to another phone.
 
-### 5.10 Backup and Sync (Phase 22: all but the photo files so far)
+### 5.10 Backup and Sync (Phase 22)
 
 * **Whose data:** the phone stays the source of truth and works fully offline. Features keep using the same repositories.
 * **Server:** Ktor with JetBrains Exposed on one SQLite file, and a photo folder. The queries avoid anything only SQLite has, so that Postgres stays possible.
@@ -302,9 +302,10 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 * **Restoring:** every sync first downloads what changed on the server, so a new phone gets everything the first time. The app downloads all of it before changing anything and saves it in one transaction, because a recipe may come before its tags, so an interrupted download changes nothing.
 * **Changed on both sides:** the phone's version stays and is sent, and the server keeps the other one in its history. The same goes for an item deleted on one side and changed on the other.
 * **Newer formats:** a document that this version of the app can't read is left alone, together with what belongs to it. The sync screen counts them, and each sync downloads again from the first of them, so an updated app gets them.
+* **Photo files:** each sync ends with them. The app asks the server which files it has, remembers the answer in the table `sync_photo`, and copies what is missing on either side, one at a time, so an interrupted sync goes on from there. A missing file is only ever copied, never taken for a deletion, because which photos there are is decided by their documents. A photo that arrives while its place is on the screen appears there.
+* **Wi-Fi:** the files wait for a network without a data limit, so also not on the hotspot of another phone, and WorkManager copies them once there is one. `Send photos now` on the sync screen copies them on any network, and goes on in the background if the app is closed.
 * **Deleting:** only an explicit deletion mark deletes anything, never something that is missing. If the server is empty, new or restored from an old copy, the phone sends everything again.
 * **History:** the server keeps old versions and deleted items for 90 days, with their photos.
-* **When:** on opening the app, shortly after a change and in the background through WorkManager. Photos wait for Wi-Fi unless the user sends them at once.
 * **Security:** the app accepts only HTTPS with a valid, publicly trusted certificate. The address and key are typed into the app and never put in the repository or the image.
 * **Releases:** `server.yml` publishes the image, with every release or started by hand, as `ghcr.io/buszi/kitchenlab-server`, tagged with the app's version and `latest`.
 

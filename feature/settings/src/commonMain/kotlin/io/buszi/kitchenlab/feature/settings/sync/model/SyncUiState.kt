@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.feature.settings.sync.model
 
 import io.buszi.kitchenlab.core.sync.SyncFailure
 import io.buszi.kitchenlab.core.sync.SyncState
+import io.buszi.kitchenlab.core.sync.Waiting
 
 internal sealed interface SyncUiState {
     /**
@@ -12,6 +13,6 @@ internal sealed interface SyncUiState {
      */
     data class Disconnected(val isConnecting: Boolean = false, val isAddressInvalid: Boolean = false, val failure: SyncFailure? = null) : SyncUiState
 
-    /** @property waitingCount null until it is known. */
-    data class Connected(val sync: SyncState, val waitingCount: Int? = null) : SyncUiState
+    /** @property waiting nothing until it is known. */
+    data class Connected(val sync: SyncState, val waiting: Waiting = Waiting()) : SyncUiState
 }

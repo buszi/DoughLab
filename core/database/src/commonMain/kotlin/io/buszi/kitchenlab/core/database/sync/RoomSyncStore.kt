@@ -6,6 +6,7 @@ import io.buszi.kitchenlab.core.database.dao.SyncDao
 import io.buszi.kitchenlab.core.database.entity.PhotoEntity
 import io.buszi.kitchenlab.core.database.entity.PlanWithIngredients
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeWithChecks
+import io.buszi.kitchenlab.core.database.entity.SyncPhotoEntity
 import io.buszi.kitchenlab.core.database.entity.SyncServerEntity
 import io.buszi.kitchenlab.core.database.entity.SyncStateEntity
 import io.buszi.kitchenlab.core.database.entity.TagEntity
@@ -45,6 +46,18 @@ internal class RoomSyncStore(private val database: AppDatabase, private val dao:
 
     override suspend fun saveSynced(synced: List<SyncedItem>, deleted: List<SyncedItem>, latestRevision: Long) =
         dao.saveSynced(synced.map { it.toEntity() }, deleted.map { it.toEntity() }, latestRevision)
+
+    override suspend fun photoIds(): Set<String> = database.photoDao().ids().toSet()
+
+    override suspend fun photoIdsOnServer(): Set<String> = dao.photoIdsOnServer().toSet()
+
+    override suspend fun savePhotosOnServer(photoIds: Set<String>) {
+        if (photoIds != photoIdsOnServer()) dao.setPhotosOnServer(photoIds.map(::SyncPhotoEntity))
+    }
+
+    override suspend fun addPhotoOnServer(photoId: String) = dao.savePhotosOnServer(listOf(SyncPhotoEntity(photoId)))
+
+    override fun observePhotos(): Flow<Unit> = database.invalidationTracker.createFlow("photo", "sync_photo").map { }
 
     private suspend fun delete(item: ReceivedItem) = when (item.kind) {
         SyncKind.TAG -> database.tagDao().deleteOwnTag(item.id)

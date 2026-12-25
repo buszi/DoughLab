@@ -5,7 +5,7 @@
     <string name="settings_sync_off">Trzymaj kopię na własnym serwerze</string>
     <string name="settings_version">Wersja aplikacji</string>
     <string name="sync_intro_title">Twoje dane na Twoim serwerze</string>
-    <string name="sync_intro">Plany, wypieki, przepisy i tagi są kopiowane na Twój serwer, więc odzyskasz je, jeśli stracisz telefon.</string>
+    <string name="sync_intro">Plany, wypieki, przepisy, tagi i zdjęcia są kopiowane na Twój serwer, więc odzyskasz je, jeśli stracisz telefon.</string>
     <string name="sync_address">Adres serwera</string>
     <string name="sync_key">Klucz</string>
     <string name="sync_key_hint">Część po dwukropku w ustawieniach serwera</string>
@@ -19,7 +19,10 @@
     <string name="sync_last">Ostatnia synchronizacja: %1$s, %2$s</string>
     <string name="sync_never">Jeszcze nie zsynchronizowano</string>
     <string name="sync_refused">Wymaga nowszej wersji aplikacji: %1$d</string>
-    <string name="sync_without_photos">Zdjęcia nie są jeszcze kopiowane.</string>
+    <string name="sync_photos_waiting">Zdjęcia do skopiowania: %1$d</string>
+    <string name="sync_photos_need_wifi">Zdjęcia czekające na Wi-Fi: %1$d</string>
+    <string name="sync_send_photos">Wyślij zdjęcia teraz</string>
+    <string name="sync_get_photos">Pobierz zdjęcia teraz</string>
     <string name="sync_now">Synchronizuj teraz</string>
     <string name="sync_disconnect">Odłącz</string>
     <string name="sync_disconnect_title">Odłączyć serwer?</string>

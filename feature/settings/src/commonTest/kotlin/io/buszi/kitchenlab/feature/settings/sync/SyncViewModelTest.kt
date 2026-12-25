@@ -3,6 +3,7 @@ package io.buszi.kitchenlab.feature.settings.sync
 import io.buszi.kitchenlab.core.sync.SyncAddress
 import io.buszi.kitchenlab.core.sync.SyncFailure
 import io.buszi.kitchenlab.core.sync.SyncState
+import io.buszi.kitchenlab.core.sync.Waiting
 import io.buszi.kitchenlab.feature.settings.sync.model.SyncUiState
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -39,7 +40,10 @@ class SyncViewModelTest {
         viewModel.onEvent(SyncEvent.Connect(" example.com/ ", " key "))
         assertEquals(listOf(SyncAddress("https://example.com", "key")), manager.addresses)
         assertEquals(1, manager.syncCount)
-        assertEquals(SyncUiState.Connected(SyncState("https://example.com"), waitingCount = 3), state)
+        assertEquals(SyncUiState.Connected(SyncState("https://example.com"), Waiting(changes = 3)), state)
+
+        viewModel.onEvent(SyncEvent.SyncPhotosNow)
+        assertEquals(1, manager.photoSyncCount)
 
         viewModel.onEvent(SyncEvent.Disconnect)
         assertEquals(SyncUiState.Disconnected(), state)

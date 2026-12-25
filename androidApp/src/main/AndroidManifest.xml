@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Updates come from GitHub releases. The system asks the user before installing one. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Photos are sent to the user's server only on Wi-Fi. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application

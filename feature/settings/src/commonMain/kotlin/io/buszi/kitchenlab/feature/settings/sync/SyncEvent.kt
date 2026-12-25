@@ -7,5 +7,6 @@ internal sealed interface SyncEvent {
     }
 
     data object SyncNow : SyncEvent
+    data object SyncPhotosNow : SyncEvent
     data object Disconnect : SyncEvent
 }

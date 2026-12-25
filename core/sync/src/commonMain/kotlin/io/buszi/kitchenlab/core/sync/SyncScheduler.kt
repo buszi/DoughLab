@@ -8,5 +8,8 @@ interface SyncScheduler {
     /** Once a day from now on, so that a problem with the server is noticed also if nothing changes. */
     fun syncDaily()
 
+    /** For the files of photos, once the phone is on Wi-Fi. @param onAnyNetwork as soon as there is any network instead. */
+    fun syncPhotos(onAnyNetwork: Boolean)
+
     fun cancel()
 }

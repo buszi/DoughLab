@@ -1012,7 +1012,7 @@ Whoever loses the phone installs the app, enters the server's address and key an
 
 ### Task 22.6: Syncing Photos (`:core:sync`, `:core:database`)
 
-* \[ \] **Task 22.6 Complete**
+* \[x\] **Task 22.6 Complete**
 * **Scope:**
   * The sync screen shows how many photos are waiting, and `Send photos now` when they wait for Wi-Fi. This replaces its line that photos aren't copied yet (`sync_without_photos`).
   * Upload and download of photo files. `PhotoRepository.cleanUp` already keeps a photo whose file is missing if the server knows it, since 22.5: a restored phone would otherwise have deleted all of them there.

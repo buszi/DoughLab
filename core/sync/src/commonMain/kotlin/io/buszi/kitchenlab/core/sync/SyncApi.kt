@@ -1,10 +1,12 @@
 package io.buszi.kitchenlab.core.sync
 
+import io.buszi.kitchenlab.core.syncmodel.PhotoList
 import io.buszi.kitchenlab.core.syncmodel.PullResponse
 import io.buszi.kitchenlab.core.syncmodel.PushRequest
 import io.buszi.kitchenlab.core.syncmodel.PushResponse
 import io.buszi.kitchenlab.core.syncmodel.ServerStatus
 import io.ktor.client.HttpClient
+import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -14,12 +16,14 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentLength
 import io.ktor.http.contentType
 import io.ktor.serialization.ContentConvertException
-import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
@@ -53,19 +57,53 @@ internal class SyncApi(httpClient: HttpClient) {
         parameter("since", since)
     }
 
-    private suspend inline fun <reified T> call(address: SyncAddress, path: String, crossinline block: HttpRequestBuilder.() -> Unit): T = try {
+    /** Of the photos whose files are on the server. */
+    suspend fun photoIds(address: SyncAddress): Set<String> = call<PhotoList>(address, "/v1/photos") { method = HttpMethod.Get }.ids.toSet()
+
+    /** @return false if the server says that the file is broken. */
+    suspend fun sendPhoto(address: SyncAddress, id: String, photo: ByteArray): Boolean = request(address, "/v1/photos/$id", {
+        method = HttpMethod.Put
+        contentType(ContentType.Image.JPEG)
+        setBody(photo)
+    }) { response ->
+        when (response.status) {
+            HttpStatusCode.NoContent -> true
+            HttpStatusCode.BadRequest -> false
+            else -> throw response.toException()
+        }
+    }
+
+    /** Null if the server doesn't have it. */
+    suspend fun photo(address: SyncAddress, id: String): ByteArray? = request(address, "/v1/photos/$id", { method = HttpMethod.Get }) { response ->
+        when (response.status) {
+            HttpStatusCode.OK -> {
+                // Some other page, such as one of a reverse proxy, must not be saved as a photo.
+                if (response.contentType()?.match(ContentType.Image.JPEG) != true) throw SyncException(SyncFailure.UNEXPECTED_ANSWER)
+                val photo = response.bodyAsBytes()
+                val size = response.contentLength()
+                if (size != null && size != photo.size.toLong()) throw SyncException(SyncFailure.UNREACHABLE)
+                photo
+            }
+            HttpStatusCode.NotFound -> null
+            else -> throw response.toException()
+        }
+    }
+
+    private suspend inline fun <reified T> call(address: SyncAddress, path: String, crossinline block: HttpRequestBuilder.() -> Unit): T =
+        request(address, path, block) { response -> if (response.status == HttpStatusCode.OK) response.body() else throw response.toException() }
+
+    private suspend inline fun <T> request(
+        address: SyncAddress,
+        path: String,
+        crossinline block: HttpRequestBuilder.() -> Unit,
+        read: (HttpResponse) -> T,
+    ): T = try {
         val response = client.request {
             url(address.url + path)
             bearerAuth(address.key)
             block()
         }
-        when (response.status) {
-            HttpStatusCode.OK -> response.body()
-            HttpStatusCode.Unauthorized -> throw SyncException(SyncFailure.WRONG_KEY)
-            // The reverse proxy is there, but not the server behind it.
-            HttpStatusCode.BadGateway, HttpStatusCode.ServiceUnavailable, HttpStatusCode.GatewayTimeout -> throw SyncException(SyncFailure.UNREACHABLE)
-            else -> throw SyncException(SyncFailure.UNEXPECTED_ANSWER)
-        }
+        read(response)
     } catch (e: IOException) {
         throw SyncException(if (e.isCertificateProblem()) SyncFailure.CERTIFICATE else SyncFailure.UNREACHABLE, e)
     } catch (e: ContentConvertException) {
@@ -73,4 +111,13 @@ internal class SyncApi(httpClient: HttpClient) {
     } catch (e: NoTransformationFoundException) {
         throw SyncException(SyncFailure.UNEXPECTED_ANSWER, e)
     }
+
+    private fun HttpResponse.toException() = SyncException(
+        when (status) {
+            HttpStatusCode.Unauthorized -> SyncFailure.WRONG_KEY
+            // The reverse proxy is there, but not the server behind it.
+            HttpStatusCode.BadGateway, HttpStatusCode.ServiceUnavailable, HttpStatusCode.GatewayTimeout -> SyncFailure.UNREACHABLE
+            else -> SyncFailure.UNEXPECTED_ANSWER
+        },
+    )
 }

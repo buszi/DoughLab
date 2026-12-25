@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,9 +23,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.sync.SyncState
+import io.buszi.kitchenlab.core.sync.Waiting
 import io.buszi.kitchenlab.core.ui.component.KitchenLabDialog
+import io.buszi.kitchenlab.core.ui.component.Unfold
 import io.buszi.kitchenlab.core.ui.component.ShapeIcon
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 import io.buszi.kitchenlab.core.ui.resources.ic_cloud_off
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.feature.settings.SettingsPage
@@ -34,16 +38,17 @@ import io.buszi.kitchenlab.feature.settings.resources.settings_sync
 import io.buszi.kitchenlab.feature.settings.resources.sync_disconnect
 import io.buszi.kitchenlab.feature.settings.resources.sync_disconnect_text
 import io.buszi.kitchenlab.feature.settings.resources.sync_disconnect_title
+import io.buszi.kitchenlab.feature.settings.resources.sync_get_photos
 import io.buszi.kitchenlab.feature.settings.resources.sync_intro
 import io.buszi.kitchenlab.feature.settings.resources.sync_intro_title
 import io.buszi.kitchenlab.feature.settings.resources.sync_now
+import io.buszi.kitchenlab.feature.settings.resources.sync_send_photos
 import io.buszi.kitchenlab.feature.settings.sync.component.ConnectForm
 import io.buszi.kitchenlab.feature.settings.sync.component.SyncStatusCard
 import io.buszi.kitchenlab.feature.settings.sync.model.SyncUiState
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /** Connects the user's own server, or shows how syncing with it goes. */
 @Composable
@@ -56,7 +61,7 @@ internal fun SyncContent(uiState: SyncUiState, onEvent: (SyncEvent) -> Unit, onB
             }
             is SyncUiState.Connected -> {
                 SyncStatusCard(uiState)
-                Actions(uiState.sync.isSyncing, onEvent)
+                Actions(uiState, onEvent)
             }
         }
     }
@@ -74,9 +79,21 @@ private fun Intro() {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Actions(isSyncing: Boolean, onEvent: (SyncEvent) -> Unit) {
+private fun Actions(uiState: SyncUiState.Connected, onEvent: (SyncEvent) -> Unit) {
     var isAsking by rememberSaveable { mutableStateOf(false) }
+    val isSyncing = uiState.sync.isSyncing
+    val waiting = uiState.waiting
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+        Unfold(waiting.photos > 0 && waiting.needsWifi) {
+            FilledTonalButton(
+                onClick = { onEvent(SyncEvent.SyncPhotosNow) },
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("btn_sync_photos_now"),
+                enabled = !isSyncing,
+            ) {
+                Text(stringResource(if (waiting.photosToSend > 0) Res.string.sync_send_photos else Res.string.sync_get_photos))
+            }
+        }
         Button({ onEvent(SyncEvent.SyncNow) }, ButtonDefaults.shapes(), Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("btn_sync_now"), enabled = !isSyncing) {
             Text(stringResource(Res.string.sync_now))
         }
@@ -111,5 +128,6 @@ private fun SyncDisconnectedPreview() {
 @Composable
 private fun SyncConnectedPreview() {
     val time = Instant.parse("2026-12-25T18:00:00Z")
-    PreviewSurface { SyncContent(SyncUiState.Connected(SyncState("https://kitchen.example.com", connectedAt = time, lastSyncedAt = time), 0), {}, {}) }
+    val sync = SyncState("https://kitchen.example.com", connectedAt = time, lastSyncedAt = time)
+    PreviewSurface { SyncContent(SyncUiState.Connected(sync, Waiting(photosToSend = 3, needsWifi = true)), {}, {}) }
 }

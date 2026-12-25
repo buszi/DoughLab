@@ -11,6 +11,9 @@ import kotlin.math.roundToInt
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
@@ -19,6 +22,8 @@ import org.koin.core.annotation.Single
 internal class AndroidPhotoFiles(private val context: Context) : PhotoFiles {
 
     private val folder = File(context.filesDir, "photos")
+    private val mutableReceivedPaths = MutableStateFlow(emptySet<String>())
+    override val receivedPaths = mutableReceivedPaths.asStateFlow()
 
     override suspend fun import(uri: String): String? = withContext(Dispatchers.IO) {
         val id = Uuid.random().toString()
@@ -46,6 +51,27 @@ internal class AndroidPhotoFiles(private val context: Context) : PhotoFiles {
             unfinished.delete()
             // The camera's photo, taken for the app through its own provider. The user's gallery has another authority.
             if (source.authority == "${context.packageName}.photos") context.contentResolver.delete(source, null, null)
+        }
+    }
+
+    override suspend fun read(photoId: String): ByteArray? = withContext(Dispatchers.IO) {
+        try {
+            File(pathOf(photoId)).readBytes()
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    override suspend fun save(photoId: String, photo: ByteArray): Unit = withContext(Dispatchers.IO) {
+        val unfinished = File(folder, "$photoId$UNFINISHED")
+        try {
+            folder.mkdirs()
+            unfinished.writeBytes(photo)
+            if (unfinished.renameTo(File(pathOf(photoId)))) mutableReceivedPaths.update { it + pathOf(photoId) }
+        } catch (_: IOException) {
+            // Whoever needs it finds it missing and tries again.
+        } finally {
+            unfinished.delete()
         }
     }
 

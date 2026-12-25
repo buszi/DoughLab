@@ -31,4 +31,18 @@ interface SyncStore {
 
     /** @param deleted items whose deletion the server knows of now. */
     suspend fun saveSynced(synced: List<SyncedItem>, deleted: List<SyncedItem>, latestRevision: Long)
+
+    /** Of all photos the phone knows, whether or not their files are here. */
+    suspend fun photoIds(): Set<String>
+
+    /** The photos whose files the server has, as far as the phone knows. */
+    suspend fun photoIdsOnServer(): Set<String>
+
+    /** Instead of those known before. */
+    suspend fun savePhotosOnServer(photoIds: Set<String>)
+
+    suspend fun addPhotoOnServer(photoId: String)
+
+    /** Like [observeChanges], for [photoIds] and [photoIdsOnServer]. */
+    fun observePhotos(): Flow<Unit>
 }

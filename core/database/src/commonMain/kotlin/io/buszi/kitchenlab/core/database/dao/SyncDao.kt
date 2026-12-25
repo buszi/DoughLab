@@ -8,6 +8,7 @@ import io.buszi.kitchenlab.core.database.entity.PhotoEntity
 import io.buszi.kitchenlab.core.database.entity.PlanWithIngredients
 import io.buszi.kitchenlab.core.database.entity.PlannedRecipeWithChecks
 import io.buszi.kitchenlab.core.database.entity.RecipeWithTags
+import io.buszi.kitchenlab.core.database.entity.SyncPhotoEntity
 import io.buszi.kitchenlab.core.database.entity.SyncServerEntity
 import io.buszi.kitchenlab.core.database.entity.SyncStateEntity
 import io.buszi.kitchenlab.core.database.entity.TagEntity
@@ -60,6 +61,7 @@ interface SyncDao {
     @Transaction
     suspend fun startOver(server: SyncServerEntity) {
         deleteStates()
+        deletePhotosOnServer()
         saveServer(server)
     }
 
@@ -77,4 +79,19 @@ interface SyncDao {
 
     @Query("UPDATE sync_server SET latestRevision = :revision")
     suspend fun setLatestRevision(revision: Long)
+
+    @Query("SELECT photoId FROM sync_photo")
+    suspend fun photoIdsOnServer(): List<String>
+
+    @Transaction
+    suspend fun setPhotosOnServer(photos: List<SyncPhotoEntity>) {
+        deletePhotosOnServer()
+        savePhotosOnServer(photos)
+    }
+
+    @Upsert
+    suspend fun savePhotosOnServer(photos: List<SyncPhotoEntity>)
+
+    @Query("DELETE FROM sync_photo")
+    suspend fun deletePhotosOnServer()
 }

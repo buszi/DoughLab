@@ -18,6 +18,7 @@ import io.buszi.kitchenlab.core.database.entity.PlannedRecipeEntity
 import io.buszi.kitchenlab.core.database.entity.RecipeEntity
 import io.buszi.kitchenlab.core.database.entity.RecipeTagEntity
 import io.buszi.kitchenlab.core.database.entity.SavedPlanEntity
+import io.buszi.kitchenlab.core.database.entity.SyncPhotoEntity
 import io.buszi.kitchenlab.core.database.entity.SyncServerEntity
 import io.buszi.kitchenlab.core.database.entity.SyncStateEntity
 import io.buszi.kitchenlab.core.database.entity.TagEntity
@@ -36,8 +37,9 @@ import io.buszi.kitchenlab.core.database.entity.ToppingSetEntity
         PhotoEntity::class,
         SyncStateEntity::class,
         SyncServerEntity::class,
+        SyncPhotoEntity::class,
     ],
-    version = 7,
+    version = 8,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = RecipeChecksRemoval::class),
         AutoMigration(from = 2, to = 3),
@@ -45,6 +47,7 @@ import io.buszi.kitchenlab.core.database.entity.ToppingSetEntity
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

@@ -307,7 +307,7 @@
 
 **Sync without a server:** what is copied and why, then the address, the hidden key and `Connect`. Errors say what to do and show below the field or above the button.
 
-**Sync with a server:** a card on `primaryContainer`, or `errorContainer` when the last sync failed, with a cloud `ShapeIcon`, the state in `titleLarge`, the reason, the last sync and the address. Below it `Sync now` and a text button `Disconnect`, which asks first.
+**Sync with a server:** a card on `primaryContainer`, or `errorContainer` when the last sync failed, with a cloud `ShapeIcon`, the state in `titleLarge`, the reason, the photos that are waiting, the last sync and the address. If only photos wait, they are the state. Below it `Sync now` and a text button `Disconnect`, which asks first. While photos wait for Wi-Fi, a tonal `Send photos now` unfolds above them, or `Download photos now` if all of them are on the server.
 
 ---
 

@@ -12,6 +12,13 @@ class FakeSyncScheduler : SyncScheduler {
         isDaily = true
     }
 
+    /** For each call, whether on any network. */
+    val photoSyncs = mutableListOf<Boolean>()
+
+    override fun syncPhotos(onAnyNetwork: Boolean) {
+        photoSyncs += onAnyNetwork
+    }
+
     override fun cancel() {
         isDaily = false
     }

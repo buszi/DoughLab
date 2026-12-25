@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.core.sync
 
 import io.buszi.kitchenlab.core.database.sync.SyncStore
+import io.buszi.kitchenlab.core.model.photo.PhotoFiles
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -22,7 +23,10 @@ import org.koin.core.annotation.Single
 @Single(binds = [SyncManager::class])
 internal class ServerSyncManager(
     private val engine: SyncEngine,
+    private val photoSync: PhotoSync,
     private val store: SyncStore,
+    private val files: PhotoFiles,
+    private val network: SyncNetwork,
     private val settingsStore: SyncSettingsStore,
     private val scheduler: SyncScheduler,
     private val clock: Clock,
@@ -44,17 +48,32 @@ internal class ServerSyncManager(
         save(null)
     }
 
-    override suspend fun sync(): SyncResult? = mutex.withLock {
+    override suspend fun sync(photosOnAnyNetwork: Boolean): SyncResult? = mutex.withLock {
         val address = settings?.address ?: return null
         mutableState.update { it.copy(isSyncing = true) }
         try {
-            val result = engine.sync(address)
+            val result = sync(address, photosOnAnyNetwork)
             // Unless the user has disconnected it meanwhile.
             settings?.takeIf { it.address == address }?.let { save(it.after(result)) }
             result
         } finally {
             mutableState.update { it.copy(isSyncing = false) }
         }
+    }
+
+    /** The photos last, because their files take the longest. */
+    private suspend fun sync(address: SyncAddress, photosOnAnyNetwork: Boolean): SyncResult {
+        val result = engine.sync(address)
+        if (result !is SyncResult.Done) return result
+        // In the background too, in case the app is closed before all are copied, or they have to wait.
+        val failure = photoSync.sync(address, photosOnAnyNetwork, onWaiting = { scheduler.syncPhotos(onAnyNetwork = false) })
+        return if (failure == null) result else SyncResult.Failed(failure)
+    }
+
+    override suspend fun syncPhotosNow(): SyncResult? {
+        if (settings == null) return null
+        scheduler.syncPhotos(onAnyNetwork = true)
+        return sync(photosOnAnyNetwork = true)
     }
 
     override suspend fun syncAfterChanges() = mutableState.map { it.connectedAt }.distinctUntilChanged().collectLatest { connectedAt ->
@@ -67,11 +86,14 @@ internal class ServerSyncManager(
         }
     }
 
-    override fun observeWaitingCount(): Flow<Int> =
-        combine(store.observeChanges(), mutableState.map { it.lastSyncedAt to it.isSyncing }.distinctUntilChanged()) { _, _ -> }
-            .conflate()
-            .map { engine.waitingCount() }
-            .distinctUntilChanged()
+    override fun observeWaiting(): Flow<Waiting> {
+        val afterSyncs = mutableState.map { it.lastSyncedAt to it.isSyncing }.distinctUntilChanged()
+        val changes = combine(store.observeChanges(), afterSyncs) { _, _ -> }.conflate().map { engine.waitingCount() }
+        val photos = combine(store.observePhotos(), files.receivedPaths, afterSyncs) { _, _, _ -> }.conflate().map { photoSync.waiting() }
+        return combine(changes, photos, network.observeIsUnmetered()) { changeCount, waiting, isUnmetered ->
+            Waiting(changeCount, waiting.toSend.size, waiting.toGet.size, needsWifi = !isUnmetered)
+        }.distinctUntilChanged()
+    }
 
     private fun save(changed: SyncSettings?) {
         settings = changed
