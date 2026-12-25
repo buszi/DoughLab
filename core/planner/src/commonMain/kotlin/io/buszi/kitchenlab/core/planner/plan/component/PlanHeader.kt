@@ -41,6 +41,7 @@ import io.buszi.kitchenlab.core.planner.plan.previewArchivedBake
 import io.buszi.kitchenlab.core.planner.plan.previewPlan
 import io.buszi.kitchenlab.core.planner.preview.PreviewDoughConfig
 import io.buszi.kitchenlab.core.planner.resources.Res
+import io.buszi.kitchenlab.core.planner.resources.bake_again
 import io.buszi.kitchenlab.core.planner.resources.bake_start
 import io.buszi.kitchenlab.core.planner.resources.ic_bake
 import io.buszi.kitchenlab.core.planner.resources.ic_stop
@@ -97,7 +98,7 @@ internal fun PlanHeader(
             ) {
                 Batch(plan)
                 Changing(plan, contentKey = { it.steps.firstOrNull()?.startAt }) { Schedule(it) }
-                if (plan.archived == null) Changing(plan, contentKey = { it.isBaking to it.timer }) { Actions(it, onScheduleBake, onFinishBake, onStartTimer, onStopTimer) }
+                Changing(plan, contentKey = { it.isBaking to it.timer }) { Actions(it, onScheduleBake, onFinishBake, onStartTimer, onStopTimer) }
                 if (plan.timer == PlanTimer.RUNNING && areNotificationsOff) {
                     Text(
                         text = stringResource(Res.string.timer_notifications_off),
@@ -185,10 +186,11 @@ private fun Actions(
     val mainModifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
     val mainColors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
     val isSavedPlan = plan.steps.isNotEmpty() && plan.steps.first().startAt == null
-    if (isSavedPlan) {
-        Button(onScheduleBake, shapes, mainModifier.testTag("btn_start_baking"), colors = mainColors) {
+    val canBakeAgain = plan.archived != null && plan.config != null
+    if (isSavedPlan || canBakeAgain) {
+        Button(onScheduleBake, shapes, mainModifier.testTag(if (canBakeAgain) "btn_bake_again" else "btn_start_baking"), colors = mainColors) {
             ButtonIcon(Res.drawable.ic_bake)
-            Text(stringResource(Res.string.bake_start))
+            Text(stringResource(if (canBakeAgain) Res.string.bake_again else Res.string.bake_start))
         }
     }
     if (!plan.isBaking) return

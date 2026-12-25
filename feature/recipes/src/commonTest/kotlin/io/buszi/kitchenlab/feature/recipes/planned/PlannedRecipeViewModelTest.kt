@@ -7,6 +7,7 @@ import io.buszi.kitchenlab.core.database.repository.SavedRecipe
 import io.buszi.kitchenlab.core.model.photo.PhotoChange
 import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import io.buszi.kitchenlab.core.model.result.CookingResult
+import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.IngredientSection
@@ -24,6 +25,7 @@ import io.buszi.kitchenlab.feature.recipes.PlannedRecipeRoute
 import io.buszi.kitchenlab.feature.recipes.look.RecipeLook
 import io.buszi.kitchenlab.feature.recipes.look.look
 import io.buszi.kitchenlab.feature.recipes.planned.model.PlannedRecipeUiState
+import io.buszi.kitchenlab.feature.recipes.planning.PlanningEvent
 import io.buszi.kitchenlab.feature.recipes.scaling.SizeEvent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -31,17 +33,21 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlannedRecipeViewModelTest {
@@ -56,7 +62,11 @@ class PlannedRecipeViewModelTest {
     private val repository = FakePlannedRecipeRepository(recipes, listOf(first, first.copy(id = "2")))
     private val photos = FakePhotoRepository()
     private val tracker = FakeKitchenTimerTracker()
-    private val viewModel by lazy { PlannedRecipeViewModel(PlannedRecipeRoute("1"), SavedStateHandle(), repository, recipes, photos, tracker) }
+    private val timeCalculator = TimeCalculator(
+        clock = object : Clock { override fun now() = dinner + 1.days },
+        timeZoneProvider = { TimeZone.UTC },
+    )
+    private val viewModel by lazy { PlannedRecipeViewModel(PlannedRecipeRoute("1"), SavedStateHandle(), repository, recipes, photos, timeCalculator, tracker) }
     private val state get() = viewModel.uiState.value as PlannedRecipeUiState.Ready
     private val saved get() = repository.planned.value.first()
 
@@ -206,6 +216,53 @@ class PlannedRecipeViewModelTest {
         assertEquals(false, state.archived?.photos?.hasSource)
         recipes.recipes.value = listOf(SavedRecipe("recipe", recipe.title, recipe, Instant.DISTANT_PAST, Instant.DISTANT_PAST, emptyList()))
         assertEquals(true, state.archived?.photos?.hasSource)
+    }
+
+    @Test
+    fun anArchivedOneIsCookedAgainAsItWasThenAlsoWithoutItsRecipe() = test(
+        first.copy(finishedAt = dinner, result = CookingResult(4), checkedIngredientIds = setOf("squash"), cookingStep = 2),
+    ) {
+        val archived = saved
+        fun again(event: PlanningEvent) = viewModel.onEvent(PlannedRecipeEvent.CookAgain(event))
+        assertNull(state.newPlan)
+        again(PlanningEvent.StartPlanning)
+        assertEquals(1.6, state.newPlan!!.scaled.factor, 1e-9)
+        assertEquals(dinner + 1.days + 1.hours, state.newPlan?.plannedFor)
+        again(PlanningEvent.ChangeSize(SizeEvent.StepMainAmount(isUp = true)))
+        again(PlanningEvent.MoveDay(1))
+        repeat(2) { again(PlanningEvent.ConfirmPlan) }
+
+        assertNull(state.newPlan)
+        assertEquals(archived, saved)
+        val planned = repository.planned.value.drop(2).single()
+        assertEquals(planned.id, viewModel.plannedIds.first())
+        assertEquals(
+            PlannedRecipe(planned.id, "recipe", recipe.title, recipe, size.copy(amount = 850.0), dinner + 2.days + 1.hours, emptySet(), planned.createdAt, finishedAt = null),
+            planned,
+        )
+    }
+
+    @Test
+    fun onePlannedCannotBeCookedAgain() = test {
+        viewModel.onEvent(PlannedRecipeEvent.CookAgain(PlanningEvent.StartPlanning))
+        viewModel.onEvent(PlannedRecipeEvent.CookAgain(PlanningEvent.ConfirmPlan))
+        assertNull(state.newPlan)
+        assertEquals(2, repository.planned.value.size)
+    }
+
+    @Test
+    fun anArchivedOneSaysWhenItsRecipeWasChanged() = test(first.copy(finishedAt = dinner)) {
+        fun save(changed: Recipe) {
+            recipes.recipes.value = listOf(SavedRecipe("recipe", changed.title, changed, Instant.DISTANT_PAST, Instant.DISTANT_PAST, emptyList()))
+        }
+        assertNull(state.changedRecipeId)
+        save(recipe)
+        assertNull(state.changedRecipeId)
+        save(recipe.copy(servings = 4.0))
+        assertEquals("recipe", state.changedRecipeId)
+        // Not while it is planned, where nothing is about to be copied.
+        repository.planned.value = listOf(first)
+        assertNull((viewModel.uiState.value as? PlannedRecipeUiState.Ready)?.changedRecipeId)
     }
 
     @Test

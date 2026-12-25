@@ -25,7 +25,7 @@ sealed interface PlanDetailEvent {
     /** Deletes the user's set, or their changes to a classic one. Plans keep what they have. */
     data class DeleteToppings(val setId: String) : PlanDetailEvent
 
-    /** Opens the choice of when to bake. */
+    /** Opens the choice of when to bake a plan, or a finished bake once more. */
     data object ScheduleBake : PlanDetailEvent
 
     data class MoveBakeDay(val days: Int) : PlanDetailEvent
@@ -34,7 +34,7 @@ sealed interface PlanDetailEvent {
 
     data object DismissSchedule : PlanDetailEvent
 
-    /** Starts a bake at the chosen time. The plan itself stays as it is. */
+    /** Starts a bake at the chosen time. The plan or finished bake itself stays as it is. */
     data object StartBaking : PlanDetailEvent
 
     data object StartTimer : PlanDetailEvent

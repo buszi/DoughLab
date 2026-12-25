@@ -1,4 +1,4 @@
-package io.buszi.kitchenlab.feature.recipes.recipe.component
+package io.buszi.kitchenlab.feature.recipes.planning.component
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import io.buszi.kitchenlab.core.recipe.model.RecipeUnit
+import io.buszi.kitchenlab.core.ui.component.ChangedSinceCard
 import io.buszi.kitchenlab.core.ui.component.DayAndTimeSteppers
 import io.buszi.kitchenlab.core.ui.component.KitchenLabSheet
 import io.buszi.kitchenlab.core.ui.component.SheetButton
@@ -18,13 +19,15 @@ import io.buszi.kitchenlab.core.ui.component.Unfold
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_event
 import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
-import io.buszi.kitchenlab.feature.recipes.recipe.RecipeEvent
-import io.buszi.kitchenlab.feature.recipes.recipe.model.NewPlanUi
+import io.buszi.kitchenlab.feature.recipes.planning.PlanningEvent
+import io.buszi.kitchenlab.feature.recipes.planning.model.NewPlanUi
 import io.buszi.kitchenlab.feature.recipes.resources.Res
+import io.buszi.kitchenlab.feature.recipes.resources.cook_again
 import io.buszi.kitchenlab.feature.recipes.resources.plan_in_past
 import io.buszi.kitchenlab.feature.recipes.resources.plan_size
 import io.buszi.kitchenlab.feature.recipes.resources.plan_time
 import io.buszi.kitchenlab.feature.recipes.resources.plan_title
+import io.buszi.kitchenlab.feature.recipes.resources.recipe_changed_since
 import io.buszi.kitchenlab.feature.recipes.resources.recipe_plan
 import io.buszi.kitchenlab.feature.recipes.scaling.component.ScalingCard
 import io.buszi.kitchenlab.feature.recipes.scaling.inSize
@@ -37,27 +40,30 @@ import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
  * Picks how much of a recipe to make and when to eat it.
  *
  * @param plan null closes it.
+ * @param isAgain whether it makes something from the archive again.
+ * @param onOpenRecipe opens today's version of the recipe. Null unless it was changed since then.
  */
 @Composable
-internal fun PlanSheet(plan: NewPlanUi?, onEvent: (RecipeEvent) -> Unit) {
-    KitchenLabSheet(plan, onDismiss = { onEvent(RecipeEvent.DismissPlan) }) {
-        PlanSheetContent(it, onEvent)
+internal fun PlanSheet(plan: NewPlanUi?, onEvent: (PlanningEvent) -> Unit, isAgain: Boolean = false, onOpenRecipe: (() -> Unit)? = null) {
+    KitchenLabSheet(plan, onDismiss = { onEvent(PlanningEvent.DismissPlan) }) {
+        PlanSheetContent(it, onEvent, isAgain, onOpenRecipe)
     }
 }
 
 @Composable
-private fun PlanSheetContent(plan: NewPlanUi, onEvent: (RecipeEvent) -> Unit, modifier: Modifier = Modifier) {
+private fun PlanSheetContent(plan: NewPlanUi, onEvent: (PlanningEvent) -> Unit, isAgain: Boolean = false, onOpenRecipe: (() -> Unit)? = null) {
     SheetContent(
         icon = painterResource(CoreRes.drawable.ic_event),
-        title = stringResource(Res.string.plan_title),
+        title = stringResource(if (isAgain) Res.string.cook_again else Res.string.plan_title),
     ) {
+        if (onOpenRecipe != null) ChangedSinceCard(stringResource(Res.string.recipe_changed_since), onOpenRecipe)
         Text(stringResource(Res.string.plan_size), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        ScalingCard(plan.scaled, onEvent = { onEvent(RecipeEvent.ChangeSize(it)) })
+        ScalingCard(plan.scaled, onEvent = { onEvent(PlanningEvent.ChangeSize(it)) })
         DayAndTimeSteppers(
             title = stringResource(Res.string.plan_time),
             instant = plan.plannedFor,
-            onMoveDay = { onEvent(RecipeEvent.MoveDay(it)) },
-            onMoveTime = { onEvent(RecipeEvent.MoveTime(it)) },
+            onMoveDay = { onEvent(PlanningEvent.MoveDay(it)) },
+            onMoveTime = { onEvent(PlanningEvent.MoveTime(it)) },
             testTag = "stepper_plan",
         )
         Unfold(plan.isInPast) {
@@ -70,7 +76,7 @@ private fun PlanSheetContent(plan: NewPlanUi, onEvent: (RecipeEvent) -> Unit, mo
         }
         SheetButton(
             text = stringResource(Res.string.recipe_plan),
-            onClick = { onEvent(RecipeEvent.ConfirmPlan) },
+            onClick = { onEvent(PlanningEvent.ConfirmPlan) },
             testTag = "btn_confirm_plan",
             enabled = !plan.isInPast,
         )
@@ -82,6 +88,13 @@ private fun PlanSheetContent(plan: NewPlanUi, onEvent: (RecipeEvent) -> Unit, mo
 private fun PlanSheetPreview() {
     val scaled = sampleRecipe.inSize(ChosenSize(800.0, "1", RecipeUnit.GRAM))
     PreviewSurface { PlanSheetContent(NewPlanUi(scaled, Instant.parse("2026-12-26T18:00:00Z"), isInPast = false), {}) }
+}
+
+@PreviewLightDark
+@Composable
+private fun CookAgainSheetPreview() {
+    val scaled = sampleRecipe.inSize(ChosenSize(800.0, "1", RecipeUnit.GRAM))
+    PreviewSurface { PlanSheetContent(NewPlanUi(scaled, Instant.parse("2026-12-26T18:00:00Z"), isInPast = false), {}, isAgain = true, onOpenRecipe = {}) }
 }
 
 @PreviewLightDark

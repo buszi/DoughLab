@@ -26,6 +26,14 @@ interface PlannedRecipeRepository {
      */
     suspend fun planRecipe(recipeId: String, size: ChosenSize, plannedFor: Instant): String?
 
+    /**
+     * Copies a planned recipe as it was made then, also if its recipe was changed or deleted since. The copy belongs to
+     * the same recipe and has nothing ticked off, no result and no photos.
+     *
+     * @return the id of the copy, or null if there is no such planned recipe or it can't be read.
+     */
+    suspend fun planAgain(id: String, size: ChosenSize, plannedFor: Instant): String?
+
     suspend fun setSize(id: String, size: ChosenSize)
 
     suspend fun setIngredientChecked(id: String, ingredientId: String, checked: Boolean)

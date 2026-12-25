@@ -77,7 +77,7 @@ internal fun PlanDetailContent(
     onEvent: (PlanDetailEvent) -> Unit,
     onStartTimer: () -> Unit,
     onAskAssistant: (() -> Unit)?,
-    onOpenBake: (bakeId: String) -> Unit,
+    onOpenPlan: (planId: String) -> Unit,
     onBack: () -> Unit,
     initialTab: PlanTab = PlanTab.TOPPINGS,
     areNotificationsOff: Boolean = false,
@@ -131,7 +131,7 @@ internal fun PlanDetailContent(
                             onStartTimer = onStartTimer,
                             onStopTimer = { onEvent(PlanDetailEvent.StopTimer) },
                         )
-                        uiState.lastResult?.let { LastResultCard(it, onClick = { onOpenBake(it.id) }) }
+                        uiState.lastResult?.let { LastResultCard(it, onClick = { onOpenPlan(it.id) }) }
                         uiState.archived?.let { ResultCard(it.result, onEdit = { isEditingResult = true }) }
                     },
                     page = { page, pageModifier ->
@@ -163,7 +163,17 @@ internal fun PlanDetailContent(
         )
     }
     if (plan != null) ToppingsSheet(plan, openPortion, onEvent, onClose = { openPortion = null })
-    StartBakingSheet(plan?.newBake, onEvent)
+    StartBakingSheet(
+        schedule = plan?.newBake,
+        isAgain = plan?.archived != null,
+        onOpenPlan = plan?.changedPlanId?.let { planId ->
+            {
+                onEvent(PlanDetailEvent.DismissSchedule)
+                onOpenPlan(planId)
+            }
+        },
+        onEvent = onEvent,
+    )
     FinishSheet(
         isOpen = isFinishing,
         title = stringResource(Res.string.bake_finish_title),

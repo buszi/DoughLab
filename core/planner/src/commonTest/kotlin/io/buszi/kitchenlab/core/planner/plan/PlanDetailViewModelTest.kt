@@ -5,6 +5,7 @@ import io.buszi.kitchenlab.core.math.dough.DoughIngredientKeys
 import io.buszi.kitchenlab.core.math.dough.DoughStepKeys
 import io.buszi.kitchenlab.core.model.photo.PhotoChange
 import io.buszi.kitchenlab.core.model.photo.PhotoOwner
+import io.buszi.kitchenlab.core.model.plan.SavedPlan
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.planner.FakePhotoRepository
@@ -417,6 +418,65 @@ class PlanDetailViewModelTest {
         assertNull(ready.config)
         assertEquals(CookingResult(2, "Burnt"), ready.archived?.result)
         assertEquals(PlanTimer.UNAVAILABLE, ready.timer)
+    }
+
+    @Test
+    fun anArchivedBakeIsBakedAgainAsItWasThenAlsoWithoutItsPlan() = test(
+        beforeOpening = {
+            repository.setIngredientChecked("2-Basil", checked = true)
+            archive(CookingResult(4, "Less yeast"), finishedAt = bakeAt - 60.hours)
+            repository.deletePlan("1")
+        },
+    ) {
+        val archived = repository.plans.value.single()
+        viewModel.onEvent(PlanDetailEvent.ScheduleBake)
+        assertEquals(Instant.parse("2026-12-24T19:00:00Z"), ready.newBake?.bakeAt)
+        assertNull(ready.changedPlanId)
+        viewModel.onEvent(PlanDetailEvent.MoveBakeDay(1))
+        repeat(2) { viewModel.onEvent(PlanDetailEvent.StartBaking) }
+
+        val (kept, again) = repository.plans.value
+        assertEquals(again.id, viewModel.startedBakeIds.first())
+        assertEquals(archived, kept)
+        assertEquals(archived.run { listOf(title, configJson, toppings, sourcePlanId) }, again.run { listOf(title, configJson, toppings, sourcePlanId) })
+        assertEquals(Instant.parse("2026-12-25T19:00:00Z"), again.targetBakeAt)
+        assertEquals(null to CookingResult(), again.finishedAt to again.result)
+        assertTrue(again.ingredients.none { it.isChecked })
+    }
+
+    /** Changes the plan as the app does, which also sets when it was saved. */
+    private fun changePlan(change: (SavedPlan) -> SavedPlan) = repository.plans.update { plans ->
+        plans.map { if (it.id == "1") change(it).copy(updatedAt = it.updatedAt + 1.days) else it }
+    }
+
+    @Test
+    fun anArchivedBakeSaysWhenItsPlanWasChanged() = test(beforeOpening = { archive(CookingResult(4), finishedAt = bakeAt) }) {
+        assertNull(ready.changedPlanId)
+        // Saved again without a change.
+        changePlan { it }
+        assertNull(ready.changedPlanId)
+        val ham = PreviewDoughConfig().classicToppings.last()
+        changePlan { it.copy(toppings = List(4) { ham }) }
+        assertEquals("1", ready.changedPlanId)
+        repository.deletePlan("1")
+        assertNull(ready.changedPlanId)
+    }
+
+    @Test
+    fun anArchivedBakeWithToppingsOfItsOwnDoesNotSayThatItsPlanWasChanged() = test(
+        beforeOpening = {
+            val ham = PreviewDoughConfig().classicToppings.last()
+            repository.plans.update { plans -> plans.map { if (it.id == openedId) it.copy(toppings = List(4) { ham }) else it } }
+            archive(CookingResult(4), finishedAt = bakeAt)
+        },
+    ) {
+        assertNull(ready.changedPlanId)
+    }
+
+    @Test
+    fun aBakeThatIsNotFinishedDoesNotSayThatItsPlanWasChanged() = test {
+        changePlan { it.copy(title = "Saturday") }
+        assertNull(ready.changedPlanId)
     }
 
     @Test

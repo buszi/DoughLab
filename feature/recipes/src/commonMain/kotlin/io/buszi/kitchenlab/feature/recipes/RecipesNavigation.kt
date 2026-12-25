@@ -95,6 +95,8 @@ fun EntryProviderScope<NavKey>.recipesEntries(onOpen: (NavKey) -> Unit, onBack: 
         PlannedRecipeScreen(
             route = route,
             onOpenArchived = { onOpen(PlannedRecipeRoute(it)) },
+            onOpenRecipe = { onOpen(RecipeRoute(it)) },
+            onPlannedAgain = { onReplace(PlannedRecipeRoute(it)) },
             onCook = { onOpen(CookingRoute(route.plannedRecipeId)) },
             onBack = onBack,
         )

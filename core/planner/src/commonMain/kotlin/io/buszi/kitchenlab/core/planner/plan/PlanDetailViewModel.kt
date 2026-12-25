@@ -102,7 +102,7 @@ class PlanDetailViewModel(
         planRepository.observePlan(planId),
         sessionTracker.activeSession,
         timeCalculator.everyMinute(),
-        combine(mutableBakeDraft, observeToppingSets(), observeLastResult(), observePhotos(), photoRepository.observeBakePictures(), ::PlanExtras),
+        observeExtras(),
         ::createState,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanDetailUiState.Loading)
 
@@ -168,15 +168,18 @@ class PlanDetailViewModel(
         .flatMapLatest { plan -> plan?.let { planRepository.observeLastResultFor(it) } ?: flowOf(null) }
         .map { last -> last?.bakedAt?.let { LastResultUi(last.id, it, last.result) } }
 
-    private fun observePhotos(): Flow<ArchivePhotosUi> {
-        val hasPlan = planRepository.observePlan(planId)
-            .map { it?.sourcePlanId }
-            .distinctUntilChanged()
-            .flatMapLatest { sourceId -> sourceId?.let { planRepository.observePlan(it) } ?: flowOf(null) }
-            .map { it != null }
-            .distinctUntilChanged()
-        return combine(photoRepository.observePhotos(PhotoOwner.Bake(planId)), hasPlan, ::ArchivePhotosUi)
-    }
+    /** Emits null for a saved plan. */
+    private fun observeSource(): Flow<SavedPlan?> = planRepository.observePlan(planId)
+        .map { it?.sourcePlanId }
+        .distinctUntilChanged()
+        .flatMapLatest { sourceId -> sourceId?.let { planRepository.observePlan(it) } ?: flowOf(null) }
+
+    private fun observeExtras(): Flow<PlanExtras> = combine(
+        combine(mutableBakeDraft, observeToppingSets(), observeLastResult(), ::Triple),
+        observeSource(),
+        photoRepository.observePhotos(PhotoOwner.Bake(planId)),
+        photoRepository.observeBakePictures(),
+    ) { (draft, toppingSets, lastResult), source, photos, pictures -> PlanExtras(draft, toppingSets, lastResult, source, photos, pictures) }
 
     private suspend fun chooseToppings(event: PlanDetailEvent.ChooseToppings) {
         val chosen = observeToppingSets().first().find { it.set.id == event.setId }?.set ?: return
@@ -199,8 +202,8 @@ class PlanDetailViewModel(
     }
 
     private suspend fun suggestBakeTime() {
-        // A bake can't be baked again, even if its button is tapped while it fades away.
-        val plan = planRepository.observePlan(planId).first()?.takeIf { it.targetBakeAt == null } ?: return
+        // A bake can't be baked again until it is finished, even if its button is tapped while it fades away.
+        val plan = planRepository.observePlan(planId).first()?.takeIf { it.targetBakeAt == null || it.finishedAt != null } ?: return
         val config = plan.readConfig() ?: return
         mutableBakeDraft.value = BakeDraft(config.suggestedBakeAt(timeCalculator))
     }
@@ -245,9 +248,9 @@ class PlanDetailViewModel(
         now: Instant,
         extras: PlanExtras,
     ): PlanDetailUiState {
-        val (draft, toppingSets, lastResult, photos, pictures) = extras
+        val (draft, toppingSets, lastResult, source, photos, pictures) = extras
         if (plan == null) return if (wasShown) PlanDetailUiState.Closed else PlanDetailUiState.NotFound
-        val archived = plan.bakedAt?.let { ArchivedUi(it, plan.result, photos) }
+        val archived = plan.bakedAt?.let { ArchivedUi(it, plan.result, ArchivePhotosUi(photos, hasSource = source != null)) }
         if (archived != null && wasBaking) return PlanDetailUiState.Closed
         wasShown = true
         wasBaking = plan.targetBakeAt != null && archived == null
@@ -277,7 +280,18 @@ class PlanDetailViewModel(
             lastResult = lastResult,
             look = planner?.look(steps, plan.ingredients, toppingSets.map { it.set }) ?: PlanLook(),
             photoPath = if (archived == null) pictures.ofSources[plan.sourcePlanId ?: plan.id] else null,
+            changedPlanId = source?.id.takeIf { archived != null && source != null && source.hasChangedSince(plan) },
         )
+    }
+
+    /**
+     * Whether this plan would now make something else than [bake] did. The toppings of a bake can be changed too, which
+     * changes nothing about its plan, so the plan must also have been saved after the bake was started.
+     */
+    private fun SavedPlan.hasChangedSince(bake: SavedPlan): Boolean {
+        if (updatedAt <= bake.createdAt) return false
+        val config = readConfig()
+        return title != bake.title || config != bake.readConfig() || config?.toppingsFrom(toppings) != config?.toppingsFrom(bake.toppings)
     }
 
     private fun SavedPlan.planner() = plannerRegistry.planners.find { it.id == plannerId } as? DoughPlanner

@@ -4,6 +4,7 @@ import io.buszi.kitchenlab.core.database.repository.PlannedRecipe
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
+import io.buszi.kitchenlab.core.recipe.model.Recipe
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,15 @@ internal class FakePlannedRecipeRepository(
 
     override suspend fun planRecipe(recipeId: String, size: ChosenSize, plannedFor: Instant): String? {
         val recipe = recipes.recipes.value.find { it.id == recipeId }?.recipe ?: return null
+        return add(recipeId, recipe, size, plannedFor)
+    }
+
+    override suspend fun planAgain(id: String, size: ChosenSize, plannedFor: Instant): String? {
+        val copied = planned.value.find { it.id == id } ?: return null
+        return add(copied.recipeId, copied.recipe ?: return null, size, plannedFor)
+    }
+
+    private fun add(recipeId: String, recipe: Recipe, size: ChosenSize, plannedFor: Instant): String {
         val id = "planned ${planned.value.size}"
         planned.value += PlannedRecipe(id, recipeId, recipe.title, recipe, size, plannedFor, emptySet(), Instant.DISTANT_PAST, finishedAt = null)
         return id

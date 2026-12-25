@@ -49,7 +49,8 @@ import io.buszi.kitchenlab.feature.recipes.component.sampleRecipe
 import io.buszi.kitchenlab.feature.recipes.component.sampleTags
 import io.buszi.kitchenlab.feature.recipes.look.colors
 import io.buszi.kitchenlab.feature.recipes.look.look
-import io.buszi.kitchenlab.feature.recipes.recipe.component.PlanSheet
+import io.buszi.kitchenlab.feature.recipes.planning.PlanningEvent
+import io.buszi.kitchenlab.feature.recipes.planning.component.PlanSheet
 import io.buszi.kitchenlab.feature.recipes.recipe.model.RecipeUiState
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.gemini_change
@@ -69,7 +70,7 @@ import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 @Composable
 internal fun RecipeContent(
     uiState: RecipeUiState,
-    onEvent: (RecipeEvent) -> Unit,
+    onEvent: (PlanningEvent) -> Unit,
     onEdit: () -> Unit,
     onChangeWithGemini: () -> Unit,
     onOpenArchived: (plannedRecipeId: String) -> Unit,
@@ -104,7 +105,7 @@ internal fun RecipeContent(
                     bottom = insets.calculateBottomPadding() + 32.dp,
                 ),
             ) {
-                item(key = "header") { Header(uiState, onPlan = { onEvent(RecipeEvent.StartPlanning) }, onChangeWithGemini) }
+                item(key = "header") { Header(uiState, onPlan = { onEvent(PlanningEvent.StartPlanning) }, onChangeWithGemini) }
                 uiState.lastResult?.let { last ->
                     item(key = "last_result") { LastResultCard(last, onClick = { onOpenArchived(last.id) }, Modifier.padding(top = 12.dp)) }
                 }

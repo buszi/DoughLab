@@ -15,6 +15,7 @@ import io.buszi.kitchenlab.feature.recipes.FakePhotoRepository
 import io.buszi.kitchenlab.feature.recipes.FakePlannedRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.FakeRecipeRepository
 import io.buszi.kitchenlab.feature.recipes.RecipeRoute
+import io.buszi.kitchenlab.feature.recipes.planning.PlanningEvent
 import io.buszi.kitchenlab.feature.recipes.recipe.model.RecipeUiState
 import io.buszi.kitchenlab.feature.recipes.scaling.SizeEvent
 import kotlin.test.AfterTest
@@ -82,27 +83,27 @@ class RecipeViewModelTest {
     @Test
     fun suggestsTheNextDinnerInTheOriginalSize() = test {
         assertNull(state.newPlan)
-        viewModel.onEvent(RecipeEvent.StartPlanning)
+        viewModel.onEvent(PlanningEvent.StartPlanning)
         assertEquals(Instant.parse("2026-10-24T18:00:00Z"), state.newPlan?.plannedFor)
         assertEquals(false, state.newPlan?.scaled?.isScaled)
 
         // Too late to cook for 19:00.
         now = Instant.parse("2026-10-24T17:30:00Z")
-        viewModel.onEvent(RecipeEvent.StartPlanning)
+        viewModel.onEvent(PlanningEvent.StartPlanning)
         assertEquals(Instant.parse("2026-10-25T19:00:00Z"), state.newPlan?.plannedFor)
     }
 
     @Test
     fun plansACopyInTheChosenSizeAndTime() = test {
-        viewModel.onEvent(RecipeEvent.StartPlanning)
-        viewModel.onEvent(RecipeEvent.ChangeSize(SizeEvent.SetMainAmount(800.0)))
-        viewModel.onEvent(RecipeEvent.MoveDay(1))
-        viewModel.onEvent(RecipeEvent.MoveTime(-30))
+        viewModel.onEvent(PlanningEvent.StartPlanning)
+        viewModel.onEvent(PlanningEvent.ChangeSize(SizeEvent.SetMainAmount(800.0)))
+        viewModel.onEvent(PlanningEvent.MoveDay(1))
+        viewModel.onEvent(PlanningEvent.MoveTime(-30))
         assertEquals(recipe, state.recipe)
         assertEquals(1.6, state.newPlan!!.scaled.factor, 1e-9)
 
-        viewModel.onEvent(RecipeEvent.ConfirmPlan)
-        viewModel.onEvent(RecipeEvent.ConfirmPlan)
+        viewModel.onEvent(PlanningEvent.ConfirmPlan)
+        viewModel.onEvent(PlanningEvent.ConfirmPlan)
         val planned = plannedRepository.planned.value.single()
         assertEquals(planned.id, viewModel.plannedIds.first())
         assertEquals(ChosenSize(800.0, "barley", RecipeUnit.GRAM), planned.size)
@@ -114,27 +115,27 @@ class RecipeViewModelTest {
 
     @Test
     fun doesNotPlanForThePast() = test {
-        viewModel.onEvent(RecipeEvent.StartPlanning)
-        viewModel.onEvent(RecipeEvent.MoveDay(-1))
+        viewModel.onEvent(PlanningEvent.StartPlanning)
+        viewModel.onEvent(PlanningEvent.MoveDay(-1))
         assertTrue(state.newPlan!!.isInPast)
-        viewModel.onEvent(RecipeEvent.ConfirmPlan)
+        viewModel.onEvent(PlanningEvent.ConfirmPlan)
         assertEquals(emptyList(), plannedRepository.planned.value)
 
-        viewModel.onEvent(RecipeEvent.MoveDay(1))
+        viewModel.onEvent(PlanningEvent.MoveDay(1))
         assertFalse(state.newPlan!!.isInPast)
         // The sheet was left open for long.
         now += 24.hours
-        viewModel.onEvent(RecipeEvent.ConfirmPlan)
+        viewModel.onEvent(PlanningEvent.ConfirmPlan)
         assertEquals(emptyList(), plannedRepository.planned.value)
     }
 
     @Test
     fun forgetsTheChoiceWhenDismissed() = test {
-        viewModel.onEvent(RecipeEvent.StartPlanning)
-        viewModel.onEvent(RecipeEvent.ChangeSize(SizeEvent.StepServings(isUp = true)))
-        viewModel.onEvent(RecipeEvent.DismissPlan)
+        viewModel.onEvent(PlanningEvent.StartPlanning)
+        viewModel.onEvent(PlanningEvent.ChangeSize(SizeEvent.StepServings(isUp = true)))
+        viewModel.onEvent(PlanningEvent.DismissPlan)
         assertNull(state.newPlan)
-        viewModel.onEvent(RecipeEvent.StartPlanning)
+        viewModel.onEvent(PlanningEvent.StartPlanning)
         assertFalse(state.newPlan!!.scaled.isScaled)
     }
 

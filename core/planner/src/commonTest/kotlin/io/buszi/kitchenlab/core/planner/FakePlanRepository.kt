@@ -43,7 +43,14 @@ class FakePlanRepository : PlanRepository {
         val plan = plans.value.find { it.id == planId } ?: return null
         val id = "${plans.value.size + 1}"
         val ingredients = plan.ingredients.map { it.copy(id = "$id-${it.id}", isChecked = false) }
-        plans.value += plan.copy(id = id, targetBakeAt = bakeAt, ingredients = ingredients, sourcePlanId = planId)
+        plans.value += plan.copy(
+            id = id,
+            targetBakeAt = bakeAt,
+            ingredients = ingredients,
+            sourcePlanId = if (plan.targetBakeAt == null) planId else plan.sourcePlanId,
+            finishedAt = null,
+            result = CookingResult(),
+        )
         return id
     }
 

@@ -69,8 +69,11 @@ import io.buszi.kitchenlab.feature.recipes.look.RecipeTone
 import io.buszi.kitchenlab.feature.recipes.look.colors
 import io.buszi.kitchenlab.feature.recipes.planned.component.DeletePlannedDialog
 import io.buszi.kitchenlab.feature.recipes.planned.model.PlannedRecipeUiState
+import io.buszi.kitchenlab.feature.recipes.planning.PlanningEvent
+import io.buszi.kitchenlab.feature.recipes.planning.component.PlanSheet
 import io.buszi.kitchenlab.feature.recipes.resources.Res
 import io.buszi.kitchenlab.feature.recipes.resources.archived_delete
+import io.buszi.kitchenlab.feature.recipes.resources.cook_again
 import io.buszi.kitchenlab.feature.recipes.resources.cooking_continue
 import io.buszi.kitchenlab.feature.recipes.resources.cooking_start
 import io.buszi.kitchenlab.feature.recipes.resources.ic_servings
@@ -96,6 +99,7 @@ internal fun PlannedRecipeContent(
     uiState: PlannedRecipeUiState,
     onEvent: (PlannedRecipeEvent) -> Unit,
     onOpenArchived: (plannedRecipeId: String) -> Unit,
+    onOpenRecipe: (recipeId: String) -> Unit,
     onCook: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -165,6 +169,18 @@ internal fun PlannedRecipeContent(
             }
         }
     }
+    val ready = uiState as? PlannedRecipeUiState.Ready
+    PlanSheet(
+        plan = ready?.newPlan,
+        onEvent = { onEvent(PlannedRecipeEvent.CookAgain(it)) },
+        isAgain = true,
+        onOpenRecipe = ready?.changedRecipeId?.let { recipeId ->
+            {
+                onEvent(PlannedRecipeEvent.CookAgain(PlanningEvent.DismissPlan))
+                onOpenRecipe(recipeId)
+            }
+        },
+    )
     FinishSheet(
         isOpen = isFinishing,
         title = stringResource(Res.string.planned_finish_title),
@@ -230,9 +246,23 @@ private fun PlannedRecipeList(
                         CookedOn(archived)
                         Fact(sizeText(state.scaled), Res.drawable.ic_servings, testTag = "archived_size")
                     }
+                    CookButton(
+                        text = stringResource(Res.string.cook_again),
+                        tone = state.look.tone,
+                        onClick = { onEvent(PlannedRecipeEvent.CookAgain(PlanningEvent.StartPlanning)) },
+                        testTag = "btn_cook_again",
+                    )
                 } else {
                     DateAndProgress(state)
-                    if (state.scaled.recipe.stepSections.any { it.steps.isNotEmpty() }) CookButton(state.cookingStep, state.look.tone, onCook)
+                    if (state.scaled.recipe.stepSections.any { it.steps.isNotEmpty() }) {
+                        val step = state.cookingStep
+                        CookButton(
+                            text = if (step == 0) stringResource(Res.string.cooking_start) else stringResource(Res.string.cooking_continue, step + 1),
+                            tone = state.look.tone,
+                            onClick = onCook,
+                            testTag = "btn_cook",
+                        )
+                    }
                 }
             }
         }
@@ -260,18 +290,17 @@ private fun PlannedRecipeList(
     }
 }
 
-/** @param step index of the step to go on from. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CookButton(step: Int, tone: RecipeTone, onClick: () -> Unit) {
+private fun CookButton(text: String, tone: RecipeTone, onClick: () -> Unit, testTag: String) {
     Button(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("btn_cook"),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(testTag),
         colors = ButtonDefaults.buttonColors(containerColor = tone.colors.accent, contentColor = tone.colors.onAccent),
     ) {
         ButtonIcon(Res.drawable.ic_skillet)
-        Text(if (step == 0) stringResource(Res.string.cooking_start) else stringResource(Res.string.cooking_continue, step + 1))
+        Text(text)
     }
 }
 
@@ -297,7 +326,7 @@ private fun DateAndProgress(state: PlannedRecipeUiState.Ready) {
 @Composable
 private fun PlannedRecipePreview() {
     val scaled = sampleRecipe.inSize(ChosenSize(800.0, "1", RecipeUnit.GRAM))
-    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Ready(scaled, Instant.parse("2026-12-26T18:00:00Z"), setOf("2"), lastResult = sampleLastResult), {}, {}, {}, {}) }
+    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Ready(scaled, Instant.parse("2026-12-26T18:00:00Z"), setOf("2"), lastResult = sampleLastResult), {}, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
@@ -305,11 +334,11 @@ private fun PlannedRecipePreview() {
 private fun ArchivedRecipePreview() {
     val scaled = sampleRecipe.inSize(ChosenSize(800.0, "1", RecipeUnit.GRAM))
     val cookedAt = Instant.parse("2026-12-26T18:00:00Z")
-    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Ready(scaled, cookedAt, setOf("2"), ArchivedUi(cookedAt, CookingResult(4, "More sage"))), {}, {}, {}, {}) }
+    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Ready(scaled, cookedAt, setOf("2"), ArchivedUi(cookedAt, CookingResult(4, "More sage"))), {}, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun UnreadablePlannedRecipePreview() {
-    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Unreadable("From a newer version"), {}, {}, {}, {}) }
+    PreviewSurface { PlannedRecipeContent(PlannedRecipeUiState.Unreadable("From a newer version"), {}, {}, {}, {}, {}) }
 }

@@ -203,6 +203,37 @@ class PlanRepositoryTest : DatabaseTest() {
     }
 
     @Test
+    fun aFinishedBakeIsBakedAgainAsItWasThen() = runBlocking {
+        val planId = repository.createPlan(draft)
+        val bakeId = bake(planId)
+        repository.setIngredientChecked(plan(bakeId).ingredients.first().id, true)
+        repository.setBakeResult(bakeId, CookingResult(4, "Less yeast"))
+        repository.finishBake(bakeId)
+        val finished = plan(bakeId)
+        repository.updatePlan(plan(planId).copy(title = "Renamed", toppings = emptyList()))
+        clock.now += 1.days
+        suspend fun expectCopy() {
+            val again = plan(bake(bakeId))
+            assertEquals(finished.ingredients.map { it.copy(id = "", isChecked = false) }, again.ingredients.map { it.copy(id = "") })
+            val expected = finished.copy(
+                id = again.id,
+                targetBakeAt = clock.now + 1.days,
+                ingredients = again.ingredients,
+                createdAt = clock.now,
+                updatedAt = clock.now,
+                finishedAt = null,
+                result = CookingResult(),
+            )
+            assertEquals(expected, again)
+            assertEquals(planId, again.sourcePlanId)
+            assertEquals(finished, plan(bakeId))
+        }
+        expectCopy()
+        repository.deletePlan(planId)
+        expectCopy()
+    }
+
+    @Test
     fun aSavedPlanCannotBeFinishedOrGetAResult() = runBlocking {
         val planId = repository.createPlan(draft)
         val before = plan(planId)

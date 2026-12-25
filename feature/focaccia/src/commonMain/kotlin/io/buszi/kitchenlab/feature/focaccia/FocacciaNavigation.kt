@@ -50,7 +50,7 @@ fun EntryProviderScope<NavKey>.focacciaEntries(onOpen: (route: NavKey) -> Unit, 
             planId = route.planId,
             initialTab = if (route.showTimeline) PlanTab.TIMELINE else PlanTab.TOPPINGS,
             onBack = onBack,
-            onOpenBake = { bakeId -> onOpen(FocacciaPlanRoute(bakeId)) },
+            onOpenPlan = { planId -> onOpen(FocacciaPlanRoute(planId)) },
             onBakeStarted = { bakeId -> onReplace(FocacciaPlanRoute(bakeId, showTimeline = true, startedFrom = route.planId)) },
         )
     }

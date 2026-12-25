@@ -3,6 +3,7 @@ package io.buszi.kitchenlab.feature.recipes.recipe.model
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import io.buszi.kitchenlab.core.ui.archive.model.LastResultUi
+import io.buszi.kitchenlab.feature.recipes.planning.model.NewPlanUi
 
 internal sealed interface RecipeUiState {
     data object Loading : RecipeUiState

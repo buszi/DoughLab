@@ -27,6 +27,7 @@ sealed interface PlanDetailUiState {
      * @property look the colours and icons.
      * @property photoPath the picture of the plan, also for its bakes, or null. Null in the archive, which shows its own photos.
      * @property newBake the schedule being picked, or null if the user isn't starting to bake.
+     * @property changedPlanId the plan the bake was copied from, if it was changed since. Set only in the archive.
      */
     data class Ready(
         val title: String,
@@ -44,6 +45,7 @@ sealed interface PlanDetailUiState {
         val lastResult: LastResultUi? = null,
         val look: PlanLook = PlanLook(),
         val photoPath: String? = null,
+        val changedPlanId: String? = null,
     ) : PlanDetailUiState {
         private val knownToppings get() = toppingSets.flatMap { it.set.toppings } + portions.flatMap { it.toppings }
 

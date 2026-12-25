@@ -1035,13 +1035,77 @@ Every task updates SPEC.md, DESIGN.md and CLAUDE.md where they are affected.
 
 ---
 
+## Phase 23: Make It Again, Server Copies and Trash
+
+What was made once can be made again straight from the archive, the server's data survives losing the NAS, and what was deleted can be brought back in the app. The three parts don't depend on each other.
+
+**Decisions:**
+
+* `Bake again` and `Cook again` copy the dish as it was made that time, in the same size, even if its plan or recipe was changed or deleted since. A label says when it was changed and opens today's version.
+* The server makes an encrypted copy of its data once a day into a folder of its own, which the user's NAS worker mirrors to Google Drive, deletions included. The server therefore removes old copies itself, and only after a new one was made and checked. It keeps the last 7.
+* The copies are locked with one more key, `KITCHENLAB_BACKUP_KEY`, in the open `age` format, so that its usual tool opens them too. Without the key, no copies are made. After a change of the key, all copies are made again.
+* The trash works offline and without a server: a deleted item stays on the phone with its photos until the server has it and can bring it back, or for 90 days if the server never had it.
+* Emptying the trash removes the items from the phone and the server at once. The copies still hold them until the last of the 7 is replaced.
+* Older versions of a recipe aren't needed in the app.
+
+### Task 23.1: Make It Again (`:core:database`, `:core:planner`, `:feature:recipes`, `:core:ui`)
+
+* \[x\] **Task 23.1 Complete**
+* **Scope:**
+  * `Bake again` on an archived bake and `Cook again` on an archived recipe, with the sheets that ask for the day and time, and for recipes also the size.
+  * The new copy has no ticks, result or photos, and belongs to the same plan or recipe, so its last result and picture still show.
+  * A label in the sheet if the plan or recipe was changed since. Tapping it opens today's version, which can be planned from there.
+* **Acceptance Criteria:**
+  * Both work from the archive in EN and PL, also after the plan or recipe was deleted.
+  * The label shows only after a real change.
+
+### Task 23.2: Server Copies (`:server`)
+
+* \[ \] **Task 23.2 Complete**
+* **Scope:**
+  * Before anything else, checking that a maintained `age` library exists for the server.
+  * A consistent, compressed and encrypted copy of the database once a day while the server runs, with the date in its name. Each photo is encrypted once into a file of its own, and its copy goes only when none of the 7 needs it. A file gets its final name only when it is complete.
+  * A command that fills an empty `data` folder from the copies, and the folder and key in `compose.yaml` and the setup guide.
+* **Acceptance Criteria:**
+  * An empty server filled from the copies has the same data and photos.
+  * A wrong key is refused, and old copies are removed only after a new one was made.
+
+### Task 23.3: Trash on the Server (`:core:syncmodel`, `:server`)
+
+* \[ \] **Task 23.3 Complete**
+* **Scope:**
+  * API calls that list what was deleted, bring an item back and delete it for good, with its old versions and photos. The date of the last copy is in the API too.
+* **Acceptance Criteria:**
+  * Tests cover listing, bringing back with photos, deleting for good without touching anything else, and separate data for each key.
+
+### Task 23.4: Trash in the App (`:core:database`, `:core:sync`, `:feature:settings`)
+
+* \[ \] **Task 23.4 Complete**
+* **Scope:**
+  * A table for deleted items (database version 8 to 9, with a migration), which keeps them with their photo files until the server has them.
+  * `Trash` in Settings with recipes, planned recipes, plans, bakes, topping sets, own tags and single photos: `Bring back`, `Delete for good` and `Empty trash`. The dialogs that delete something say that it can be brought back for 90 days.
+  * The sync screen shows when the server's last copy was made and warns after 3 days.
+* **Acceptance Criteria:**
+  * Each kind of item comes back from the phone while offline, and from the server after a sync.
+  * No photo is lost if it was deleted before it was sent, and an emptied trash stays empty after a sync.
+  * With an older server, the app says to update it.
+
+### Task 23.5: Final Pass (all modules)
+
+* \[ \] **Task 23.5 Complete**
+* **Acceptance Criteria:**
+  * End-to-end tests in EN and PL.
+  * On the user's NAS: the new image runs with the key, the worker uploads a copy, and that copy from Google Drive was opened once.
+
+Every task updates SPEC.md, DESIGN.md and CLAUDE.md where they are affected.
+
+---
+
 ## Later, Not Planned Yet
 
 * Search across both sections, and *Make it again* on Home with the best-rated bakes and recipes.
-* Baking or cooking again straight from the archive. Photos of a recipe that wasn't cooked yet, and cropping them.
-* **Trash:** a screen with what was deleted in the last 90 days, to bring it back, and perhaps older versions of a recipe. The server keeps all of it since Phase 22, so it needs only a few API calls and the screen.
-* **Nightly copies of the server's data:** a consistent copy of the database and photos, for another disk or a cloud.
-* **Photos only on the server:** the app deletes its copies of older photos to save space, and Coil loads them from the server when they are shown. The nightly copies come first, because the server would then have the only copy.
+* Photos of a recipe that wasn't cooked yet, and cropping them.
+* **Photos only on the server:** the app deletes its copies of older photos to save space, and Coil loads them from the server when they are shown. The copies of Phase 23 come first, because the server would then have the only one.
 * **More devices and other apps:** accounts, a web or desktop app and an MCP server on the API of Phase 22. Then also merging two versions of an item, asking which to keep, and live updates.
 * **Gemini saving recipes directly:** needs acceptance into Google's Connected Apps preview, a paid developer account and every version uploaded to Google Play's internal testing. Publishing isn't needed. Judged too complicated for now.
 * **Recipe from a link or free text:** read the recipe data many sites embed in their pages first, and use on-device AI only for the rest. The result always opens in the editor before it is saved.

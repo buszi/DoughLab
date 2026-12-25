@@ -28,8 +28,9 @@ interface PlanRepository {
     suspend fun updatePlan(plan: SavedPlan)
 
     /**
-     * Copies the plan into a new bake with nothing checked yet, and leaves the plan itself unchanged. The
-     * bake ends with [finishBake], or with [deletePlan] if it was started by mistake.
+     * Copies a plan, or a bake as it was made then, into a new bake with nothing checked yet, and leaves the original
+     * unchanged. A copy of a bake belongs to the same plan, even if that was changed or deleted since. The bake ends
+     * with [finishBake], or with [deletePlan] if it was started by mistake.
      *
      * @return the id of the bake, or null if there is no such plan.
      */

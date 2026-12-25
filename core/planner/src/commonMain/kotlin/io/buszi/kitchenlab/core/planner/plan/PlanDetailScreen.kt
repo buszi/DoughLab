@@ -20,15 +20,15 @@ import org.koin.core.parameter.parametersOf
 /**
  * A saved plan, or one bake of it. When baking starts, the same screen goes on with the id of the bake.
  *
- * @param onOpenBake receives the id of a bake in the archive.
- * @param onBakeStarted receives the id of the new bake, which should take the plan's place.
+ * @param onOpenPlan receives the id of a saved plan, or of a bake in the archive.
+ * @param onBakeStarted receives the id of the new bake, which should take the place of what is open here.
  */
 @Composable
 fun PlanDetailScreen(
     planId: String,
     initialTab: PlanTab,
     onBack: () -> Unit,
-    onOpenBake: (bakeId: String) -> Unit,
+    onOpenPlan: (planId: String) -> Unit,
     onBakeStarted: (bakeId: String) -> Unit,
     viewModel: PlanDetailViewModel = koinViewModel(key = planId) { parametersOf(planId) },
 ) {
@@ -62,7 +62,7 @@ fun PlanDetailScreen(
         onEvent = { if (!isLoading) viewModel.onEvent(it) },
         onStartTimer = requestNotifications,
         onAskAssistant = { isAskingAssistant = true }.takeIf { viewModel.canAskAssistant },
-        onOpenBake = onOpenBake,
+        onOpenPlan = onOpenPlan,
         onBack = onBack,
         initialTab = initialTab,
         areNotificationsOff = areNotificationsOff,

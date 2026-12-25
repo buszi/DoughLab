@@ -140,6 +140,7 @@
    * Full screen, a photo is shown whole on black, and the others are a swipe away. The top bar closes it and deletes the photo, and two buttons at the bottom make it the main photo or the picture of the recipe or plan. A chosen one is filled. A single photo is the main one anyway, so it has no button for that.
 12. **`LastResultCard`**
    * `Last time: Sat 26 Dec 2026` with `RatingStars` and the whole note on `secondaryContainer`, so that it stands out from what is planned. Tapping it opens the archived item. Not shown without a result, or in the archive.
+   * `ChangedSinceCard` has the same colour and shape. In the sheet that makes something from the archive again, it says that the plan or recipe has changed since then, and tapping it opens today's version.
 13. **`SegmentedList`** and **`ListSegment`**
    * Rows that belong together, such as ingredients: one card cut by `2.dp` gaps, round outside and with `6.dp` corners inside. A row turns into a round card of its own while pressed, and stays one on `secondaryContainer` when ticked.
 14. **`ProgressWave`**
@@ -212,7 +213,7 @@
    * **Saved plan:** the total time (`Takes 24 h from start to baking`) and a `"Start baking"` button.
    * **From a plan to a bake:** the screen stays and turns into the bake: the sheet slides away, the icon turns around once, the dates and buttons change in the same place, and the tabs move to the timeline.
    * **While baking:** `Start Wed 19:00 · Bake Sat 19:00`, a prominent `"Start Live Timer"` button and a `"Finish"` text button, which opens the finish sheet and then leads back to where it was opened from. The delete button is for a bake started by mistake, and its dialog says that the plan stays.
-   * **In the archive:** the day of the bake with its year, the planned `Start … · Bake …` line, and a `ResultCard` above the tabs. The tabs look the same but can only be read: no checkboxes, edit, add, remove or share buttons, and no assistant. Every stage of the timeline is completed.
+   * **In the archive:** the day of the bake with its year, the planned `Start … · Bake …` line, and a `ResultCard` above the tabs. The tabs look the same but can only be read: no checkboxes, edit, add, remove or share buttons, and no assistant. Every stage of the timeline is completed. The main button is `Bake again`, which opens the start baking sheet under that name. The archived bake turns into the new one in the same place.
    * `LastResultCard` is above the tabs, on a saved plan and while baking.
    * **Start Baking Sheet:** day and time steppers (30 min) for both the start and the bake. Moving one moves the other by the same amount, since the dough's total time is fixed. Opens on the first 19:00 that leaves enough time. A start in the past shows a warning in `error`; a bake time in the past also disables the button.
 2. **Tab Switcher:** The same underlined tabs as in DoughLab, for **Toppings**, **Dough** and **Timeline**.
@@ -253,7 +254,7 @@
    * `LastResultCard`, above the scaling card.
    * The same scaling card. A changed size is saved and the ticks stay.
    * Ingredients with checkboxes, which turn olive and round once ticked, `Clear ticks` next to their heading once something is ticked, and the share button, disabled once everything is. Steps as on the recipe screen.
-   * **In the archive:** in the header the day with its year and the size (`Pearl barley 800 g · about 13 servings`), and a `ResultCard` below it. No scaling card, checkboxes, progress or share button, and only the delete button in the top bar.
+   * **In the archive:** in the header the day with its year and the size (`Pearl barley 800 g · about 13 servings`), and a `ResultCard` below it. No scaling card, checkboxes, progress or share button, and only the delete button in the top bar. `Cook again` stands where `Cook` was and opens the plan sheet under that name, in the size of that time.
 4. **Recipe Editor:** covers the screen, so that a swipe can't lose what was typed. Leaving with unsaved changes asks first.
    * **Look:** the title, servings and description are grouped on `surfaceContainerLow` with an icon each. Below them every entry is a white card without a border, section headings are `surfaceContainerHigh`, and steps show their number. The labels of a card (`Main ingredient`, `Won't scale`, `Check this`, `Needs correcting`) are small pills, and only the last two also give it a border.
    * **Motion:** a card unfolds its fields and gets rounder. The cards below stay attached to it, and slide only when the order changes, so a field that is being typed in never leaves its place over the keyboard. A dragged card is lifted with a shadow, stays under the finger while others close or move, and settles in its place when it is let go.

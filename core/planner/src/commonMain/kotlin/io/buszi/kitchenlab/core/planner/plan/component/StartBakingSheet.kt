@@ -9,13 +9,16 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.buszi.kitchenlab.core.planner.plan.PlanDetailEvent
 import io.buszi.kitchenlab.core.planner.plan.model.BakeScheduleUi
 import io.buszi.kitchenlab.core.planner.resources.Res
+import io.buszi.kitchenlab.core.planner.resources.bake_again
 import io.buszi.kitchenlab.core.planner.resources.bake_schedule_hint
 import io.buszi.kitchenlab.core.planner.resources.bake_schedule_start
 import io.buszi.kitchenlab.core.planner.resources.bake_start
 import io.buszi.kitchenlab.core.planner.resources.bake_time
 import io.buszi.kitchenlab.core.planner.resources.ic_bake
+import io.buszi.kitchenlab.core.planner.resources.plan_changed_since
 import io.buszi.kitchenlab.core.planner.resources.schedule_bake_in_past
 import io.buszi.kitchenlab.core.planner.resources.schedule_start_in_past
+import io.buszi.kitchenlab.core.ui.component.ChangedSinceCard
 import io.buszi.kitchenlab.core.ui.component.DayAndTimeSteppers
 import io.buszi.kitchenlab.core.ui.component.KitchenLabSheet
 import io.buszi.kitchenlab.core.ui.component.SheetButton
@@ -31,14 +34,16 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Picks when to bake a saved plan.
+ * Picks when to bake a saved plan, or a finished bake once more.
  *
  * @param schedule null closes it.
+ * @param isAgain whether it is a finished bake.
+ * @param onOpenPlan opens today's version of the plan. Null unless it was changed since the bake.
  */
 @Composable
-internal fun StartBakingSheet(schedule: BakeScheduleUi?, onEvent: (PlanDetailEvent) -> Unit) {
+internal fun StartBakingSheet(schedule: BakeScheduleUi?, isAgain: Boolean, onOpenPlan: (() -> Unit)?, onEvent: (PlanDetailEvent) -> Unit) {
     KitchenLabSheet(schedule, onDismiss = { onEvent(PlanDetailEvent.DismissSchedule) }) {
-        StartBakingSheetContent(it, onEvent)
+        StartBakingSheetContent(it, onEvent, isAgain, onOpenPlan)
     }
 }
 
@@ -47,18 +52,20 @@ internal fun StartBakingSheet(schedule: BakeScheduleUi?, onEvent: (PlanDetailEve
 private fun StartBakingSheetContent(
     schedule: BakeScheduleUi,
     onEvent: (PlanDetailEvent) -> Unit,
-    modifier: Modifier = Modifier,
+    isAgain: Boolean = false,
+    onOpenPlan: (() -> Unit)? = null,
 ) {
     val dates = rememberDateFormat()
     SheetContent(
         icon = painterResource(Res.drawable.ic_bake),
-        title = stringResource(Res.string.bake_start),
+        title = stringResource(if (isAgain) Res.string.bake_again else Res.string.bake_start),
         message = stringResource(
             Res.string.bake_schedule_hint,
             durationText((schedule.bakeAt - schedule.startAt).inWholeMinutes.toInt()),
         ),
         messageTag = "bake_schedule_hint",
     ) {
+        if (onOpenPlan != null) ChangedSinceCard(stringResource(Res.string.plan_changed_since), onOpenPlan)
         for ((title, instant, testTag) in listOf(
             Triple(Res.string.bake_schedule_start, schedule.startAt, "stepper_start"),
             Triple(Res.string.bake_time, schedule.bakeAt, "stepper_bake"),
@@ -100,6 +107,12 @@ private val previewSchedule = Instant.parse("2026-12-26T18:00:00Z").let { bakeAt
 @Composable
 private fun StartBakingSheetPreview() {
     PreviewSurface { StartBakingSheetContent(previewSchedule, {}) }
+}
+
+@PreviewLightDark
+@Composable
+private fun BakeAgainSheetPreview() {
+    PreviewSurface { StartBakingSheetContent(previewSchedule, {}, isAgain = true, onOpenPlan = {}) }
 }
 
 @PreviewLightDark

@@ -39,14 +39,23 @@ internal class RoomPlannedRecipeRepository(
 
     override suspend fun planRecipe(recipeId: String, size: ChosenSize, plannedFor: Instant): String? {
         val recipe = recipeDao.observeRecipe(recipeId).first()?.recipe ?: return null
-        if (RecipeJson.decode(recipe.contentJson) == null) return null
+        return insert(recipeId, recipe.title, recipe.contentJson, size, plannedFor)
+    }
+
+    override suspend fun planAgain(id: String, size: ChosenSize, plannedFor: Instant): String? {
+        val planned = dao.observe(id).first()?.planned ?: return null
+        return insert(planned.recipeId, planned.title, planned.contentJson, size, plannedFor)
+    }
+
+    private suspend fun insert(recipeId: String, title: String, contentJson: String, size: ChosenSize, plannedFor: Instant): String? {
+        if (RecipeJson.decode(contentJson) == null) return null
         val id = Uuid.random().toString()
         dao.insert(
             PlannedRecipeEntity(
                 id = id,
                 recipeId = recipeId,
-                title = recipe.title,
-                contentJson = recipe.contentJson,
+                title = title,
+                contentJson = contentJson,
                 sizeJson = ChosenSizeJson.encode(size),
                 plannedForEpochMillis = plannedFor.toEpochMilliseconds(),
                 createdAtEpochMillis = clock.now().toEpochMilliseconds(),

@@ -52,7 +52,7 @@ fun EntryProviderScope<NavKey>.pizzaEntries(onOpen: (route: NavKey) -> Unit, onB
             planId = route.planId,
             initialTab = if (route.showTimeline) PlanTab.TIMELINE else PlanTab.TOPPINGS,
             onBack = onBack,
-            onOpenBake = { bakeId -> onOpen(PizzaPlanRoute(bakeId)) },
+            onOpenPlan = { planId -> onOpen(PizzaPlanRoute(planId)) },
             onBakeStarted = { bakeId -> onReplace(PizzaPlanRoute(bakeId, showTimeline = true, startedFrom = route.planId)) },
         )
     }

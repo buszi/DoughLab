@@ -136,4 +136,6 @@
     <string name="toppings_restore">Przywróć oryginał</string>
     <string name="dialog_close">Zamknij</string>
     <string name="bake_archived_delete_message">To pieczenie, jego ocena, notatka i zdjęcia znikną na zawsze. Zapisane plany się nie zmienią.</string>
+    <string name="bake_again">Upiecz ponownie</string>
+    <string name="plan_changed_since">Plan zmienił się od tamtej pory.</string>
 </resources>

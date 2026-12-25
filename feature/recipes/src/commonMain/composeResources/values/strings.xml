@@ -273,4 +273,6 @@
     <string name="timer_add_minute">+1 min</string>
     <string name="timer_stop">Stop timer: %1$s</string>
     <string name="timer_start_found">Start timer: %1$s</string>
+    <string name="cook_again">Cook again</string>
+    <string name="recipe_changed_since">The recipe has changed since then.</string>
 </resources>

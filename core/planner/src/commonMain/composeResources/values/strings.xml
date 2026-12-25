@@ -136,4 +136,6 @@
     <string name="toppings_restore">Restore the original</string>
     <string name="dialog_close">Close</string>
     <string name="bake_archived_delete_message">The bake, its rating, note and photos will be gone for good. Your saved plans stay as they are.</string>
+    <string name="bake_again">Bake again</string>
+    <string name="plan_changed_since">The plan has changed since then.</string>
 </resources>

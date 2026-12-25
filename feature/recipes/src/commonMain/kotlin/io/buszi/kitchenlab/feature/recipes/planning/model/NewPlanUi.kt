@@ -1,4 +1,4 @@
-package io.buszi.kitchenlab.feature.recipes.recipe.model
+package io.buszi.kitchenlab.feature.recipes.planning.model
 
 import io.buszi.kitchenlab.feature.recipes.scaling.ScaledRecipe
 import kotlin.time.Instant

@@ -273,4 +273,6 @@
     <string name="timer_add_minute">+1 min</string>
     <string name="timer_stop">Zatrzymaj minutnik: %1$s</string>
     <string name="timer_start_found">Włącz minutnik: %1$s</string>
+    <string name="cook_again">Ugotuj ponownie</string>
+    <string name="recipe_changed_since">Przepis zmienił się od tamtej pory.</string>
 </resources>

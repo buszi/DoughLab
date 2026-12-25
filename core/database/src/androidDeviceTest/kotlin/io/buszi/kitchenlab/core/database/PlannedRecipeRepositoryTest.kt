@@ -164,6 +164,29 @@ class PlannedRecipeRepositoryTest : DatabaseTest() {
     }
 
     @Test
+    fun aFinishedOneIsPlannedAgainAsItWasThen() = runBlocking {
+        val recipeId = recipes.createRecipe(recipe)
+        val id = plan(recipeId)
+        repository.setIngredientChecked(id, "barley", true)
+        repository.setCookingStep(id, 2)
+        repository.setResult(id, CookingResult(4, "More sage"))
+        repository.finish(id)
+        val finished = planned(id)
+        recipes.updateRecipe(recipeId, recipe.copy(title = "Renamed", servings = 2.0))
+        clock.now += 1.days
+        suspend fun expectCopy(size: ChosenSize) {
+            val again = assertNotNull(repository.planAgain(id, size, saturday + 7.days))
+            val expected = PlannedRecipe(again, recipeId, recipe.title, recipe, size, saturday + 7.days, emptySet(), createdAt = clock.now, finishedAt = null)
+            assertEquals(expected, planned(again))
+            assertEquals(finished, planned(id))
+        }
+        expectCopy(size)
+        recipes.deleteRecipe(recipeId)
+        expectCopy(ChosenSize(12.0))
+        assertNull(repository.planAgain("missing", size, saturday))
+    }
+
+    @Test
     fun onlyAReadableRecipeCanBePlanned() = runBlocking {
         assertNull(repository.planRecipe("missing", size, saturday))
         val recipeId = recipes.createRecipe(recipe)
@@ -177,6 +200,7 @@ class PlannedRecipeRepositoryTest : DatabaseTest() {
         }
         start()
         assertNull(repository.planRecipe(recipeId, size, saturday))
+        assertNull(repository.planAgain(wrongContent, size, saturday))
         for (id in listOf(wrongContent, wrongSize)) assertEquals(recipe.title to null, planned(id).let { it.title to it.recipe })
         assertEquals(2, listed().size)
     }

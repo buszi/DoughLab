@@ -1,4 +1,4 @@
-package io.buszi.kitchenlab.feature.recipes.recipe.model
+package io.buszi.kitchenlab.feature.recipes.planning.model
 
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import kotlin.time.Instant

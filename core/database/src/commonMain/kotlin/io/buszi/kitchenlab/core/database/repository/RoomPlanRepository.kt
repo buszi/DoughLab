@@ -41,7 +41,9 @@ internal class RoomPlanRepository(
     override suspend fun startBake(planId: String, bakeAt: Instant): String? {
         val plan = observePlan(planId).first() ?: return null
         val ingredients = plan.ingredients.map { it.copy(isChecked = false) }
-        return create(PlanDraft(plan.plannerId, plan.title, plan.configJson, plan.toppings, ingredients), bakeAt, planId)
+        // An old bake may not know its plan, and isn't one itself.
+        val sourceId = if (plan.targetBakeAt == null) planId else plan.sourcePlanId
+        return create(PlanDraft(plan.plannerId, plan.title, plan.configJson, plan.toppings, ingredients), bakeAt, sourceId)
     }
 
     private suspend fun create(draft: PlanDraft, bakeAt: Instant? = null, sourcePlanId: String? = null): String {
