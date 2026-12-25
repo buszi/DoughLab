@@ -18,6 +18,7 @@ kotlin {
             implementation(project(":feature:pizza"))
             implementation(project(":feature:focaccia"))
             implementation(project(":feature:recipes"))
+            implementation(project(":feature:settings"))
             implementation(project(":core:planner"))
             implementation(project(":core:sync"))
         }

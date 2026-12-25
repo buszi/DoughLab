@@ -991,10 +991,10 @@ Whoever loses the phone installs the app, enters the server's address and key an
 
 ### Task 22.4: Settings, Sync Screen and Background Sync (new `:feature:settings`, `:feature:home`, `:composeApp`, `:androidApp`)
 
-* \[ \] **Task 22.4 Complete**
+* \[x\] **Task 22.4 Complete**
 * **Scope:**
   * A settings screen opened from an icon on Home, the entry point for this and later settings. It starts with `Sync` and the app's version.
-  * The sync screen has the address and key, the last sync, errors, how many changes and photos are waiting, `Sync now`, and `Send photos now` when they wait for Wi-Fi.
+  * The sync screen has the address and key, the last sync, errors, how many changes are waiting and `Sync now`. What concerns photos comes with 22.6.
   * Syncing when the app opens, shortly after a change and in the background through WorkManager.
   * A card on Home if syncing has failed for 3 days.
 * **Acceptance Criteria:**
@@ -1014,6 +1014,7 @@ Whoever loses the phone installs the app, enters the server's address and key an
 
 * \[ \] **Task 22.6 Complete**
 * **Scope:**
+  * The sync screen shows how many photos are waiting, and `Send photos now` when they wait for Wi-Fi. This replaces its line that photos aren't copied yet (`sync_without_photos`).
   * Upload and download of photo files. `PhotoRepository.cleanUp` no longer forgets a photo whose file is missing if it is on the server.
 * **Acceptance Criteria:**
   * A restored phone gets every photo back, and a missing file is never taken for a deletion.

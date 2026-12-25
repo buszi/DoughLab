@@ -4,5 +4,7 @@
     <!-- Above 25 MB, Android would back up nothing of the app. The folder belongs to AndroidPhotoFiles. -->
     <cloud-backup>
         <exclude domain="file" path="photos/" />
+        <!-- The key of the user's server. The file belongs to AndroidSyncSettingsStore. -->
+        <exclude domain="sharedpref" path="sync.xml" />
     </cloud-backup>
 </data-extraction-rules>

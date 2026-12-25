@@ -288,9 +288,10 @@
 
 ### Screen 7: Home (`:feature:home`)
 
-**Layout:** `KitchenLab` in `headlineLarge` (hidden in a low window) and below it one list, in as many columns of at least `320.dp` as fit. Parts start with a `PartTitle` and are left out when empty.
+**Layout:** `KitchenLab` in `headlineLarge` (hidden in a low window) with a settings icon at the end, and below it one list, in as many columns of at least `320.dp` as fit. Parts start with a `PartTitle` and are left out when empty.
 
 1. **Update Card (Conditional):** First on the list when a newer version is out. `primaryContainer` card with a download `ShapeIcon`, the version, a status line and an `Update` button, disabled while downloading. With large text the button goes below them. Progress and installing are left to Android's own notification and dialogs.
+   A card on `errorContainer` in the same layout warns when syncing has failed for 3 days, and its `Check` button opens the sync screen.
 2. **Now:** the `MetricStripCard` of the running timer, then a card for everything else that has started: the current step in `titleMedium` and `Next: Shape the balls, 14:30`, with the weekday if that isn't today.
 3. **Shopping card:** white, with the basket on `secondaryContainer`, and `5 left to buy`. Left out when everything is ticked.
 4. **Coming up:** under `Today`, `Tomorrow` or the date in `titleMedium`. A bake shows its first and last step (`Knead the dough: 10:00`, `Bake: Sat 19:00`), a recipe its time.
@@ -299,6 +300,14 @@
 7. **Nothing planned:** an `EmptyState` and two tonal buttons, `DoughLab` and `Recipes`.
 
 **Shopping list:** a back button, `Shopping list` and a share button at the top. Below, for each bake or recipe its icon, title and time, and its ingredients as `IngredientRow`s with checkboxes in `LazyListSegment`s, olive and round once ticked. An `EmptyState` says when there is nothing left to buy.
+
+### Screen 8: Settings (`:feature:settings`)
+
+**Settings:** a top bar and one `SegmentedList`. Each row has a `ShapeIcon`, a title and its current state: `Sync` opens its own screen, `App version` only shows the version.
+
+**Sync without a server:** what is copied and why, then the address, the hidden key and `Connect`. Errors say what to do and show below the field or above the button.
+
+**Sync with a server:** a card on `primaryContainer`, or `errorContainer` when the last sync failed, with a cloud `ShapeIcon`, the state in `titleLarge`, the reason, the last sync and the address. Below it `Sync now` and a text button `Disconnect`, which asks first.
 
 ---
 

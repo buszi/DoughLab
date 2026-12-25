@@ -25,7 +25,14 @@ val homeRoutes = SerializersModule {
 }
 
 /** @param onOpen receives the route of a bake, a planned recipe or the shopping list. */
-fun EntryProviderScope<NavKey>.homeEntries(onOpen: (route: NavKey) -> Unit, onOpenDough: () -> Unit, onOpenRecipes: () -> Unit, onBack: () -> Unit) {
-    entry<HomeRoute> { HomeScreen(onOpen, onOpenDough, onOpenRecipes) }
+fun EntryProviderScope<NavKey>.homeEntries(
+    onOpen: (route: NavKey) -> Unit,
+    onOpenDough: () -> Unit,
+    onOpenRecipes: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenSync: () -> Unit,
+    onBack: () -> Unit,
+) {
+    entry<HomeRoute> { HomeScreen(onOpen, onOpenDough, onOpenRecipes, onOpenSettings, onOpenSync) }
     entry<ShoppingRoute> { ShoppingScreen(onBack) }
 }

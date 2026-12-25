@@ -17,6 +17,7 @@ androidx-room3 = "3.0.3"
 androidx-sqlite = "2.7.1"
 androidx-testCore = "1.7.0"
 androidx-testRunner = "1.7.0"
+androidx-work = "2.12.0"
 # appfunctions-service was merged into appfunctions in 1.0.0-alpha10.
 appfunctions = "1.0.0"
 coil = "3.7.0"
@@ -62,6 +63,7 @@ androidx-navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigat
 androidx-navigationevent-compose = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version.ref = "androidx-navigationevent" }
 androidx-room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "androidx-room3" }
 androidx-room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "androidx-room3" }
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "androidx-work" }
 androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "androidx-sqlite" }
 androidx-appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appfunctions" }
 androidx-appfunctions-compiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appfunctions" }

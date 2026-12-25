@@ -10,6 +10,7 @@ import io.buszi.kitchenlab.feature.dough.DoughKoinModule
 import io.buszi.kitchenlab.feature.home.HomeKoinModule
 import io.buszi.kitchenlab.feature.pizza.PizzaKoinModule
 import io.buszi.kitchenlab.feature.recipes.RecipesKoinModule
+import io.buszi.kitchenlab.feature.settings.SettingsKoinModule
 import org.koin.core.annotation.Module
 
 /** Root module. Every `:core:*` and `:feature:*` Koin module is included here. */
@@ -23,6 +24,7 @@ import org.koin.core.annotation.Module
         PizzaKoinModule::class,
         FocacciaKoinModule::class,
         RecipesKoinModule::class,
+        SettingsKoinModule::class,
         PlannerKoinModule::class,
         SyncKoinModule::class,
     ],

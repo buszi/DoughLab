@@ -11,6 +11,7 @@ import kotlin.time.Instant
  * @property past what should be ready by now but wasn't finished in the app, the latest first.
  * @property toBuyCount how many ingredients of everything that isn't [past] are still to be ticked.
  * @property appUpdate a newer version of the app, if there is one.
+ * @property syncFailedSince when the user's server last got everything, if that was long ago because syncing fails.
  */
 data class HomeUiState(
     val isLoading: Boolean = true,
@@ -20,6 +21,7 @@ data class HomeUiState(
     val past: List<HomeItemUi> = emptyList(),
     val toBuyCount: Int = 0,
     val appUpdate: AppUpdate? = null,
+    val syncFailedSince: Instant? = null,
 ) {
     val isEmpty: Boolean get() = current.isEmpty() && comingUp.isEmpty() && past.isEmpty()
 }

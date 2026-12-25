@@ -13,11 +13,13 @@ internal fun HomeScreen(
     onOpen: (route: NavKey) -> Unit,
     onOpenDough: () -> Unit,
     onOpenRecipes: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenSync: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(LocalLocale.current) { viewModel.loadTexts() }
 
-    HomeContent(uiState, onOpen, onOpenDough, onOpenRecipes, onUpdateClick = viewModel::onUpdateClick)
+    HomeContent(uiState, onOpen, onOpenDough, onOpenRecipes, onOpenSettings, onOpenSync, onUpdateClick = viewModel::onUpdateClick)
 }

@@ -43,11 +43,15 @@ import io.buszi.kitchenlab.feature.recipes.RecipeEditorRoute
 import io.buszi.kitchenlab.feature.recipes.SharedRecipeInbox
 import io.buszi.kitchenlab.feature.recipes.recipesEntries
 import io.buszi.kitchenlab.feature.recipes.recipesRoutes
+import io.buszi.kitchenlab.feature.settings.SettingsRoute
+import io.buszi.kitchenlab.feature.settings.SyncRoute
+import io.buszi.kitchenlab.feature.settings.settingsEntries
+import io.buszi.kitchenlab.feature.settings.settingsRoutes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.modules.plus
 import org.koin.compose.koinInject
 
-internal val appRoutes = homeRoutes + doughRoutes + pizzaRoutes + focacciaRoutes + recipesRoutes
+internal val appRoutes = homeRoutes + doughRoutes + pizzaRoutes + focacciaRoutes + recipesRoutes + settingsRoutes
 
 private val savedStateConfiguration = SavedStateConfiguration { serializersModule = appRoutes }
 
@@ -95,12 +99,15 @@ internal fun AppNavigation(
             onOpen = navigator::open,
             onOpenDough = { navigator.switchTo(AppSection.DOUGH) },
             onOpenRecipes = { navigator.switchTo(AppSection.RECIPES) },
+            onOpenSettings = { navigator.open(SettingsRoute) },
+            onOpenSync = { navigator.open(SyncRoute) },
             onBack = navigator::goBack,
         )
         doughEntries(onOpen = navigator::open, onBack = navigator::goBack)
         pizzaEntries(onOpen = navigator::open, onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
         focacciaEntries(onOpen = navigator::open, onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
         recipesEntries(onOpen = navigator::open, onBack = navigator::goBack, onReplace = navigator::replaceCurrent)
+        settingsEntries(onOpen = navigator::open, onBack = navigator::goBack)
     }
     val motion = MaterialTheme.motionScheme
     val barInsets = ShortNavigationBarDefaults.windowInsets.asPaddingValues()

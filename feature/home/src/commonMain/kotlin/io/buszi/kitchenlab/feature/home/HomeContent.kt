@@ -3,6 +3,8 @@ package io.buszi.kitchenlab.feature.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
@@ -22,6 +24,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +60,7 @@ import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.feature.home.component.HomeItemCard
 import io.buszi.kitchenlab.feature.home.component.PreviewLook
 import io.buszi.kitchenlab.feature.home.component.ShoppingCard
+import io.buszi.kitchenlab.feature.home.component.SyncWarningCard
 import io.buszi.kitchenlab.feature.home.component.UpdateCard
 import io.buszi.kitchenlab.feature.home.component.previewItem
 import io.buszi.kitchenlab.feature.home.component.previewNow
@@ -73,9 +79,11 @@ import io.buszi.kitchenlab.feature.home.resources.home_open_dough
 import io.buszi.kitchenlab.feature.home.resources.home_open_recipes
 import io.buszi.kitchenlab.feature.home.resources.home_past
 import io.buszi.kitchenlab.feature.home.resources.home_step_at
+import io.buszi.kitchenlab.feature.home.resources.home_settings
 import io.buszi.kitchenlab.feature.home.resources.home_title
 import io.buszi.kitchenlab.feature.home.resources.home_today
 import io.buszi.kitchenlab.feature.home.resources.home_tomorrow
+import io.buszi.kitchenlab.feature.home.resources.ic_settings
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -90,32 +98,43 @@ internal fun HomeContent(
     onOpen: (route: NavKey) -> Unit,
     onOpenDough: () -> Unit,
     onOpenRecipes: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenSync: () -> Unit,
     onUpdateClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().testTag("home_screen")) {
-        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
+        Row(
+            modifier = Modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                .padding(start = Spacing.screenHorizontal, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             // A low window, such as a phone on its side, needs the space for the list.
-            if (LocalWindowInfo.current.containerDpSize.height >= 480.dp) {
+            val isLow = LocalWindowInfo.current.containerDpSize.height < 480.dp
+            if (isLow) {
+                Spacer(Modifier.weight(1f))
+            } else {
                 Text(
                     text = stringResource(Res.string.home_title),
-                    modifier = Modifier
-                        .padding(start = Spacing.screenHorizontal, top = 16.dp, end = Spacing.screenHorizontal, bottom = 4.dp)
-                        .semantics { heading() },
+                    modifier = Modifier.weight(1f).padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
                     style = MaterialTheme.typography.headlineLarge,
                 )
+            }
+            IconButton(onOpenSettings, IconButtonDefaults.shapes(), Modifier.padding(top = if (isLow) 0.dp else 12.dp).testTag("btn_open_settings")) {
+                Icon(painterResource(Res.drawable.ic_settings), stringResource(Res.string.home_settings))
             }
         }
         when {
             uiState.isLoading -> Unit
-            uiState.isEmpty -> NothingPlanned(uiState.appUpdate, onOpenDough, onOpenRecipes, onUpdateClick)
-            else -> Items(uiState, onOpen, onUpdateClick)
+            uiState.isEmpty -> NothingPlanned(uiState, onOpenDough, onOpenRecipes, onOpenSync, onUpdateClick)
+            else -> Items(uiState, onOpen, onOpenSync, onUpdateClick)
         }
     }
 }
 
 @Composable
-private fun Items(uiState: HomeUiState, onOpen: (NavKey) -> Unit, onUpdateClick: () -> Unit) {
+private fun Items(uiState: HomeUiState, onOpen: (NavKey) -> Unit, onOpenSync: () -> Unit, onUpdateClick: () -> Unit) {
     val dates = rememberDateFormat()
     // One column on phones, more on wide screens.
     LazyVerticalGrid(
@@ -129,6 +148,7 @@ private fun Items(uiState: HomeUiState, onOpen: (NavKey) -> Unit, onUpdateClick:
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         uiState.appUpdate?.let { fullWidthItem("app_update") { UpdateCard(it, onUpdateClick, itemMotion()) } }
+        uiState.syncFailedSince?.let { fullWidthItem("sync_warning") { SyncWarningCard(it, dates, onOpenSync, itemMotion()) } }
         if (uiState.current.isNotEmpty()) {
             fullWidthItem("now") { PartTitle(stringResource(Res.string.home_now), itemMotion(), CoreRes.drawable.ic_schedule, spaceAbove = 8.dp) }
             items(uiState.current, key = { it.item.id }) { CurrentCard(it, uiState.now, dates, onOpen, itemMotion()) }
@@ -219,7 +239,7 @@ private fun DateFormat.timeSeenFrom(from: Instant?, instant: Instant): String =
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun NothingPlanned(update: AppUpdate?, onOpenDough: () -> Unit, onOpenRecipes: () -> Unit, onUpdateClick: () -> Unit) {
+private fun NothingPlanned(uiState: HomeUiState, onOpenDough: () -> Unit, onOpenRecipes: () -> Unit, onOpenSync: () -> Unit, onUpdateClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -228,7 +248,8 @@ private fun NothingPlanned(update: AppUpdate?, onOpenDough: () -> Unit, onOpenRe
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        update?.let { UpdateCard(it, onUpdateClick) }
+        uiState.appUpdate?.let { UpdateCard(it, onUpdateClick) }
+        uiState.syncFailedSince?.let { SyncWarningCard(it, rememberDateFormat(), onOpenSync) }
         EmptyState(
             icon = painterResource(CoreRes.drawable.ic_event),
             title = stringResource(Res.string.home_empty),
@@ -272,11 +293,11 @@ private val previewState = HomeUiState(
 @PreviewLightDark
 @Composable
 private fun HomePreview() {
-    PreviewSurface { HomeContent(previewState, {}, {}, {}, {}) }
+    PreviewSurface { HomeContent(previewState.copy(syncFailedSince = previewNow - 4.days), {}, {}, {}, {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun HomeNothingPlannedPreview() {
-    PreviewSurface { HomeContent(HomeUiState(isLoading = false, appUpdate = AppUpdate("2.4.0")), {}, {}, {}, {}) }
+    PreviewSurface { HomeContent(HomeUiState(isLoading = false, appUpdate = AppUpdate("2.4.0")), {}, {}, {}, {}, {}, {}) }
 }

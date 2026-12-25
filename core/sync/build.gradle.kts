@@ -1,6 +1,7 @@
 plugins {
     id("kitchenlab.kmp.library")
     id("kitchenlab.kmp.koin")
+    alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
@@ -12,14 +13,20 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:model"))
-            implementation(project(":core:database"))
+            // Its Koin module is included in the one here, so whoever uses this one must see it.
+            api(project(":core:database"))
             implementation(project(":core:syncmodel"))
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.contentNegotiation)
             implementation(libs.ktor.serialization.json)
         }
         androidMain.dependencies {
+            implementation(libs.androidx.work.runtime)
+            implementation(libs.koin.android)
             implementation(libs.ktor.client.android)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.kotlin.test)

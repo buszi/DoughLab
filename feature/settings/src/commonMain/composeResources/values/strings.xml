@@ -1,0 +1,31 @@
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_sync">Sync</string>
+    <string name="settings_sync_off">Keep a copy on your own server</string>
+    <string name="settings_version">App version</string>
+    <string name="sync_intro_title">Your data on your server</string>
+    <string name="sync_intro">Plans, bakes, recipes and tags are copied to your own server, so you can get them back if you lose the phone.</string>
+    <string name="sync_address">Server address</string>
+    <string name="sync_key">Key</string>
+    <string name="sync_key_hint">The part after the colon in the server’s settings</string>
+    <string name="sync_connect">Connect</string>
+    <string name="sync_connecting">Connecting…</string>
+    <string name="sync_address_invalid">Enter an address that starts with https://</string>
+    <string name="sync_running">Syncing…</string>
+    <string name="sync_done">Everything is on your server</string>
+    <string name="sync_waiting">Waiting to be sent: %1$d</string>
+    <string name="sync_failed">Syncing doesn’t work</string>
+    <string name="sync_last">Last synced: %1$s, %2$s</string>
+    <string name="sync_never">Not synced yet</string>
+    <string name="sync_refused">Needs a newer version of the app: %1$d</string>
+    <string name="sync_without_photos">Photos aren’t copied yet.</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_disconnect">Disconnect</string>
+    <string name="sync_disconnect_title">Disconnect the server?</string>
+    <string name="sync_disconnect_text">Everything stays on the phone and on the server, but new changes are no longer copied. To connect again, you need the key.</string>
+    <string name="sync_error_unreachable">The server can’t be reached. Check that Tailscale or your VPN is on and the server is running.</string>
+    <string name="sync_error_certificate">The server’s certificate isn’t valid or has expired, so nothing was sent.</string>
+    <string name="sync_error_key">The server doesn’t accept this key.</string>
+    <string name="sync_error_answer">Something answers at this address, but not as a KitchenLab server does.</string>
+</resources>

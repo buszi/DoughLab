@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.model.update.AppUpdate
 import io.buszi.kitchenlab.core.model.update.AppUpdater
+import io.buszi.kitchenlab.core.sync.SyncManager
+import io.buszi.kitchenlab.core.sync.SyncState
 import io.buszi.kitchenlab.core.ui.home.HomeItemUi
 import io.buszi.kitchenlab.feature.home.model.CurrentItemUi
 import io.buszi.kitchenlab.feature.home.model.HomeDayUi
@@ -31,6 +33,7 @@ class HomeViewModel(
     private val sources: HomeItemSources,
     private val timeCalculator: TimeCalculator,
     @Provided private val appUpdater: AppUpdater,
+    syncManager: SyncManager,
 ) : ViewModel() {
 
     /** How many times the texts were asked for. Each time, the items are read again in the language used then. */
@@ -40,6 +43,7 @@ class HomeViewModel(
         textLoads.filter { it > 0 }.flatMapLatest { sources.observeItems() },
         timeCalculator.everyMinute(),
         appUpdater.availableUpdate,
+        syncManager.state,
         ::createState,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -48,7 +52,7 @@ class HomeViewModel(
 
     fun onUpdateClick() = appUpdater.install()
 
-    private fun createState(items: List<HomeItemUi>, now: Instant, update: AppUpdate?): HomeUiState {
+    private fun createState(items: List<HomeItemUi>, now: Instant, update: AppUpdate?, sync: SyncState): HomeUiState {
         val (past, open) = items.partition { it.at.isOverBy(now) }
         val (current, later) = open.partition { it.isTimerRunning || it.startsAt <= now }
         return HomeUiState(
@@ -59,6 +63,7 @@ class HomeViewModel(
             past = past.sortedByDescending { it.at },
             toBuyCount = open.sumOf { it.ingredientCount - it.checkedCount },
             appUpdate = update,
+            syncFailedSince = if (sync.isOverdue(now)) sync.lastSyncedAt ?: sync.connectedAt else null,
         )
     }
 

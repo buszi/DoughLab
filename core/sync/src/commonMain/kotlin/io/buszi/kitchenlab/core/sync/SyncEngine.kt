@@ -29,6 +29,17 @@ class SyncEngine internal constructor(private val store: SyncStore, private val 
         }
     }
 
+    /** Null if the server can be used. */
+    suspend fun check(address: SyncAddress): SyncFailure? = try {
+        api.status(address)
+        null
+    } catch (e: SyncException) {
+        e.reason
+    }
+
+    /** How many items changed since they were last sent. */
+    suspend fun waitingCount(): Int = LocalChange.between(store.items(), store.syncedItems()).size
+
     /** Another server, or one that has lost data or was restored from an old copy, gets everything again. */
     private suspend fun startOverIfNeeded(status: ServerStatus) {
         val known = store.server()

@@ -2,6 +2,8 @@ package io.buszi.kitchenlab.feature.home
 
 import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.model.update.AppUpdate
+import io.buszi.kitchenlab.core.sync.SyncFailure
+import io.buszi.kitchenlab.core.sync.SyncState
 import io.buszi.kitchenlab.core.ui.home.HomeItemUi
 import io.buszi.kitchenlab.core.ui.home.HomeStepUi
 import io.buszi.kitchenlab.feature.home.model.RelativeDay
@@ -20,6 +22,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -37,6 +40,7 @@ class HomeViewModelTest {
     private val bakes = MutableStateFlow(emptyList<HomeItemUi>())
     private val recipes = MutableStateFlow(emptyList<HomeItemUi>())
     private val appUpdater = FakeAppUpdater()
+    private val syncManager = FakeSyncManager()
 
     private val viewModel by lazy {
         HomeViewModel(
@@ -46,6 +50,7 @@ class HomeViewModelTest {
                 timeZoneProvider = { TimeZoneContext.System.get("Europe/Warsaw") },
             ),
             appUpdater = appUpdater,
+            syncManager = syncManager,
         )
     }
 
@@ -68,6 +73,15 @@ class HomeViewModelTest {
     fun saysWhenNothingIsPlanned() = test {
         assertFalse(state.isLoading)
         assertTrue(state.isEmpty)
+    }
+
+    @Test
+    fun warnsWhenSyncingHasFailedForDays() = test {
+        val lastSyncedAt = now - 73.hours
+        syncManager.state.value = SyncState("https://example.com", connectedAt = lastSyncedAt - 1.hours, lastSyncedAt = lastSyncedAt)
+        assertNull(state.syncFailedSince)
+        syncManager.state.update { it.copy(failure = SyncFailure.WRONG_KEY) }
+        assertEquals(lastSyncedAt, state.syncFailedSince)
     }
 
     @Test

@@ -1,0 +1,31 @@
+<resources>
+    <string name="settings_title">Ustawienia</string>
+    <string name="settings_back">Wstecz</string>
+    <string name="settings_sync">Synchronizacja</string>
+    <string name="settings_sync_off">Trzymaj kopię na własnym serwerze</string>
+    <string name="settings_version">Wersja aplikacji</string>
+    <string name="sync_intro_title">Twoje dane na Twoim serwerze</string>
+    <string name="sync_intro">Plany, wypieki, przepisy i tagi są kopiowane na Twój serwer, więc odzyskasz je, jeśli stracisz telefon.</string>
+    <string name="sync_address">Adres serwera</string>
+    <string name="sync_key">Klucz</string>
+    <string name="sync_key_hint">Część po dwukropku w ustawieniach serwera</string>
+    <string name="sync_connect">Połącz</string>
+    <string name="sync_connecting">Łączenie…</string>
+    <string name="sync_address_invalid">Wpisz adres zaczynający się od https://</string>
+    <string name="sync_running">Synchronizowanie…</string>
+    <string name="sync_done">Wszystko jest na Twoim serwerze</string>
+    <string name="sync_waiting">Czeka na wysłanie: %1$d</string>
+    <string name="sync_failed">Synchronizacja nie działa</string>
+    <string name="sync_last">Ostatnia synchronizacja: %1$s, %2$s</string>
+    <string name="sync_never">Jeszcze nie zsynchronizowano</string>
+    <string name="sync_refused">Wymaga nowszej wersji aplikacji: %1$d</string>
+    <string name="sync_without_photos">Zdjęcia nie są jeszcze kopiowane.</string>
+    <string name="sync_now">Synchronizuj teraz</string>
+    <string name="sync_disconnect">Odłącz</string>
+    <string name="sync_disconnect_title">Odłączyć serwer?</string>
+    <string name="sync_disconnect_text">Wszystko zostanie w telefonie i na serwerze, ale nowe zmiany nie będą już kopiowane. Do ponownego połączenia potrzebny jest klucz.</string>
+    <string name="sync_error_unreachable">Nie można połączyć się z serwerem. Sprawdź, czy Tailscale lub VPN jest włączony i czy serwer działa.</string>
+    <string name="sync_error_certificate">Certyfikat serwera jest nieprawidłowy lub wygasł, więc nic nie zostało wysłane.</string>
+    <string name="sync_error_key">Serwer nie przyjmuje tego klucza.</string>
+    <string name="sync_error_answer">Coś odpowiada pod tym adresem, ale nie tak jak serwer KitchenLab.</string>
+</resources>

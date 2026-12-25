@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.update
 
 import io.buszi.kitchenlab.BuildConfig
+import io.buszi.kitchenlab.core.model.app.AppInfo
 import io.buszi.kitchenlab.core.model.update.AppUpdater
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.bind
@@ -18,4 +19,5 @@ val updateModule = module {
             isEnabled = BuildConfig.BUILD_TYPE == "release",
         )
     } bind AppUpdater::class
+    single { AppInfo(BuildConfig.VERSION_NAME) }
 }

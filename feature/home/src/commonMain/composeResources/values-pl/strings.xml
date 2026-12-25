@@ -23,4 +23,8 @@
     <string name="shopping_done">Masz już wszystko</string>
     <string name="shopping_done_hint">Składniki następnych wypieków i zaplanowanych przepisów pojawią się tutaj.</string>
     <string name="shopping_for">%1$s, %2$s</string>
+    <string name="home_settings">Ustawienia</string>
+    <string name="home_sync_failed">Twoje dane nie są kopiowane</string>
+    <string name="home_sync_failed_since">Synchronizacja nie działa od: %1$s.</string>
+    <string name="home_sync_check">Sprawdź</string>
 </resources>

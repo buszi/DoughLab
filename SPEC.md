@@ -60,7 +60,7 @@ The app uses a **plugin-style modular architecture**. Adding a future culinary c
 :server                      // Ktor server for backup and sync, a JVM application
 :core:sync                   // The phone's side of syncing
 // Planned in Phase 22:
-// :feature:settings         // Settings and the sync screen
+:feature:settings            // Settings and the sync screen
 // Future drop-in plugins:
 // :feature:pasta
 ```
@@ -289,7 +289,7 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 * **Files:** `PhotoFiles` (`:core:model`, implemented in `:core:database`) keeps a copy as a JPEG, upright, at most 2048 px on its longer side and without the original's metadata, such as the location. The original is never changed. A photo is copied as soon as it is chosen and belongs to the item only once the sheet is confirmed. `PhotoRepository.cleanUp` runs when the app is opened: it deletes files that belong to nothing and are over a day old, and forgets photos whose file is missing, as after restoring a cloud backup.
 * **Backup:** photos are excluded from Android's cloud backup (`data_extraction_rules.xml`), because it stops for the whole app above 25 MB. They are copied when moving directly to another phone.
 
-### 5.10 Backup and Sync (Phase 22: the server and sending so far)
+### 5.10 Backup and Sync (Phase 22: the server, sending and the sync screen so far)
 
 * **Whose data:** the phone stays the source of truth and works fully offline. Features keep using the same repositories.
 * **Server:** Ktor with JetBrains Exposed on one SQLite file, and a photo folder. The queries avoid anything only SQLite has, so that Postgres stays possible.
@@ -297,6 +297,7 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 * **API:** send changes, get changes since a revision, upload and download a photo, check status. The models are in `:core:syncmodel`. Every call needs a key (`Authorization: Bearer`), except `/health`, and each key has data of its own, so the test app never touches the real app's. A photo has a fixed address and never changes.
 * **Revisions:** the server gives every change a revision, and those decide the order, never the clocks of devices. A change says which device made it and which revision it was based on, so the server notices when two devices changed the same item. For now the sender's version wins, and the other stays in the history.
 * **Formats:** a document has a format version. An app too old for it leaves it alone and doesn't overwrite it.
+* **When it syncs:** `SyncManager` syncs each time the app opens and has WorkManager do it 5 seconds after the last change, or once there is a network, also if the app was closed meanwhile. A daily sync notices a server that stopped working. The address, key and result of the last sync are in the preferences file `sync`, which is left out of the cloud backup.
 * **Finding changes:** the phone compares a hash of each item with that of the last sync, so no DAO has to report changes.
 * **Deleting:** only an explicit deletion mark deletes anything, never something that is missing. If the server is empty, new or restored from an old copy, the phone sends everything again.
 * **History:** the server keeps old versions and deleted items for 90 days, with their photos.

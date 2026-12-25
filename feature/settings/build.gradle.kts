@@ -1,0 +1,11 @@
+plugins {
+    id("kitchenlab.feature")
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":core:sync"))
+        }
+    }
+}

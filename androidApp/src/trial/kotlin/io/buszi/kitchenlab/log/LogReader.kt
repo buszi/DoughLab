@@ -29,7 +29,7 @@ class LogReader(private val context: Context) {
 
     private companion object {
         /** The app's own tags with everything they log, and only warnings and errors from the rest. Koin repeats a warning hundreds of times. */
-        val FILTERS = listOf("GeminiNanoTagJudge:V", "GeminiNanoAssistant:V", "PlanTool:V", "[Koin]:E", "*:W")
+        val FILTERS = listOf("GeminiNanoTagJudge:V", "GeminiNanoAssistant:V", "PlanTool:V", "SyncWorker:V", "[Koin]:E", "*:W")
 
         /** The clipboard takes less than a megabyte. */
         const val MAX_LENGTH = 100_000
