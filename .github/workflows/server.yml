@@ -1,0 +1,49 @@
+# Publishes the server's Docker image. Runs with every release, and can be started by hand from the Actions tab.
+name: Server
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: server
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    if: github.ref == 'refs/heads/main'
+    # Has Android platform 37.1 installed, which the shared modules need.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: zulu
+          java-version: 21
+          cache: gradle
+
+      - name: Test and build
+        run: ./gradlew :server:test :server:installDist
+
+      - name: Publish image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/buszi/kitchenlab-server
+        run: |
+          version=$(sed -nE 's/^kitchenlab = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' gradle/libs.versions.toml)
+          if [ -z "$version" ]; then
+            echo "::error::No version like 1.2.3 in gradle/libs.versions.toml"
+            exit 1
+          fi
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --use
+          docker buildx build --platform linux/amd64,linux/arm64 --tag "$IMAGE:$version" --tag "$IMAGE:latest" --push server

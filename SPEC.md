@@ -10,7 +10,7 @@ Although the initial target is **Android only (`minSdk = 37`, Android 17)**, the
 
 * 100% of business logic, domain math, persistence schemas, ViewModels, localization resources, and Compose UI MUST live in `commonMain`.
 * Android-specific code (`androidMain` / `:androidApp`) is strictly limited to: Application entry point, Activity host, `actual` Room `DatabaseBuilderFactory` (using OS SQLite), copies of photos (`AndroidPhotoFiles`), Android 17 Live Updates (`MetricStyle`) timer notifications, ringing cooking timers, in-app updates, and Android AI integrations (`AppFunctions` / Gemini).
-* Future expansion targets (iOS, Desktop JVM, Ktor Self-Hosted Sync + MCP Server) MUST be addable by declaring new KMP targets and thin platform adapters without rewriting domain or UI code.
+* Future expansion targets (iOS, Desktop JVM, MCP server) MUST be addable by declaring new KMP targets and thin platform adapters without rewriting domain or UI code.
 
 ---
 
@@ -24,6 +24,7 @@ Although the initial target is **Android only (`minSdk = 37`, Android 17)**, the
 | Navigation | Navigation 3 (Multiplatform) | Back stack owned by the app, so list-detail and other multi-pane layouts can be added through `sceneStrategies` (`adaptive-navigation3`) without changing features. Type-safe `@Serializable` route contracts with state restoration for multitasking / Handoff readiness. |
 | DI | Koin + Koin Annotations (KMP + CMP) | Use `koin-annotations` + `koin-ksp-compiler` (`@Module`, `@ComponentScan`, `@Single`, `@Factory`, `@KoinViewModel`). Each Gradle module exposes an annotated `@Module` class; plugin descriptors auto-bind via `@Single(binds = [PlannerDescriptor::class])` and are collected via `List<PlannerDescriptor>`. |
 | Persistence | AndroidX Room 3 KMP (`androidx.room3`) + OS SQLite (`expect/actual`) | Define `@Database`, `@Entity`, `@Dao`, and `AppDatabaseConstructor` in `commonMain`. Provide `DatabaseBuilderFactory` via `expect/actual`: `androidMain` uses `androidx.sqlite:sqlite-framework` (`AndroidSQLiteDriver`) to leverage OS built-in SQLite without bundling native `.so` binaries. (Future targets: `NativeSQLiteDriver` on iOS, `BundledSQLiteDriver` on JVM only.) |
+| Server | Ktor + JetBrains Exposed + SQLite, in Docker | The user's own backup and sync server (section 5.10, Phase 22). |
 | Localization | Compose Multiplatform Resources (`compose.components.resources`) | Default: English (`values/strings.xml`). Secondary: Polish (`values-pl/strings.xml`). Zero hardcoded UI strings. |
 | Live Timers | Android 17 Live Updates (`Notification.MetricStyle`) | Surface active fermentation/bake stages (up to 3 metrics + semantic colors) on status bar, lock screen, and Always-On Display. |
 | AI (OS-level) | Jetpack AppFunctions (`androidx.appfunctions`) | Expose local app capabilities as on-device tools for Gemini on Android 17. |
@@ -55,6 +56,11 @@ The app uses a **plugin-style modular architecture**. Adding a future culinary c
 :feature:pizza               // MVP plugin: Napoletana & Teglia alla Romana calculators + topping/ingredient planner
 :feature:focaccia            // Focaccia calculator
 :feature:recipes             // Written recipes: list, editor and recipe screen
+:core:syncmodel              // Models of the sync API, shared by the app and the server
+:server                      // Ktor server for backup and sync, a JVM application
+// Planned in Phase 22:
+// :core:sync                // The phone's side of syncing
+// :feature:settings         // Settings and the sync screen
 // Future drop-in plugins:
 // :feature:pasta
 ```
@@ -67,6 +73,7 @@ The app uses a **plugin-style modular architecture**. Adding a future culinary c
    `:core:recipe` depends on no other module, and only `:feature:recipes`, `:core:database` and `:core:ai` may use it.
 4. `:composeApp` is the only module that aggregates all `:feature:*` Koin `@Module` classes and navigation graphs.
 5. `:androidApp` depends on `:composeApp` and `:core:ai` and hosts Android-only platform integrations (`AppFunctionService`, Live Updates notification controller).
+6. `:core:syncmodel` depends on no other module, and only `:core:sync` and `:server` may use it. `:server` depends on nothing else of the project.
 
 ---
 
@@ -281,6 +288,21 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 * **Showing:** Coil loads them from their files in the background, at the size they are shown in (`PhotoImage`).
 * **Files:** `PhotoFiles` (`:core:model`, implemented in `:core:database`) keeps a copy as a JPEG, upright, at most 2048 px on its longer side and without the original's metadata, such as the location. The original is never changed. A photo is copied as soon as it is chosen and belongs to the item only once the sheet is confirmed. `PhotoRepository.cleanUp` runs when the app is opened: it deletes files that belong to nothing and are over a day old, and forgets photos whose file is missing, as after restoring a cloud backup.
 * **Backup:** photos are excluded from Android's cloud backup (`data_extraction_rules.xml`), because it stops for the whole app above 25 MB. They are copied when moving directly to another phone.
+
+### 5.10 Backup and Sync (Phase 22, only the server so far)
+
+* **Whose data:** the phone stays the source of truth and works fully offline. Features keep using the same repositories.
+* **Server:** Ktor with JetBrains Exposed on one SQLite file, and a photo folder. The queries avoid anything only SQLite has, so that Postgres stays possible.
+* **Documents:** each plan, bake, recipe, planned recipe, topping set, own tag and photo is a JSON document that the server stores without understanding it, so new app fields need no server update. A plan's document has its shopping list, a planned recipe's its ticks, and a recipe's the ids of its tags, both built-in and own. The built-in tags themselves aren't synced, because every installation adds them with the same ids. Neither are running timers.
+* **API:** send changes, get changes since a revision, upload and download a photo, check status. The models are in `:core:syncmodel`. Every call needs a key (`Authorization: Bearer`), except `/health`, and each key has data of its own, so the test app never touches the real app's. A photo has a fixed address and never changes.
+* **Revisions:** the server gives every change a revision, and those decide the order, never the clocks of devices. A change says which device made it and which revision it was based on, so the server notices when two devices changed the same item. For now the sender's version wins, and the other stays in the history.
+* **Formats:** a document has a format version. An app too old for it leaves it alone and doesn't overwrite it.
+* **Finding changes:** the phone compares a hash of each item with that of the last sync, so no DAO has to report changes.
+* **Deleting:** only an explicit deletion mark deletes anything, never something that is missing. If the server is empty, new or restored from an old copy, the phone sends everything again.
+* **History:** the server keeps old versions and deleted items for 90 days, with their photos.
+* **When:** on opening the app, shortly after a change and in the background through WorkManager. Photos wait for Wi-Fi unless the user sends them at once.
+* **Security:** the app accepts only HTTPS with a valid, publicly trusted certificate. The address and key are typed into the app and never put in the repository or the image.
+* **Releases:** `server.yml` publishes the image, with every release or started by hand, as `ghcr.io/buszi/kitchenlab-server`, tagged with the app's version and `latest`.
 
 ---
 

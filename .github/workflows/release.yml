@@ -81,3 +81,10 @@ jobs:
           gh release create "v$VERSION" "KitchenLab-$VERSION.apk"
           --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
           --title "KitchenLab $VERSION" --generate-notes --latest
+
+  server:
+    needs: release
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/server.yml

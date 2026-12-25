@@ -946,11 +946,102 @@ Every task updates SPEC.md, DESIGN.md and CLAUDE.md where they are affected.
 
 ---
 
+## Phase 22: Backup and Sync on the User's Own Server
+
+Whoever loses the phone installs the app, enters the server's address and key and gets everything back, photos included. See `SPEC.md` section 5.10. It replaces Android's backup.
+
+**Decisions:**
+
+* The server is Ktor with JetBrains Exposed on one SQLite file and a photo folder. It runs in Docker on the user's NAS, which pulls the image from GitHub's container registry.
+* The phone reaches it through Tailscale, at a subdomain of the user's with HTTPS. The user sets up DNS, the reverse proxy and the certificate, and the app only checks that the certificate is valid.
+* The repository and the APKs are public, so no key and no address is in them. The server reads its keys from its configuration, and the user pastes one into the app once.
+* One phone for now, but what would be hard to change later is built for several devices.
+* The server keeps old versions and deleted items for 90 days, with their photos.
+* Photos are sent only on Wi-Fi, unless the user taps a button. Everything else syncs on any network.
+* Android's backup is turned off last, once restoring from the server is proven.
+
+### Task 22.1: Server (new `:core:syncmodel`, new `:server`)
+
+* \[x\] **Task 22.1 Complete**
+* **Scope:**
+  * The API's models, shared by the app and the server, and the first JVM target.
+  * Documents with revisions, deletion marks, history and keys, each key with data of its own.
+* **Acceptance Criteria:**
+  * Server tests cover two devices changing the same item, repeated requests, separate data for each key and a wrong key.
+
+### Task 22.2: Photos and Running It (`:server`, `.github/workflows`)
+
+* \[ \] **Task 22.2 Complete**
+* **Scope:**
+  * Storing photos, and removing old versions, deleted items and their photos after 90 days.
+  * A Docker image for Intel and ARM, published by the release workflow, with a compose file, a setup guide and a command that brings back a deleted item.
+* **Acceptance Criteria:**
+  * The user's NAS runs the pulled image, and data survives replacing the container.
+  * Tests cover the clean-up and bringing back a deleted item.
+
+### Task 22.3: Upload From the Phone (`:core:database`, new `:core:sync`)
+
+* \[ \] **Task 22.3 Complete**
+* **Scope:**
+  * Finding what changed since the last sync by comparing hashes, with a table of its own (database version 6 to 7, with a migration).
+  * Sending it, and starting over if the server is empty, new or restored from an old copy.
+* **Acceptance Criteria:**
+  * Device tests cover the migration with data, each kind of item, deletion, being offline and an interrupted sync.
+
+### Task 22.4: Settings, Sync Screen and Background Sync (new `:feature:settings`, `:feature:home`, `:composeApp`, `:androidApp`)
+
+* \[ \] **Task 22.4 Complete**
+* **Scope:**
+  * A settings screen opened from an icon on Home, the entry point for this and later settings. It starts with `Sync` and the app's version.
+  * The sync screen has the address and key, the last sync, errors, how many changes and photos are waiting, `Sync now`, and `Send photos now` when they wait for Wi-Fi.
+  * Syncing when the app opens, shortly after a change and in the background through WorkManager.
+  * A card on Home if syncing has failed for 3 days.
+  * The `ACCESS_LOCAL_NETWORK` permission, asked for on the sync screen, if Android turns out to need it for an address in Tailscale. Without it, calls to a local address time out.
+* **Acceptance Criteria:**
+  * Changes sync after the app is closed.
+  * Previews and screenshots in both themes and both languages.
+
+### Task 22.5: Restore (`:core:sync`, `:core:database`)
+
+* \[ \] **Task 22.5 Complete**
+* **Scope:**
+  * Downloading into an empty or used app, safe to interrupt. The same way brings changes from the server on every sync.
+* **Acceptance Criteria:**
+  * A wiped emulator shows the same data as before, including built-in and own tags on recipes.
+  * A change made through the server's API appears in the app, and a document of a newer format is left alone.
+
+### Task 22.6: Syncing Photos (`:core:sync`, `:core:database`)
+
+* \[ \] **Task 22.6 Complete**
+* **Scope:**
+  * Upload and download of photo files. `PhotoRepository.cleanUp` no longer forgets a photo whose file is missing if it is on the server.
+* **Acceptance Criteria:**
+  * A restored phone gets every photo back, and a missing file is never taken for a deletion.
+  * Photos wait for Wi-Fi until the button is tapped.
+
+### Task 22.7: Final Pass (all modules)
+
+* \[ \] **Task 22.7 Complete**
+* **Scope:**
+  * Turning off Android's backup, for the cloud and for moving to another phone, after everything else here has passed.
+* **Acceptance Criteria:**
+  * End-to-end tests against a local server on a shrunk build, in EN and PL.
+  * A full restore on the Pixel 7 Pro.
+  * With Android's backup off, a reinstalled app starts empty.
+  * The user tries it in the test app before the release.
+
+Every task updates SPEC.md, DESIGN.md and CLAUDE.md where they are affected.
+
+---
+
 ## Later, Not Planned Yet
 
 * Search across both sections, and *Make it again* on Home with the best-rated bakes and recipes.
 * Baking or cooking again straight from the archive. Photos of a recipe that wasn't cooked yet, and cropping them.
-* **Backup on the user's own server:** a small backend on their NAS for all data, photos included, replacing Android's backup. To be discussed separately, for a release of its own.
+* **Trash:** a screen with what was deleted in the last 90 days, to bring it back, and perhaps older versions of a recipe. The server keeps all of it since Phase 22, so it needs only a few API calls and the screen.
+* **Nightly copies of the server's data:** a consistent copy of the database and photos, for another disk or a cloud.
+* **Photos only on the server:** the app deletes its copies of older photos to save space, and Coil loads them from the server when they are shown. The nightly copies come first, because the server would then have the only copy.
+* **More devices and other apps:** accounts, a web or desktop app and an MCP server on the API of Phase 22. Then also merging two versions of an item, asking which to keep, and live updates.
 * **Gemini saving recipes directly:** needs acceptance into Google's Connected Apps preview, a paid developer account and every version uploaded to Google Play's internal testing. Publishing isn't needed. Judged too complicated for now.
 * **Recipe from a link or free text:** read the recipe data many sites embed in their pages first, and use on-device AI only for the rest. The result always opens in the editor before it is saved.
 * Pasta dough calculator in the Dough section, linked from recipes such as lasagna. `DoughConfig` first needs to allow doughs without yeast and fermentation.

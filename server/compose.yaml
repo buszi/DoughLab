@@ -1,0 +1,12 @@
+services:
+  kitchenlab:
+    image: ghcr.io/buszi/kitchenlab-server:latest
+    container_name: kitchenlab
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # name:key, with 32 characters or more. Make each with: openssl rand -hex 32
+      KITCHENLAB_KEYS: "app:PASTE_A_KEY_HERE,test:PASTE_ANOTHER_KEY_HERE"
+    volumes:
+      - ./data:/data

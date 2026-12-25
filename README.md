@@ -14,6 +14,7 @@ Built with Kotlin Multiplatform and Compose Multiplatform. Android 17 (API 37) i
 - [SPEC.md](SPEC.md): architecture and feature specification
 - [DESIGN.md](DESIGN.md): visual design and screen specifications
 - [PLAN.md](PLAN.md): implementation tasks and progress
+- [server/README.md](server/README.md): running your own backup server
 
 ## Build
 

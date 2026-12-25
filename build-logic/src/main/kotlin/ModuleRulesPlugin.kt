@@ -26,10 +26,14 @@ class ModuleRulesPlugin : Plugin<Project> {
     /** Recipes know nothing about doughs, and doughs nothing about recipes. */
     private val recipeUsers = setOf(":feature:recipes", ":core:database", ":core:ai")
 
+    /** The models of the sync API, and the only modules that talk to each other through it. */
+    private val syncModelUsers = setOf(":core:sync", ":server")
+
     private fun isAllowed(from: String, to: String): Boolean = when {
         to in categoryUsers -> from in categoryUsers.getValue(to)
         to == ":core:recipe" -> from in recipeUsers
-        from == ":core:model" || from == ":core:recipe" -> false
+        to == ":core:syncmodel" -> from in syncModelUsers
+        from == ":core:model" || from == ":core:recipe" || from == ":core:syncmodel" || from == ":server" -> false
         from == ":core:math" -> to == ":core:model"
         from in categoryUsers -> to == ":core:model" || to == ":core:math"
         from.startsWith(":core:") || from.startsWith(":feature:") -> to.startsWith(":core:")
