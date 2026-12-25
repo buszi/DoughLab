@@ -13,7 +13,7 @@ import time
 import unittest
 from pathlib import Path
 
-from app_driver import ALLOW_BUTTON, RELEASE_PACKAGE, AppDriver, adb
+from app_driver import ALLOW_BUTTON, CYAN, MAGENTA, RELEASE_PACKAGE, AppDriver, adb
 
 ROOT = Path(__file__).resolve().parent.parent
 SCREENSHOTS = ROOT / "e2e" / "build"
@@ -1635,6 +1635,164 @@ tags: dinner, vegetarian
         app.tap("btn_delete_planned")
         app.tap("btn_confirm_delete")
         app.wait_for("archive_empty")
+
+    def test_photo_of_a_bake_becomes_the_picture_of_its_plan_in_english(self):
+        self.check_bake_photos("en-US")
+
+    def test_photo_of_a_bake_becomes_the_picture_of_its_plan_in_polish(self):
+        self.check_bake_photos("pl-PL")
+
+    def check_bake_photos(self, locale: str):
+        app = self.app
+        app.start_fresh(locale)
+        app.tap(TEGLIA)
+        self.save_plan("Teglia")
+        app.tap("btn_start_baking")
+        app.tap("btn_confirm_baking")
+
+        def open_plan():
+            app.tap("section_dough")
+            app.tap("home_tab_plans")
+            app.wait_for("saved_plan_card")
+
+        def make():
+            app.tap("btn_start_baking")
+            app.tap("btn_confirm_baking")
+            app.wait_for("btn_finish_bake")
+
+        self.check_photos("section_dough", "btn_finish_bake", "btn_open_archive", open_plan, "saved_plan_card", "btn_start_baking", make)
+
+    def test_photo_of_a_recipe_becomes_its_picture_in_english(self):
+        self.check_recipe_photos("en-US")
+
+    def test_photo_of_a_recipe_becomes_its_picture_in_polish(self):
+        self.check_recipe_photos("pl-PL")
+
+    def check_recipe_photos(self, locale: str):
+        app = self.app
+        app.start_fresh(locale)
+        app.share("# Orzotto\nservings: 8\n## Ingredients\n- Barley | 500 g | main\n## Steps\n1. Cook | Cook it slowly.")
+        app.wait_for("preview_content")
+        app.tap("btn_continue_in_editor")
+        app.tap("btn_save_recipe")
+
+        def open_recipes():
+            app.tap("section_recipes")
+            app.tap("recipe_tab_recipes")
+            app.wait_for("recipe_card")
+
+        def make():
+            app.tap("btn_plan_recipe")
+            app.tap("btn_confirm_plan")
+            app.wait_for("btn_finish_planned")
+
+        app.tap("recipe_card")
+        make()
+        self.check_photos("section_recipes", "btn_finish_planned", "btn_open_recipe_archive", open_recipes, "recipe_card", "btn_plan_recipe", make)
+
+    def check_photos(self, section: str, finish: str, archive: str, open_list, card: str, start: str, make):
+        """Finishes what is open with two photos, and follows them everywhere until both are deleted.
+
+        :param open_list: shows the list with the plan or recipe, which is a [card].
+        :param start: the button on its screen that [make] uses to make it once more.
+        """
+        app = self.app
+        app.add_pictures(MAGENTA, CYAN)
+        self.addCleanup(app.remove_pictures, MAGENTA, CYAN)
+
+        def leave_to(tag: str):
+            for _ in range(3):
+                if not app.is_shown(tag):
+                    app.tap("btn_back")
+                    time.sleep(1)
+            app.wait_for(tag)
+
+        def open_archived():
+            leave_to(section)
+            app.tap(section)
+            app.tap(archive)
+            app.wait_for("archive_card")
+
+        def expect_picture(color):
+            leave_to(section)
+            open_list()
+            app.expect_color(card, color)
+            app.tap(card)
+            app.wait_for(start)
+            app.expect_color("header_photo", color)
+
+        def delete(photo: str):
+            app.tap(photo)
+            app.tap("btn_delete_photo")
+            app.tap("btn_confirm_delete_photo")
+
+        # One is added by mistake, and the others are still there after Android ends the app.
+        app.tap(finish)
+        app.tap("btn_choose_photo")
+        app.pick_photos(CYAN)
+        app.wait_for("added_photo_1")
+        app.tap("btn_remove_photo_1")
+        app.wait_until_gone("added_photo_1")
+        app.tap("btn_choose_photo")
+        app.pick_photos(MAGENTA, CYAN)
+        app.scroll_to("added_photo_2")
+        app.return_after_process_death()
+        app.scroll_to("added_photo_2")
+        app.tap("btn_confirm_finish")
+        app.wait_until_gone("btn_confirm_finish")
+
+        # The first is the main photo, and so the picture.
+        open_archived()
+        app.expect_color("archive_card", MAGENTA)
+        app.tap("archive_card")
+        app.expect_color("photo_main", MAGENTA)
+        app.expect_color("photo_2", CYAN)
+        expect_picture(MAGENTA)
+
+        # The other becomes the picture everywhere, and the archive keeps its main photo.
+        open_archived()
+        app.tap("archive_card")
+        app.tap("photo_2")
+        app.expect_color("photo_pages", CYAN)
+        app.tap("btn_use_photo")
+        app.wait_until(lambda: app.attribute("btn_use_photo", "checked") == "true", "the photo to be the picture")
+        app.tap("btn_close_photo")
+        app.expect_color("photo_main", MAGENTA)
+        expect_picture(CYAN)
+        make()
+        app.expect_color("header_photo", CYAN)
+        leave_to("section_home")
+        app.tap("section_home")
+        app.expect_color("home_list", CYAN)
+        app.tap("home_shopping_card")
+        app.expect_color("shopping_list", CYAN)
+        app.restart()
+        expect_picture(CYAN)
+
+        # Then it becomes the main photo too, and once it is deleted, the one that is left is both.
+        open_archived()
+        app.tap("archive_card")
+        app.tap("photo_2")
+        app.tap("btn_main_photo")
+        app.wait_until(lambda: app.attribute("btn_main_photo", "checked") == "true", "the photo to be the main one")
+        app.tap("btn_close_photo")
+        app.expect_color("photo_main", CYAN)
+        delete("photo_main")
+        app.tap("btn_close_photo")
+        app.expect_color("photo_main", MAGENTA)
+        expect_picture(MAGENTA)
+
+        # Without photos, the icons are back.
+        open_archived()
+        app.tap("archive_card")
+        delete("photo_main")
+        app.wait_until_gone("photo_main")
+        leave_to(section)
+        open_list()
+        app.wait_until(lambda: not app.shows_picture(), "the icon to replace the photo")
+        app.tap(card)
+        app.wait_for(start)
+        self.assertFalse(app.is_shown("header_photo"))
 
 
 def package_of(apk: Path) -> str:

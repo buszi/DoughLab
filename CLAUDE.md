@@ -92,7 +92,7 @@ Pass several tasks to one `./gradlew` call rather than starting several: paralle
 python3 e2e/mvp_smoke_test.py --udid <emulator>  # whole test app through Appium, on a clean install
 ```
 
-The end-to-end tests delete the app's data, so run them on a separate emulator, never on the one with the user's plans. Start one with `-read-only -port <port>`, which leaves the saved image alone, and check that it is yours and running before using it: if the user's own emulator is open, it won't start. Update them when a flow or test tag they use changes. Swipe between tabs with `swipe_sideways`. In a long list, use `scroll_in` instead of `scroll_to`, which starts from the top each time.
+The end-to-end tests delete the app's data, so run them on a separate emulator, never on the one with the user's plans. Start one with `-read-only -port <port>`, which leaves the saved image alone, and check that it is yours and running before using it: if the user's own emulator is open, it won't start. Update them when a flow or test tag they use changes. Swipe between tabs with `swipe_sideways`. After tapping a tab, wait for something on its page before tapping there, because a scroll stops pages that are still moving. Photos are tested with pictures of one colour that the app never uses (`add_pictures`, `pick_photos`), which `expect_color` looks for on the screen. In a long list, use `scroll_in` instead of `scroll_to`, which starts from the top each time.
 
 Appium skips installing an APK whose `versionCode` is already on the device, so it silently tests an old build. Set `appium:enforceAppInstall` to true, or run `:androidApp:installDebug` first.
 
