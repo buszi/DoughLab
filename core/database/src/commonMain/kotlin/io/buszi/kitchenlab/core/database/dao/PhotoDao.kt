@@ -3,6 +3,8 @@ package io.buszi.kitchenlab.core.database.dao
 import androidx.room3.Dao
 import androidx.room3.Query
 import androidx.room3.Transaction
+import androidx.room3.Upsert
+import io.buszi.kitchenlab.core.database.entity.PhotoEntity
 import io.buszi.kitchenlab.core.database.entity.PhotoOfDish
 import kotlinx.coroutines.flow.Flow
 
@@ -88,4 +90,20 @@ interface PhotoDao {
 
     @Query("DELETE FROM photo WHERE id = :photoId")
     suspend fun delete(photoId: String)
+
+    /** Unless the server knows it: the deletion would be sent there, though only the file is missing. */
+    @Query("DELETE FROM photo WHERE id = :photoId AND id NOT IN (SELECT itemId FROM sync_state WHERE kind = 'photo')")
+    suspend fun deleteIfNotSynced(photoId: String)
+
+    /** Does nothing if the bake or planned recipe isn't there. */
+    @Transaction
+    suspend fun saveIfOwned(photo: PhotoEntity) {
+        if (hasOwner(photo.bakeId, photo.plannedRecipeId)) upsert(photo)
+    }
+
+    @Query("SELECT EXISTS (SELECT 1 FROM saved_plan WHERE id = :bakeId) OR EXISTS (SELECT 1 FROM planned_recipe WHERE id = :plannedRecipeId)")
+    suspend fun hasOwner(bakeId: String?, plannedRecipeId: String?): Boolean
+
+    @Upsert
+    suspend fun upsert(photo: PhotoEntity)
 }

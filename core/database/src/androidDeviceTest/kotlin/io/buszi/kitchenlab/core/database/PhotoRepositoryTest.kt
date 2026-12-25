@@ -9,6 +9,9 @@ import io.buszi.kitchenlab.core.database.repository.PhotoRepository
 import io.buszi.kitchenlab.core.database.repository.PlanRepository
 import io.buszi.kitchenlab.core.database.repository.PlannedRecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeRepository
+import io.buszi.kitchenlab.core.database.sync.SyncKind
+import io.buszi.kitchenlab.core.database.sync.SyncStore
+import io.buszi.kitchenlab.core.database.sync.SyncedItem
 import io.buszi.kitchenlab.core.model.photo.DishPhoto
 import io.buszi.kitchenlab.core.model.photo.DishPictures
 import io.buszi.kitchenlab.core.model.photo.PhotoChange
@@ -205,6 +208,17 @@ class PhotoRepositoryTest : DatabaseTest() {
         File(context.filesDir, "photos").deleteRecursively()
         photos.cleanUp()
         assertEquals(emptyList(), of(owner))
+    }
+
+    @Test
+    fun cleaningUpKeepsAPhotoThatTheServerKnows() = runBlocking {
+        val owner = cook(createRecipe(), 1)
+        val photo = copy()
+        photos.add(owner, listOf(photo))
+        app.koin.get<SyncStore>().saveSynced(listOf(SyncedItem(SyncKind.PHOTO, photo, owner.id, "hash", 1)), emptyList(), latestRevision = 1)
+        File(files.pathOf(photo)).delete()
+        photos.cleanUp()
+        assertEquals(listOf(photo), of(owner).map { it.id })
     }
 
     @Test

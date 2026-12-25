@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.core.sync
 
+import io.buszi.kitchenlab.core.syncmodel.PullResponse
 import io.buszi.kitchenlab.core.syncmodel.PushRequest
 import io.buszi.kitchenlab.core.syncmodel.PushResponse
 import io.buszi.kitchenlab.core.syncmodel.ServerStatus
@@ -9,6 +10,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.parameter
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
@@ -43,6 +45,12 @@ internal class SyncApi(httpClient: HttpClient) {
         method = HttpMethod.Post
         contentType(ContentType.Application.Json)
         setBody(request)
+    }
+
+    /** @param since the revision after which to start. */
+    suspend fun pull(address: SyncAddress, since: Long): PullResponse = call(address, "/v1/changes") {
+        method = HttpMethod.Get
+        parameter("since", since)
     }
 
     private suspend inline fun <reified T> call(address: SyncAddress, path: String, crossinline block: HttpRequestBuilder.() -> Unit): T = try {

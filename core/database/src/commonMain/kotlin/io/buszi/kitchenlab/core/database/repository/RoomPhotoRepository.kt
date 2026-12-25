@@ -74,7 +74,7 @@ internal class RoomPhotoRepository(
         // The rows first: a photo added in between then has a file, but no row here, and is too new to be deleted.
         val added = dao.ids().toSet()
         val savedAt = files.savedAt() ?: return
-        for (photoId in added - savedAt.keys) dao.delete(photoId)
+        for (photoId in added - savedAt.keys) dao.deleteIfNotSynced(photoId)
         val oldest = clock.now() - 1.days
         files.delete(savedAt.filter { (photoId, at) -> photoId !in added && at < oldest }.keys)
     }

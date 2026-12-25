@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
+import androidx.room3.Upsert
 import io.buszi.kitchenlab.core.database.entity.TagEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -14,6 +15,9 @@ interface TagDao {
 
     @Query("SELECT * FROM tag WHERE builtInKey IS NULL")
     suspend fun ownTags(): List<TagEntity>
+
+    @Upsert
+    suspend fun upsertTag(tag: TagEntity)
 
     @Insert
     suspend fun insertTag(tag: TagEntity)

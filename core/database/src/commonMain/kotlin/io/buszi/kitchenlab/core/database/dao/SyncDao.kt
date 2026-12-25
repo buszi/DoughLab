@@ -72,6 +72,9 @@ interface SyncDao {
     @Query("DELETE FROM sync_state")
     suspend fun deleteStates()
 
+    @Query("UPDATE sync_server SET pulledRevision = :revision")
+    suspend fun setPulledRevision(revision: Long)
+
     @Query("UPDATE sync_server SET latestRevision = :revision")
     suspend fun setLatestRevision(revision: Long)
 }

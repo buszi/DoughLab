@@ -43,6 +43,17 @@ interface PlannedRecipeDao {
     @Query("SELECT * FROM planned_recipe WHERE id = :id")
     fun observe(id: String): Flow<PlannedRecipeWithChecks?>
 
+    /** Inserts or updates the planned recipe and replaces its ticks. */
+    @Transaction
+    suspend fun save(planned: PlannedRecipeEntity, checks: List<PlannedRecipeCheckEntity>) {
+        upsert(planned)
+        deleteChecks(planned.id)
+        for (check in checks) addCheck(check)
+    }
+
+    @Upsert
+    suspend fun upsert(planned: PlannedRecipeEntity)
+
     @Insert
     suspend fun insert(planned: PlannedRecipeEntity)
 

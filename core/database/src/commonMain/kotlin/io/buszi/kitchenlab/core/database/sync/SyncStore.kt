@@ -11,6 +11,19 @@ interface SyncStore {
 
     suspend fun syncedItems(): List<SyncedItem>
 
+    /** Nothing else changes the database meanwhile, and nothing in [block] is saved if it fails. */
+    suspend fun <T> inTransaction(block: suspend () -> T): T
+
+    /**
+     * Puts the items in place of those on the phone. A photo is left out if what it belongs to isn't here.
+     *
+     * @return those that can't be read and so were left alone.
+     */
+    suspend fun apply(received: List<ReceivedItem>): List<ReceivedItem>
+
+    /** @param revision up to which everything on the server is known now. */
+    suspend fun savePulled(revision: Long)
+
     suspend fun server(): KnownServer
 
     /** Forgets what the server has, because it is another one or has lost data. */

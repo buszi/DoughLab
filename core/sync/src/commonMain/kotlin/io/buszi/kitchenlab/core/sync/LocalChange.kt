@@ -28,7 +28,7 @@ internal sealed interface LocalChange {
             val present = items.mapTo(mutableSetOf()) { it.kind to it.id }
             val deleted = syncedItems.filter { it.kind to it.id !in present }.map(::Deleted)
             val saved = items.mapNotNull { item ->
-                val hash = sha1(item.content.encodeToByteArray()).toHexString()
+                val hash = item.hash()
                 val known = synced[item.kind to item.id]
                 if (known?.hash == hash) null else Saved(item, hash, known)
             }
@@ -36,3 +36,5 @@ internal sealed interface LocalChange {
         }
     }
 }
+
+internal fun SyncItem.hash(): String = sha1(content.encodeToByteArray()).toHexString()

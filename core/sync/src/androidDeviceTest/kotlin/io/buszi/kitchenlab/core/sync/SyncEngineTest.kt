@@ -21,6 +21,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -41,6 +43,7 @@ class SyncEngineTest {
     private val address = SyncAddress("https://example.com", FakeServer.KEY)
     private lateinit var app: KoinApplication
     private val database get() = app.koin.get<AppDatabase>()
+    private val store get() = app.koin.get<SyncStore>()
     private val engine get() = app.koin.get<SyncEngine>()
 
     @Before
@@ -179,6 +182,98 @@ class SyncEngineTest {
         assertFalse(java.io.IOException("No network").isCertificateProblem())
         assertFalse("secret" in SyncAddress("https://example.com", "secret").toString())
     }
+
+    @Test
+    fun restoresEverythingOnANewPhone() = runBlocking {
+        addOneOfEach()
+        sync()
+        // The tag now comes after the recipe that has it.
+        database.tagDao().renameOwnTag("own", "Weekend")
+        sync()
+        val items = store.items().toSet()
+        server.pageSize = 2
+
+        useNewPhone()
+        server.lostPage = server.pageCount + 2
+        assertEquals(SyncResult.Failed(SyncFailure.UNREACHABLE), engine.sync(address))
+        assertEquals(emptyList(), store.items())
+
+        val sent = server.requests.size
+        sync()
+        assertEquals(items, store.items().toSet())
+        assertEquals(setOf("own", "soup"), database.syncDao().recipes().single().tags.map { it.id }.toSet())
+        // Nothing of it looks changed, so nothing goes back.
+        sync()
+        assertEquals(sent, server.requests.size)
+    }
+
+    @Test
+    fun bringsWhatChangedOnTheServer() = runBlocking {
+        addOneOfEach()
+        addRecipe("both")
+        sync()
+        val sent = server.requests.size
+        server.change("recipe", "recipe") { JsonObject(it + ("title" to JsonPrimitive("Changed")) + ("later" to JsonPrimitive(1))) }
+        server.change("plan", "bake") { JsonObject(it + ("title" to JsonPrimitive("Saturday"))) }
+        server.change("topping_set", "set") { null }
+        sync()
+        assertEquals("Changed", titleOf("recipe"))
+        val bake = database.syncDao().plans().single()
+        assertEquals(listOf("Saturday", "Basil"), listOf(bake.plan.title, bake.ingredients.single().name))
+        assertEquals("photo", database.syncDao().photos().single().id)
+        assertEquals(emptyList(), database.syncDao().toppingSets())
+        assertEquals(sent, server.requests.size)
+
+        // The phone's own change wins over one it didn't know of, also over a deletion.
+        database.recipeDao().updateContent("both", "Mine", "{}", 9)
+        database.recipeDao().updateContent("recipe", "Mine too", "{}", 9)
+        server.change("recipe", "both") { JsonObject(it + ("title" to JsonPrimitive("Theirs"))) }
+        server.change("recipe", "recipe") { null }
+        sync()
+        assertEquals(listOf("Mine", "Mine too"), listOf(titleOf("both"), titleOf("recipe")))
+        assertEquals("Mine", server.contentOf("recipe", "both").getValue("title").jsonPrimitive.content)
+        assertEquals("Mine too", server.contentOf("recipe", "recipe").getValue("title").jsonPrimitive.content)
+    }
+
+    @Test
+    fun addsWhatIsOnTheServerToAnAppInUse() = runBlocking {
+        addRecipe("r1")
+        sync()
+        useNewPhone()
+        addRecipe("r2")
+        sync()
+        assertEquals(setOf("r1", "r2"), store.items().map { it.id }.toSet())
+        assertEquals(setOf("r1", "r2"), server.documents.keys.map { it.second }.toSet())
+    }
+
+    @Test
+    fun leavesNewerFormatsAloneUntilItCanReadThem() = runBlocking {
+        addOneOfEach()
+        addRecipe("r1")
+        sync()
+        server.change("plan", "bake", formatVersion = 2) { it }
+        server.change("recipe", "r1") { JsonObject(it - "title") }
+        server.change("recipe", "recipe") { JsonObject(it + ("title" to JsonPrimitive("Changed"))) }
+        val documents = server.documents.toMap()
+        useNewPhone()
+        repeat(2) { assertEquals(SyncResult.Done(refusedCount = 3), engine.sync(address)) }
+        assertEquals(setOf("recipe", "planned", "own", "set"), store.items().map { it.id }.toSet())
+        assertEquals(documents, server.documents)
+
+        // As if the app was updated.
+        server.documents.replaceAll { key, document -> if (key.second == "bake") document.copy(formatVersion = 1) else document }
+        assertEquals(SyncResult.Done(refusedCount = 1), engine.sync(address))
+        assertEquals(setOf("recipe", "planned", "own", "set", "bake", "photo"), store.items().map { it.id }.toSet())
+    }
+
+    /** With an empty app. */
+    private fun useNewPhone() {
+        stop()
+        context.deleteDatabase("kitchenlab.db")
+        start()
+    }
+
+    private suspend fun titleOf(recipeId: String) = database.syncDao().recipes().single { it.recipe.id == recipeId }.recipe.title
 
     private suspend fun sync() = assertEquals(SyncResult.Done(refusedCount = 0), engine.sync(address))
 

@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
+import androidx.room3.Upsert
 import io.buszi.kitchenlab.core.database.entity.RecipeEntity
 import io.buszi.kitchenlab.core.database.entity.RecipeWithTags
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +38,17 @@ interface RecipeDao {
         }
         return changed
     }
+
+    /** Inserts or updates the recipe and replaces its tags. */
+    @Transaction
+    suspend fun saveRecipe(recipe: RecipeEntity, tagIds: Set<String>) {
+        upsertRecipe(recipe)
+        deleteTags(recipe.id)
+        addTags(recipe.id, tagIds)
+    }
+
+    @Upsert
+    suspend fun upsertRecipe(recipe: RecipeEntity)
 
     @Insert
     suspend fun insertRecipe(recipe: RecipeEntity)

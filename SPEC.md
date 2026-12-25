@@ -289,7 +289,7 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 * **Files:** `PhotoFiles` (`:core:model`, implemented in `:core:database`) keeps a copy as a JPEG, upright, at most 2048 px on its longer side and without the original's metadata, such as the location. The original is never changed. A photo is copied as soon as it is chosen and belongs to the item only once the sheet is confirmed. `PhotoRepository.cleanUp` runs when the app is opened: it deletes files that belong to nothing and are over a day old, and forgets photos whose file is missing, as after restoring a cloud backup.
 * **Backup:** photos are excluded from Android's cloud backup (`data_extraction_rules.xml`), because it stops for the whole app above 25 MB. They are copied when moving directly to another phone.
 
-### 5.10 Backup and Sync (Phase 22: the server, sending and the sync screen so far)
+### 5.10 Backup and Sync (Phase 22: all but the photo files so far)
 
 * **Whose data:** the phone stays the source of truth and works fully offline. Features keep using the same repositories.
 * **Server:** Ktor with JetBrains Exposed on one SQLite file, and a photo folder. The queries avoid anything only SQLite has, so that Postgres stays possible.
@@ -299,6 +299,9 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 * **Formats:** a document has a format version. An app too old for it leaves it alone and doesn't overwrite it.
 * **When it syncs:** `SyncManager` syncs each time the app opens and has WorkManager do it 5 seconds after the last change, or once there is a network, also if the app was closed meanwhile. A daily sync notices a server that stopped working. The address, key and result of the last sync are in the preferences file `sync`, which is left out of the cloud backup.
 * **Finding changes:** the phone compares a hash of each item with that of the last sync, so no DAO has to report changes.
+* **Restoring:** every sync first downloads what changed on the server, so a new phone gets everything the first time. The app downloads all of it before changing anything and saves it in one transaction, because a recipe may come before its tags, so an interrupted download changes nothing.
+* **Changed on both sides:** the phone's version stays and is sent, and the server keeps the other one in its history. The same goes for an item deleted on one side and changed on the other.
+* **Newer formats:** a document that this version of the app can't read is left alone, together with what belongs to it. The sync screen counts them, and each sync downloads again from the first of them, so an updated app gets them.
 * **Deleting:** only an explicit deletion mark deletes anything, never something that is missing. If the server is empty, new or restored from an old copy, the phone sends everything again.
 * **History:** the server keeps old versions and deleted items for 90 days, with their photos.
 * **When:** on opening the app, shortly after a change and in the background through WorkManager. Photos wait for Wi-Fi unless the user sends them at once.

@@ -11,9 +11,9 @@ import io.buszi.kitchenlab.core.database.sync.document.ToppingSetDocument
 import kotlinx.serialization.json.Json
 
 /** Leaves out fields that have their default, so a new one doesn't make every item look changed. */
-private val documentJson = Json { ignoreUnknownKeys = true }
+internal val documentJson = Json { ignoreUnknownKeys = true }
 
-/** Lists have a fixed order, because an item that didn't change must give the same text. */
+/** [toEntity] is the opposite. Lists have a fixed order, because an item that didn't change must give the same text. */
 internal fun DatabaseSnapshot.toSyncItems(): List<SyncItem> =
     plans.map { (plan, ingredients) ->
         val document = PlanDocument(
