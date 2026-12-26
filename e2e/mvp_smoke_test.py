@@ -1167,6 +1167,8 @@ tags: dinner, vegetarian
         app.tap("portion_2")
         app.tap("btn_create_toppings")
         app.type("input_toppings_name", "Funghi")
+        # Typing in the next field before this one is drawn would undo it.
+        app.expect_text("input_toppings_name", "Funghi")
         app.type("topping_0_name", "Porcini")
         app.type("topping_0_grams", "45")
         app.tap("btn_save_toppings")
