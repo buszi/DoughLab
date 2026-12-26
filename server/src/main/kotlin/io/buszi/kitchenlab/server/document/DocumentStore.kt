@@ -8,6 +8,7 @@ import io.buszi.kitchenlab.core.syncmodel.PushRequest
 import io.buszi.kitchenlab.core.syncmodel.PushResponse
 import io.buszi.kitchenlab.core.syncmodel.PushResult
 import io.buszi.kitchenlab.core.syncmodel.ServerStatus
+import io.buszi.kitchenlab.server.photo.PhotoKey
 import java.io.File
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -20,6 +21,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.*
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.sqlite.SQLiteConfig
 import org.sqlite.SQLiteDataSource
@@ -28,19 +30,18 @@ import org.sqlite.SQLiteDataSource
  * The documents of all spaces with their history. Nothing is kept in memory, because the commands for whoever runs the
  * server work on the same file while it is running.
  */
-class DocumentStore(file: File, private val clock: Clock) {
+class DocumentStore(file: File, private val clock: Clock) : AutoCloseable {
 
-    private val database = Database.connect(
-        SQLiteDataSource(
-            SQLiteConfig().apply {
-                setJournalMode(SQLiteConfig.JournalMode.WAL)
-                setSynchronous(SQLiteConfig.SynchronousMode.FULL)
-                // Takes the write lock at once. A transaction that first reads could otherwise fail when it starts to write.
-                setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE)
-                busyTimeout = 10_000
-            },
-        ).apply { url = "jdbc:sqlite:${file.path}" },
-    )
+    private val source = SQLiteDataSource(
+        SQLiteConfig().apply {
+            setJournalMode(SQLiteConfig.JournalMode.WAL)
+            setSynchronous(SQLiteConfig.SynchronousMode.FULL)
+            // Takes the write lock at once. A transaction that first reads could otherwise fail when it starts to write.
+            setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE)
+            busyTimeout = 10_000
+        },
+    ).apply { url = "jdbc:sqlite:${file.path}" }
+    private val database = Database.connect(source)
 
     init {
         transaction(database) { SchemaUtils.create(SpaceTable, DocumentTable, HistoryTable) }
@@ -131,6 +132,35 @@ class DocumentStore(file: File, private val clock: Clock) {
             }
             .mapTo(mutableSetOf()) { it[DocumentTable.documentId] }
     }
+
+    suspend fun isEmpty(): Boolean = inTransaction { DocumentTable.selectAll().limit(1).empty() }
+
+    /** All photos that are in use or can still be brought back. */
+    suspend fun photos(): Set<PhotoKey> = inTransaction {
+        listOf(DocumentTable, HistoryTable).flatMapTo(mutableSetOf()) { table ->
+            table.select(table.space, table.documentId)
+                .where { (table.kind eq PHOTO_KIND) and table.content.isNotNull() }
+                .map { PhotoKey(it[table.space], it[table.documentId]) }
+        }
+    }
+
+    /**
+     * Writes everything as it is now into a database of its own, also while something else is being saved. Only SQLite can
+     * do this, and it can't run in a transaction.
+     *
+     * @param target a file that doesn't exist yet.
+     */
+    suspend fun copyTo(target: File): Unit = withContext(Dispatchers.IO) {
+        source.connection.use { connection ->
+            connection.prepareStatement("VACUUM INTO ?").use {
+                it.setString(1, target.path)
+                it.execute()
+            }
+        }
+    }
+
+    /** Needed only for a store that is used for a moment, such as one opened from a copy. */
+    override fun close() = TransactionManager.closeAndUnregister(database)
 
     private suspend fun <T> inTransaction(block: () -> T): T = withContext(Dispatchers.IO) { transaction(database) { block() } }
 

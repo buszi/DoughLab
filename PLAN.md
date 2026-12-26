@@ -1061,7 +1061,7 @@ What was made once can be made again straight from the archive, the server's dat
 
 ### Task 23.2: Server Copies (`:server`)
 
-* \[ \] **Task 23.2 Complete**
+* \[x\] **Task 23.2 Complete**
 * **Scope:**
   * Before anything else, checking that a maintained `age` library exists for the server.
   * A consistent, compressed and encrypted copy of the database once a day while the server runs, with the date in its name. Each photo is encrypted once into a file of its own, and its copy goes only when none of the 7 needs it. A file gets its final name only when it is complete.

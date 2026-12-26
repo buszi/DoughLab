@@ -4,8 +4,15 @@ import java.io.File
 
 /**
  * @property spaces the data of each key by its name. Another key under the same name opens the same data.
+ * @property backupKey locks the copies of the data in [backupFolder]. Without it, none are made.
  */
-class ServerConfig(val port: Int, val dataFolder: File, val spaces: Map<String, SpaceKey>) {
+class ServerConfig(
+    val port: Int,
+    val dataFolder: File,
+    val spaces: Map<String, SpaceKey>,
+    val backupFolder: File,
+    val backupKey: String?,
+) {
 
     companion object {
         /** @throws IllegalArgumentException if something is wrong, with a message for whoever runs the server. */
@@ -13,6 +20,10 @@ class ServerConfig(val port: Int, val dataFolder: File, val spaces: Map<String, 
             port = environment["KITCHENLAB_PORT"]?.let { requireNotNull(it.toIntOrNull()) { "KITCHENLAB_PORT must be a number" } } ?: 8080,
             dataFolder = File(environment["KITCHENLAB_DATA"] ?: "/data"),
             spaces = parseKeys(environment["KITCHENLAB_KEYS"].orEmpty()),
+            backupFolder = File(environment["KITCHENLAB_BACKUPS"] ?: "/backups"),
+            backupKey = environment["KITCHENLAB_BACKUP_KEY"]?.trim()?.takeIf { it.isNotEmpty() }?.also {
+                require(it.length >= MIN_KEY_LENGTH) { "KITCHENLAB_BACKUP_KEY must have at least $MIN_KEY_LENGTH characters. Make one with: openssl rand -hex 32" }
+            },
         )
 
         private fun parseKeys(text: String): Map<String, SpaceKey> {

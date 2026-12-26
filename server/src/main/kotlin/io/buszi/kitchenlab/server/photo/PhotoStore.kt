@@ -18,6 +18,15 @@ class PhotoStore(private val folder: File) {
 
     suspend fun ids(space: String): List<String> = withContext(Dispatchers.IO) { files(space).map { it.nameWithoutExtension } }
 
+    /** The photos of all spaces, also of one whose key was removed. */
+    suspend fun all(): List<PhotoKey> = withContext(Dispatchers.IO) {
+        if (!folder.exists()) return@withContext emptyList()
+        val spaces = folder.listFiles { file -> file.isDirectory } ?: throw IOException("Can't read $folder")
+        spaces.flatMap { space ->
+            files(space.name).map { PhotoKey(space.name, it.nameWithoutExtension) }
+        }
+    }
+
     /**
      * @param size what the sender announced, to notice a photo that didn't arrive whole.
      * @return false if it isn't whole or isn't a JPEG.
@@ -39,6 +48,9 @@ class PhotoStore(private val folder: File) {
             unfinished.delete()
         }
     }
+
+    /** Where to write a photo that is known to be whole. */
+    fun newFile(photo: PhotoKey): File = fileOf(photo.space, photo.id).also { it.parentFile.mkdirs() }
 
     /** Deletes the photos that aren't in [idsToKeep], unless they came after [time]: their documents may still be on the way. */
     suspend fun deleteExcept(space: String, idsToKeep: Set<String>, time: Instant): Int = withContext(Dispatchers.IO) {

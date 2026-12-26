@@ -23,4 +23,18 @@ class ServerConfigTest {
             assertFailsWith<IllegalArgumentException>(keys) { ServerConfig.from(mapOf("KITCHENLAB_KEYS" to keys)) }
         }
     }
+
+    @Test
+    fun makesCopiesOnlyWithALongKey() {
+        fun keyFrom(text: String?) = ServerConfig.from(
+            buildMap {
+                put("KITCHENLAB_KEYS", "app:$key")
+                text?.let { put("KITCHENLAB_BACKUP_KEY", it) }
+            },
+        ).backupKey
+        assertEquals(null, keyFrom(null))
+        assertEquals(null, keyFrom(" "))
+        assertEquals(otherKey, keyFrom(otherKey))
+        assertFailsWith<IllegalArgumentException> { keyFrom("short") }
+    }
 }

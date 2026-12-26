@@ -27,6 +27,7 @@ dependencies {
     implementation(project(":core:syncmodel"))
     implementation(libs.exposed.core)
     implementation(libs.exposed.jdbc)
+    implementation(libs.kage)
     implementation(libs.ktor.serialization.json)
     implementation(libs.ktor.server.auth)
     implementation(libs.ktor.server.bodyLimit)

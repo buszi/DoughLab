@@ -8,5 +8,8 @@ services:
     environment:
       # name:key, with 32 characters or more. Make each with: openssl rand -hex 32
       KITCHENLAB_KEYS: "app:PASTE_A_KEY_HERE,test:PASTE_ANOTHER_KEY_HERE"
+      # Locks the daily copies in ./backups. Keep it somewhere else too: without it, nobody can open them.
+      KITCHENLAB_BACKUP_KEY: "PASTE_A_THIRD_KEY_HERE"
     volumes:
       - ./data:/data
+      - ./backups:/backups
