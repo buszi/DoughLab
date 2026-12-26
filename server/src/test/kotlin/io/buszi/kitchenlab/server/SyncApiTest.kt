@@ -1,14 +1,23 @@
 package io.buszi.kitchenlab.server
 
 import io.buszi.kitchenlab.core.syncmodel.DocumentChange
+import io.buszi.kitchenlab.core.syncmodel.ItemKey
+import io.buszi.kitchenlab.core.syncmodel.ItemKeys
 import io.buszi.kitchenlab.core.syncmodel.PHOTO_KIND
 import io.buszi.kitchenlab.core.syncmodel.PhotoList
 import io.buszi.kitchenlab.core.syncmodel.PullResponse
 import io.buszi.kitchenlab.core.syncmodel.PushOutcome
 import io.buszi.kitchenlab.core.syncmodel.PushRequest
 import io.buszi.kitchenlab.core.syncmodel.PushResponse
+import io.buszi.kitchenlab.core.syncmodel.ServerStatus
+import io.buszi.kitchenlab.core.syncmodel.TrashItem
+import io.buszi.kitchenlab.core.syncmodel.TrashList
+import io.buszi.kitchenlab.server.backup.CopyFolder
+import io.buszi.kitchenlab.server.backup.CopyLock
+import io.buszi.kitchenlab.server.backup.DailyCopy
 import io.buszi.kitchenlab.server.config.SpaceKey
 import io.buszi.kitchenlab.server.document.DocumentStore
+import io.buszi.kitchenlab.server.photo.PhotoKey
 import io.buszi.kitchenlab.server.photo.PhotoStore
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -42,6 +51,7 @@ class SyncApiTest {
     private val clock = TestClock()
     private val documents = DocumentStore(File(folder, "test.db"), clock)
     private val photos = PhotoStore(File(folder, "photos"))
+    private val copyFolder = File(folder, "backups")
     private val cleanUp = CleanUp(documents, photos, setOf("app", "test"), clock)
 
     @AfterTest
@@ -52,7 +62,7 @@ class SyncApiTest {
     @Test
     fun needsTheRightKey() = test { client ->
         assertEquals(HttpStatusCode.OK, client.get("/health").status)
-        for (path in listOf("/v1/status", "/v1/changes", "/v1/photos", "/v1/photos/p1")) {
+        for (path in listOf("/v1/status", "/v1/changes", "/v1/photos", "/v1/photos/p1", "/v1/trash")) {
             assertEquals(HttpStatusCode.Unauthorized, client.get(path).status, path)
             assertEquals(HttpStatusCode.Unauthorized, client.get(path) { bearerAuth("wrong") }.status, path)
         }
@@ -129,6 +139,78 @@ class SyncApiTest {
     }
 
     @Test
+    fun listsTheTrashWithPhotosUnderTheirItem() = test { client ->
+        client.push(BAKE, photo("p1"), photo("p2"), recipe("r1", "Bread"), recipe("kept", "Soup"))
+        client.delete(photo("p1"))
+        client.delete(BAKE, photo("p2").copy(parentId = null))
+        client.delete(recipe("r1", ""))
+        val trash = client.trash()
+        assertEquals(listOf("r1" to emptyList(), "b1" to listOf("p2"), "p1" to emptyList()), trash.map { it.id to it.photoIds })
+        assertEquals(listOf(title("Bread"), title("Pizza"), title("p1")), trash.map { it.content })
+        assertEquals("b1", trash.last().parentId)
+        assertEquals(clock.time.toEpochMilliseconds(), trash.first().deletedAtEpochMillis)
+        assertEquals(emptyList(), client.trash(TEST_KEY))
+    }
+
+    @Test
+    fun bringsBackFromTheTrash() = test { client ->
+        client.push(BAKE, photo("p1"), photo("p2"), photo("p3"), recipe("r1", "Bread"), recipe("r2", "Soup"))
+        client.delete(photo("p1"))
+        client.delete(photo("p3"))
+        client.delete(BAKE, photo("p2"))
+        client.delete(recipe("r1", ""))
+        client.delete(recipe("r2", ""))
+        assertEquals(listOf("r1"), client.restore(ItemKey("recipe", "r1")))
+        assertEquals(emptyList(), client.restore(ItemKey("recipe", "r1")))
+        assertEquals(emptyList(), client.restore(ItemKey("plan", "r2")))
+        assertEquals(emptyList(), client.restore(ItemKey("recipe", "r2"), key = TEST_KEY))
+        // A photo that was deleted before its bake needs the bake.
+        assertEquals(listOf("b1", "p1", "p2"), client.restore(ItemKey(PHOTO_KIND, "p1")))
+        assertEquals(listOf("r2", "p3"), client.trash().map { it.id })
+        val current = client.pull().documents.associate { it.id to it.content }
+        assertEquals(listOf(title("Bread"), title("Pizza"), title("p1"), title("p2")), listOf("r1", "b1", "p1", "p2").map(current::get))
+    }
+
+    @Test
+    fun deletesForGoodOnlyWhatWasChosen() = test { client ->
+        val ids = listOf("p1", "p2", "kept", "single")
+        client.push(BAKE, photo("p1"), photo("p2"), photo("kept", parent = "b2"), photo("single", parent = "b2"), recipe("r1", "Old"), recipe("r2", "Soup"))
+        client.push(recipe("r1", "Bread", base = 6))
+        for (id in ids) client.putPhoto(id, JPEG)
+        for (space in listOf("app", "test")) photos.newFile(PhotoKey(space, "p1")).writeBytes(JPEG)
+        documents.push("test", PushRequest("phone", listOf(BAKE, BAKE.copy(content = null))))
+        client.delete(photo("p1"))
+        client.delete(BAKE, photo("p2"))
+        client.delete(photo("single", parent = "b2"))
+        client.delete(recipe("r1", ""))
+
+        // r2 isn't deleted, so nothing happens to it.
+        assertEquals(HttpStatusCode.NoContent, client.deleteForGood(ItemKey("plan", "b1"), ItemKey("recipe", "r1"), ItemKey("recipe", "r2")))
+        assertEquals(listOf("single"), client.trash().map { it.id })
+        assertEquals(listOf("b1"), client.trash(TEST_KEY).map { it.id })
+        assertEquals(setOf("kept", "single"), photos.ids("app").toSet())
+        assertEquals(listOf("p1"), photos.ids("test"))
+        assertEquals(emptyList(), client.restore(ItemKey("plan", "b1"), ItemKey("recipe", "r1")))
+        assertEquals(1, documents.photos().count { it.id == "single" })
+        val current = client.pull().documents.associate { it.id to it.content }
+        assertEquals(title("Soup"), current["r2"])
+        // Other devices still learn of the deletion.
+        assertEquals(setOf("b1", "p1", "p2", "single", "r1"), current.filterValues { it == null }.keys)
+        assertEquals(HttpStatusCode.BadRequest, client.deleteForGood(ItemKey(PHOTO_KIND, "../p1")))
+    }
+
+    @Test
+    fun saysWhenTheLastCopyWasMade() = test { client ->
+        suspend fun lastCopyDate() = client.get("/v1/status") { bearerAuth(KEY) }.body<ServerStatus>().lastCopyDate
+        // Not even a folder.
+        assertEquals(null, lastCopyDate())
+        client.push(recipe("r1", "Bread"))
+        copyFolder.mkdirs()
+        DailyCopy(documents, photos, CopyFolder(copyFolder, CopyLock(KEY)), File(folder, "copying"), clock).run()
+        assertEquals("2026-12-25", lastCopyDate())
+    }
+
+    @Test
     fun savesOnlyWholePhotosAndNeverChangesThem() = test { client ->
         assertEquals(HttpStatusCode.BadRequest, client.putPhoto("p1", "not a photo".toByteArray()))
         assertEquals(HttpStatusCode.NoContent, client.putPhoto("p1", JPEG))
@@ -169,7 +251,7 @@ class SyncApiTest {
     }
 
     private fun test(block: suspend (HttpClient) -> Unit) = testApplication {
-        application { syncApi(mapOf("app" to SpaceKey(KEY), "test" to SpaceKey(TEST_KEY)), documents, photos) }
+        application { syncApi(mapOf("app" to SpaceKey(KEY), "test" to SpaceKey(TEST_KEY)), documents, photos, CopyFolder(copyFolder, CopyLock(KEY))) }
         block(createClient { install(ContentNegotiation) { json() } })
     }
 
@@ -182,6 +264,25 @@ class SyncApiTest {
     private suspend fun HttpClient.pull(since: Long = 0, limit: Int = 100, key: String = KEY): PullResponse =
         get("/v1/changes?since=$since&limit=$limit") { bearerAuth(key) }.body()
 
+    /** In a request of its own, a minute after the last one. */
+    private suspend fun HttpClient.delete(vararg changes: DocumentChange) {
+        clock.time += 1.minutes
+        push(*changes.map { it.copy(content = null) }.toTypedArray())
+    }
+
+    private suspend fun HttpClient.trash(key: String = KEY): List<TrashItem> = get("/v1/trash") { bearerAuth(key) }.body<TrashList>().items
+
+    private suspend fun HttpClient.restore(vararg items: ItemKey, key: String = KEY): List<String> =
+        postItems("restore", items.toList(), key).body<ItemKeys>().items.map { it.id }
+
+    private suspend fun HttpClient.deleteForGood(vararg items: ItemKey): HttpStatusCode = postItems("delete", items.toList(), KEY).status
+
+    private suspend fun HttpClient.postItems(action: String, items: List<ItemKey>, key: String) = post("/v1/trash/$action") {
+        bearerAuth(key)
+        contentType(ContentType.Application.Json)
+        setBody(ItemKeys(items))
+    }
+
     private suspend fun HttpClient.putPhoto(id: String, photo: ByteArray): HttpStatusCode = put("/v1/photos/$id") {
         bearerAuth(KEY)
         setBody(photo)
@@ -189,11 +290,12 @@ class SyncApiTest {
 
     private fun recipe(id: String, title: String, base: Long = 0) = DocumentChange("recipe", id, null, 1, title(title), base)
 
-    private fun photo(id: String) = DocumentChange(PHOTO_KIND, id, parentId = "b1", 1, title(id), 0)
+    private fun photo(id: String, parent: String = "b1") = DocumentChange(PHOTO_KIND, id, parentId = parent, 1, title(id), 0)
 
     private fun title(title: String): JsonElement = buildJsonObject { put("title", JsonPrimitive(title)) }
 
     private companion object {
+        val BAKE = DocumentChange("plan", "b1", null, 1, buildJsonObject { put("title", JsonPrimitive("Pizza")) }, 0)
         val KEY = "k".repeat(32)
         val TEST_KEY = "t".repeat(32)
         val JPEG = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1, 2, 3)

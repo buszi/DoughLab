@@ -1,6 +1,7 @@
 package io.buszi.kitchenlab.server.document
 
 import io.buszi.kitchenlab.core.syncmodel.DocumentChange
+import io.buszi.kitchenlab.core.syncmodel.ItemKey
 import io.buszi.kitchenlab.core.syncmodel.PHOTO_KIND
 import io.buszi.kitchenlab.core.syncmodel.PullResponse
 import io.buszi.kitchenlab.core.syncmodel.PushOutcome
@@ -8,6 +9,7 @@ import io.buszi.kitchenlab.core.syncmodel.PushRequest
 import io.buszi.kitchenlab.core.syncmodel.PushResponse
 import io.buszi.kitchenlab.core.syncmodel.PushResult
 import io.buszi.kitchenlab.core.syncmodel.ServerStatus
+import io.buszi.kitchenlab.core.syncmodel.TrashItem
 import io.buszi.kitchenlab.server.photo.PhotoKey
 import java.io.File
 import kotlin.time.Clock
@@ -92,31 +94,63 @@ class DocumentStore(file: File, private val clock: Clock) : AutoCloseable {
         }
     }
 
+    /** Like [deletedItems], but for a device. Photos deleted together with their item are part of it. */
+    suspend fun trash(space: String): List<TrashItem> = inTransaction {
+        val deleted = deletedIn(space)
+        val byId = deleted.associateBy { it.id }
+        val (belonging, separate) = deleted.partition { it.isDeletedWith(byId[it.parentId]) }
+        val photoIds = belonging.filter { it.kind == PHOTO_KIND }.groupBy({ it.parentId }, { it.id })
+        separate.mapNotNull { item ->
+            val last = lastWithContent(space, item.kind, item.id) ?: return@mapNotNull null
+            val content = Json.parseToJsonElement(last.content ?: return@mapNotNull null)
+            TrashItem(item.kind, item.id, item.parentId, last.formatVersion, content, item.savedAt, photoIds[item.id].orEmpty())
+        }
+    }
+
     /**
-     * Brings back a deleted item and everything that belonged to it and was deleted in the same request.
+     * Brings back deleted items and everything that belonged to them and was deleted in the same request. One whose parent
+     * is deleted too brings that back as well, because it can't be anywhere without it.
      *
-     * @return the ids of what was brought back, empty if there is nothing to bring back.
+     * @return what was brought back, parents first, and empty if there is nothing to bring back.
      */
-    suspend fun restore(space: String, id: String): List<String> = inTransaction {
-        val item = DocumentTable.selectAll()
-            .where { (DocumentTable.space eq space) and (DocumentTable.documentId eq id) and DocumentTable.content.isNull() }
-            .firstOrNull()?.toVersion(DocumentTable)
-            ?: return@inTransaction emptyList()
-        val belonging = DocumentTable.selectAll()
-            .where {
-                (DocumentTable.space eq space) and (DocumentTable.parentId eq id) and
-                    (DocumentTable.savedAt eq item.savedAt) and DocumentTable.content.isNull()
-            }
-            .map { it.toVersion(DocumentTable) }
+    suspend fun restore(space: String, items: List<ItemKey>): List<ItemKey> = inTransaction {
+        val deleted = deletedIn(space)
+        val byId = deleted.associateBy { it.id }
+        val chosen = deleted.filter { it.key in items }
+        val parents = chosen.mapNotNull { byId[it.parentId] }
+        val belonging = deleted.filter { item -> (parents + chosen).any { item.isDeletedWith(it) } }
         var latest = statusOf(space).latestRevision
         val now = clock.now().toEpochMilliseconds()
-        val restored = (listOf(item) + belonging).mapNotNull { deleted ->
-            val last = lastWithContent(space, deleted.kind, deleted.id) ?: return@mapNotNull null
-            save(space, last.copy(revision = ++latest, deviceId = SERVER_DEVICE, savedAt = now), deleted)
-            deleted.id
+        val restored = (parents + chosen + belonging).distinct().mapNotNull { item ->
+            val last = lastWithContent(space, item.kind, item.id) ?: return@mapNotNull null
+            save(space, last.copy(revision = ++latest, deviceId = SERVER_DEVICE, savedAt = now), item)
+            item.key
         }
         setLatestRevision(space, latest)
         restored
+    }
+
+    /** For whoever runs the server, who sees only ids. */
+    suspend fun restore(space: String, id: String): List<String> {
+        val items = inTransaction { deletedIn(space).filter { it.id == id }.map { it.key } }
+        return restore(space, items).map { it.id }
+    }
+
+    /**
+     * Forgets the content of deleted items and of all deleted photos that belonged to them. That they were deleted stays
+     * known, for other devices. An item that isn't deleted, or no longer is, stays as it is.
+     *
+     * @return the photos whose files must go too.
+     */
+    suspend fun deleteForGood(space: String, items: List<ItemKey>): List<PhotoKey> = inTransaction {
+        val deleted = deletedIn(space)
+        val chosen = deleted.filter { it.key in items }
+        val chosenIds = chosen.mapTo(mutableSetOf()) { it.id }
+        val all = (chosen + deleted.filter { it.parentId in chosenIds }).distinct()
+        for (item in all) {
+            HistoryTable.deleteWhere { (HistoryTable.space eq space) and (kind eq item.kind) and (documentId eq item.id) }
+        }
+        all.filter { it.kind == PHOTO_KIND }.map { PhotoKey(space, it.id) }
     }
 
     suspend fun deleteHistoryBefore(time: Instant): Int = inTransaction {
@@ -180,6 +214,17 @@ class DocumentStore(file: File, private val clock: Clock) : AutoCloseable {
     private fun setLatestRevision(space: String, revision: Long) {
         SpaceTable.update({ SpaceTable.name eq space }) { it[latestRevision] = revision }
     }
+
+    /** The latest first, also those whose content is already forgotten. */
+    private fun deletedIn(space: String): List<StoredVersion> = DocumentTable.selectAll()
+        .where { (DocumentTable.space eq space) and DocumentTable.content.isNull() }
+        .orderBy(DocumentTable.savedAt to SortOrder.DESC, DocumentTable.revision to SortOrder.ASC)
+        .map { it.toVersion(DocumentTable) }
+
+    private val StoredVersion.key get() = ItemKey(kind, id)
+
+    /** Deleted in the same request, which everything saved at the same time comes from. */
+    private fun StoredVersion.isDeletedWith(parent: StoredVersion?) = parent != null && parentId == parent.id && savedAt == parent.savedAt
 
     private fun find(space: String, kind: String, id: String): StoredVersion? = DocumentTable.selectAll()
         .where { (DocumentTable.space eq space) and (DocumentTable.kind eq kind) and (DocumentTable.documentId eq id) }

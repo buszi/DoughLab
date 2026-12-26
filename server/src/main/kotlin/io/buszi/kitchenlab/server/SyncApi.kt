@@ -1,7 +1,11 @@
 package io.buszi.kitchenlab.server
 
+import io.buszi.kitchenlab.core.syncmodel.ItemKey
+import io.buszi.kitchenlab.core.syncmodel.ItemKeys
 import io.buszi.kitchenlab.core.syncmodel.PhotoList
 import io.buszi.kitchenlab.core.syncmodel.PushRequest
+import io.buszi.kitchenlab.core.syncmodel.TrashList
+import io.buszi.kitchenlab.server.backup.CopyFolder
 import io.buszi.kitchenlab.server.config.SpaceKey
 import io.buszi.kitchenlab.server.document.DocumentStore
 import io.buszi.kitchenlab.server.photo.PhotoStore
@@ -39,7 +43,7 @@ import io.ktor.server.routing.routing
 import kotlinx.serialization.json.Json
 
 /** Everything the server answers. All of it needs a key, except `/health`. */
-fun Application.syncApi(spaces: Map<String, SpaceKey>, documents: DocumentStore, photos: PhotoStore) {
+fun Application.syncApi(spaces: Map<String, SpaceKey>, documents: DocumentStore, photos: PhotoStore, copies: CopyFolder?) {
     install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
     install(RequestBodyLimit) { bodyLimit { MAX_BODY_BYTES } }
     install(CallLogging) {
@@ -58,7 +62,7 @@ fun Application.syncApi(spaces: Map<String, SpaceKey>, documents: DocumentStore,
         get("/health") { call.respondText("KitchenLab server is running") }
         authenticate {
             route("/v1") {
-                get("/status") { call.respond(documents.status(call.space)) }
+                get("/status") { call.respond(documents.status(call.space).copy(lastCopyDate = copies?.latestDate()?.toString())) }
                 get("/changes") {
                     val since = call.numberOf("since", default = 0)
                     val limit = call.numberOf("limit", default = MAX_PAGE).coerceIn(1, MAX_PAGE)
@@ -68,6 +72,12 @@ fun Application.syncApi(spaces: Map<String, SpaceKey>, documents: DocumentStore,
                     val request = call.receive<PushRequest>()
                     request.check()
                     call.respond(documents.push(call.space, request))
+                }
+                get("/trash") { call.respond(TrashList(documents.trash(call.space))) }
+                post("/trash/restore") { call.respond(ItemKeys(documents.restore(call.space, call.itemKeys()))) }
+                post("/trash/delete") {
+                    documents.deleteForGood(call.space, call.itemKeys()).forEach { photos.delete(it) }
+                    call.respond(HttpStatusCode.NoContent)
                 }
                 get("/photos") { call.respond(PhotoList(photos.ids(call.space))) }
                 get("/photos/{id}") {
@@ -102,11 +112,16 @@ private fun ApplicationCall.numberOf(name: String, default: Long): Long {
 private fun ApplicationCall.photoId(): String =
     parameters["id"]?.takeIf(ID::matches) ?: throw BadRequestException("Not a photo id")
 
+private suspend fun ApplicationCall.itemKeys(): List<ItemKey> = receive<ItemKeys>().items.also { items ->
+    if (!items.all { ID.matches(it.kind) && ID.matches(it.id) }) throw BadRequestException(NOT_IDS)
+}
+
 private fun PushRequest.check() {
     val isValid = ID.matches(deviceId) && changes.all { ID.matches(it.kind) && ID.matches(it.id) && it.parentId?.let(ID::matches) != false }
-    if (!isValid) throw BadRequestException("Ids and kinds have 1 to 64 letters, digits, dashes and underscores")
+    if (!isValid) throw BadRequestException(NOT_IDS)
 }
 
 private val ID = Regex("[A-Za-z0-9_-]{1,64}")
+private const val NOT_IDS = "Ids and kinds have 1 to 64 letters, digits, dashes and underscores"
 private const val MAX_PAGE = 200L
 private const val MAX_BODY_BYTES = 32L * 1024 * 1024

@@ -1072,7 +1072,7 @@ What was made once can be made again straight from the archive, the server's dat
 
 ### Task 23.3: Trash on the Server (`:core:syncmodel`, `:server`)
 
-* \[ \] **Task 23.3 Complete**
+* \[x\] **Task 23.3 Complete**
 * **Scope:**
   * API calls that list what was deleted, bring an item back and delete it for good, with its old versions and photos. The date of the last copy is in the API too.
 * **Acceptance Criteria:**

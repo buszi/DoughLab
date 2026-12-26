@@ -52,6 +52,8 @@ class PhotoStore(private val folder: File) {
     /** Where to write a photo that is known to be whole. */
     fun newFile(photo: PhotoKey): File = fileOf(photo.space, photo.id).also { it.parentFile.mkdirs() }
 
+    suspend fun delete(photo: PhotoKey): Boolean = withContext(Dispatchers.IO) { fileOf(photo.space, photo.id).delete() }
+
     /** Deletes the photos that aren't in [idsToKeep], unless they came after [time]: their documents may still be on the way. */
     suspend fun deleteExcept(space: String, idsToKeep: Set<String>, time: Instant): Int = withContext(Dispatchers.IO) {
         val unused = files(space).filter { it.nameWithoutExtension !in idsToKeep }

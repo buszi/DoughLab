@@ -18,6 +18,13 @@ class CopyFolder(private val folder: File, private val lock: CopyLock) {
     /** The latest first. */
     fun databases(): List<File> = list(folder) { it.isFile && DATABASE.matches(it.name) }.sortedByDescending { it.name }
 
+    /** Null if there is no copy, or if the folder can't be read, so that a problem with it never stops syncing. */
+    fun latestDate(): LocalDate? = try {
+        databases().firstOrNull()?.let { LocalDate.parse(it.name.removePrefix(DATABASE_START).removeSuffix(DATABASE_END)) }
+    } catch (_: IOException) {
+        null
+    }
+
     fun photoOf(photo: PhotoKey) = File(File(photoFolder, photo.space), photo.id + PHOTO_END)
 
     fun photos(): List<PhotoKey> = photoFolders().flatMap { space ->

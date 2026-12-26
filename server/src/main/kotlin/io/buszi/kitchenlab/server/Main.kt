@@ -49,11 +49,12 @@ fun main(args: Array<String>) {
 private fun serve(config: ServerConfig, documents: DocumentStore) {
     val photos = PhotoStore(config.photoFolder)
     val cleanUp = CleanUp(documents, photos, config.spaces.keys, Clock.System)
-    val dailyCopy = config.copies?.let { DailyCopy(documents, photos, it, config.workFolder, Clock.System) }
+    val copies = config.copies
+    val dailyCopy = copies?.let { DailyCopy(documents, photos, it, config.workFolder, Clock.System) }
     val log = LoggerFactory.getLogger("KitchenLab")
     if (dailyCopy == null) log.warn("Making no copies, because KITCHENLAB_BACKUP_KEY isn't set")
     embeddedServer(CIO, port = config.port) {
-        syncApi(config.spaces, documents, photos)
+        syncApi(config.spaces, documents, photos, copies)
         launch {
             while (true) {
                 try {
