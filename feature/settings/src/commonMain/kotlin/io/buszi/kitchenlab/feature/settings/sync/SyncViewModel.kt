@@ -2,8 +2,10 @@ package io.buszi.kitchenlab.feature.settings.sync
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.sync.SyncAddress
 import io.buszi.kitchenlab.core.sync.SyncManager
+import io.buszi.kitchenlab.core.sync.SyncState
 import io.buszi.kitchenlab.core.sync.Waiting
 import io.buszi.kitchenlab.feature.settings.sync.model.SyncUiState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +18,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 
 @KoinViewModel
-internal class SyncViewModel(private val syncManager: SyncManager) : ViewModel() {
+internal class SyncViewModel(private val syncManager: SyncManager, private val timeCalculator: TimeCalculator) : ViewModel() {
 
     private val mutableConnecting = MutableStateFlow(SyncUiState.Disconnected())
 
@@ -25,7 +27,7 @@ internal class SyncViewModel(private val syncManager: SyncManager) : ViewModel()
         mutableConnecting,
         syncManager.observeWaiting().onStart { emit(Waiting()) },
     ) { sync, connecting, waiting ->
-        if (sync.serverUrl == null) connecting else SyncUiState.Connected(sync, waiting)
+        if (sync.serverUrl == null) connecting else connected(sync, waiting)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialState())
 
     fun onEvent(event: SyncEvent) {
@@ -55,5 +57,7 @@ internal class SyncViewModel(private val syncManager: SyncManager) : ViewModel()
     }
 
     private fun initialState(): SyncUiState =
-        syncManager.state.value.let { if (it.serverUrl == null) SyncUiState.Disconnected() else SyncUiState.Connected(it) }
+        syncManager.state.value.let { if (it.serverUrl == null) SyncUiState.Disconnected() else connected(it) }
+
+    private fun connected(sync: SyncState, waiting: Waiting = Waiting()) = SyncUiState.Connected(sync, waiting, sync.isCopyOverdue(timeCalculator))
 }

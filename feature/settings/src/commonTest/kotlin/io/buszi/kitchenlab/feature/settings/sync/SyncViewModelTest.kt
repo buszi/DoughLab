@@ -1,5 +1,6 @@
 package io.buszi.kitchenlab.feature.settings.sync
 
+import io.buszi.kitchenlab.core.model.time.TimeCalculator
 import io.buszi.kitchenlab.core.sync.SyncAddress
 import io.buszi.kitchenlab.core.sync.SyncFailure
 import io.buszi.kitchenlab.core.sync.SyncState
@@ -9,6 +10,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -17,11 +19,12 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncViewModelTest {
     private val manager = FakeSyncManager()
-    private val viewModel by lazy { SyncViewModel(manager) }
+    private val viewModel by lazy { SyncViewModel(manager, TimeCalculator(Clock.System, timeZoneProvider = { TimeZone.UTC })) }
     private val state get() = viewModel.uiState.value
 
     @BeforeTest

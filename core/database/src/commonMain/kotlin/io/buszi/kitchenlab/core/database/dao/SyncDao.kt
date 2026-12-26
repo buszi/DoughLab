@@ -42,6 +42,35 @@ interface SyncDao {
     @Query("SELECT * FROM photo")
     suspend fun photos(): List<PhotoEntity>
 
+    @Transaction
+    @Query("SELECT * FROM saved_plan WHERE id = :id")
+    suspend fun plan(id: String): PlanWithIngredients?
+
+    @Query("SELECT * FROM topping_set WHERE id = :id")
+    suspend fun toppingSet(id: String): ToppingSetEntity?
+
+    @Transaction
+    @Query("SELECT * FROM recipe WHERE id = :id")
+    suspend fun recipe(id: String): RecipeWithTags?
+
+    @Transaction
+    @Query("SELECT * FROM planned_recipe WHERE id = :id")
+    suspend fun plannedRecipe(id: String): PlannedRecipeWithChecks?
+
+    @Query("SELECT * FROM tag WHERE id = :id AND builtInKey IS NULL")
+    suspend fun ownTag(id: String): TagEntity?
+
+    @Query("SELECT * FROM photo WHERE id = :id")
+    suspend fun photo(id: String): PhotoEntity?
+
+    /** @param itemId of a bake or a planned recipe. */
+    @Query("SELECT * FROM photo WHERE bakeId = :itemId OR plannedRecipeId = :itemId ORDER BY sortOrder")
+    suspend fun photosOf(itemId: String): List<PhotoEntity>
+
+    /** Of a plan, bake or planned recipe. */
+    @Query("SELECT title FROM saved_plan WHERE id = :id UNION ALL SELECT title FROM planned_recipe WHERE id = :id LIMIT 1")
+    suspend fun titleOf(id: String): String?
+
     @Query("SELECT * FROM sync_state")
     suspend fun states(): List<SyncStateEntity>
 

@@ -2,6 +2,7 @@ package io.buszi.kitchenlab.core.sync
 
 import io.buszi.kitchenlab.core.database.sync.SyncStore
 import io.buszi.kitchenlab.core.model.photo.PhotoFiles
+import io.buszi.kitchenlab.core.sync.trash.TrashSync
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -18,12 +19,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.format.parseOrNull
 import org.koin.core.annotation.Single
 
 @Single(binds = [SyncManager::class])
 internal class ServerSyncManager(
     private val engine: SyncEngine,
     private val photoSync: PhotoSync,
+    private val trashSync: TrashSync,
     private val store: SyncStore,
     private val files: PhotoFiles,
     private val network: SyncNetwork,
@@ -67,6 +71,7 @@ internal class ServerSyncManager(
         if (result !is SyncResult.Done) return result
         // In the background too, in case the app is closed before all are copied, or they have to wait.
         val failure = photoSync.sync(address, photosOnAnyNetwork, onWaiting = { scheduler.syncPhotos(onAnyNetwork = false) })
+            ?: trashSync.sync(address, photosOnAnyNetwork)
         return if (failure == null) result else SyncResult.Failed(failure)
     }
 
@@ -102,7 +107,7 @@ internal class ServerSyncManager(
     }
 
     private fun SyncSettings.after(result: SyncResult): SyncSettings = when (result) {
-        is SyncResult.Done -> copy(lastSyncedAtEpochMillis = clock.now().toEpochMilliseconds(), failure = null, refusedCount = result.refusedCount)
+        is SyncResult.Done -> copy(lastSyncedAtEpochMillis = clock.now().toEpochMilliseconds(), failure = null, refusedCount = result.refusedCount, lastCopyDate = result.lastCopyDate)
         is SyncResult.Failed -> copy(failure = result.reason)
     }
 
@@ -116,6 +121,7 @@ internal class ServerSyncManager(
             lastSyncedAt = lastSyncedAtEpochMillis?.let(Instant::fromEpochMilliseconds),
             failure = failure,
             refusedCount = refusedCount,
+            lastCopyDate = lastCopyDate?.let(LocalDate.Formats.ISO::parseOrNull),
         )
     }
 }

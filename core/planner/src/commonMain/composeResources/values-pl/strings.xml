@@ -69,7 +69,7 @@
     <string name="topping_remove">Usuń: %1$s</string>
     <string name="delete_plan">Usuń plan</string>
     <string name="delete_plan_title">Usunąć ten plan?</string>
-    <string name="delete_plan_message">Plan „%1$s” i jego lista zakupów znikną na zawsze.</string>
+    <string name="delete_plan_message">Plan „%1$s” z listą zakupów można przez 90 dni przywrócić z kosza w Ustawieniach.</string>
     <string name="dialog_delete">Usuń</string>
     <string name="timer_start">Włącz minutnik</string>
     <string name="timer_stop">Zatrzymaj minutnik</string>
@@ -105,7 +105,7 @@
     <string name="bake_finish_message">Trafi do archiwum, a jego minutnik się zatrzyma. Zapisane plany się nie zmienią.</string>
     <string name="bake_delete">Usuń pieczenie</string>
     <string name="bake_delete_title">Usunąć to pieczenie?</string>
-    <string name="bake_delete_message">To pieczenie, jego minutnik i lista zakupów znikną na zawsze. Zapisane plany się nie zmienią.</string>
+    <string name="bake_delete_message">Pieczenie można przez 90 dni przywrócić z kosza w Ustawieniach, ale bez minutnika. Zapisane plany się nie zmienią.</string>
     <string name="bake_schedule_start">Start</string>
     <string name="bake_schedule_hint">Od startu do pieczenia: %1$s. Zmień jedno, a drugie się dopasuje.</string>
     <string name="plan_duration">Od startu do pieczenia: %1$s</string>
@@ -135,7 +135,7 @@
     <string name="toppings_delete">Usuń z mojej listy</string>
     <string name="toppings_restore">Przywróć oryginał</string>
     <string name="dialog_close">Zamknij</string>
-    <string name="bake_archived_delete_message">To pieczenie, jego ocena, notatka i zdjęcia znikną na zawsze. Zapisane plany się nie zmienią.</string>
+    <string name="bake_archived_delete_message">Pieczenie, jego ocenę, notatkę i zdjęcia można przez 90 dni przywrócić z kosza w Ustawieniach. Zapisane plany się nie zmienią.</string>
     <string name="bake_again">Upiecz ponownie</string>
     <string name="plan_changed_since">Plan zmienił się od tamtej pory.</string>
 </resources>

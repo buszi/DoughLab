@@ -1737,6 +1737,128 @@ tags: dinner, vegetarian
         make()
         self.check_photos("section_recipes", "btn_finish_planned", "btn_open_recipe_archive", open_recipes, "recipe_card", "btn_plan_recipe", make)
 
+    def test_deleted_items_come_back_from_the_trash_in_english(self):
+        self.check_trash("en-US", "For work")
+
+    def test_deleted_items_come_back_from_the_trash_in_polish(self):
+        self.check_trash("pl-PL", "Do pracy")
+
+    def check_trash(self, locale: str, own_tag: str):
+        """Deletes one item of each kind without a server, brings them back, and then empties the trash."""
+        app = self.app
+        app.add_pictures(MAGENTA, CYAN)
+        self.addCleanup(app.remove_pictures, MAGENTA, CYAN)
+        app.start_fresh(locale)
+
+        def back_to(section: str):
+            for _ in range(4):
+                if app.is_shown(section):
+                    break
+                app.tap("btn_back")
+                time.sleep(1)
+            app.tap(section)
+
+        def open_archived():
+            back_to("section_recipes")
+            app.tap("btn_open_recipe_archive")
+
+        app.tap(TEGLIA)
+        self.save_plan("Teglia")
+        app.tap("btn_start_baking")
+        app.tap("btn_confirm_baking")
+        app.wait_for("btn_finish_bake")
+        app.tap("btn_delete_plan")
+        app.tap("btn_confirm_delete")
+        app.tap("home_tab_plans")
+        app.tap("saved_plan_card")
+        app.tap("btn_delete_plan")
+        app.tap("btn_confirm_delete")
+        app.wait_for("section_dough")
+
+        app.share(f"# Orzotto\nservings: 8\ntags: soup, {own_tag}\n## Ingredients\n- Barley | 500 g | main\n## Steps\n1. Cook | Cook it slowly.")
+        app.wait_for("preview_content")
+        app.tap("btn_continue_in_editor")
+        app.tap("btn_save_recipe")
+        app.tap("recipe_card")
+        app.tap("btn_plan_recipe")
+        app.tap("btn_confirm_plan")
+        app.tap("btn_finish_planned")
+        app.tap("btn_choose_photo")
+        app.pick_photos(MAGENTA, CYAN)
+        app.scroll_to("added_photo_2")
+        app.tap("btn_confirm_finish")
+        app.wait_until_gone("btn_confirm_finish")
+
+        # A single photo, and then the dish it belongs to.
+        open_archived()
+        app.tap("archive_card")
+        app.tap("photo_2")
+        app.tap("btn_delete_photo")
+        app.tap("btn_confirm_delete_photo")
+        app.tap("btn_close_photo")
+        app.wait_until_gone("photo_2")
+        app.tap("btn_delete_planned")
+        app.tap("btn_confirm_delete")
+        app.wait_for("archive_empty")
+        back_to("section_recipes")
+        app.tap("btn_manage_tags")
+        app.tap("tag_row_own_0")
+        app.tap("btn_delete_tag")
+        app.tap("btn_confirm_delete")
+        app.wait_until_gone("tag_row_own_0")
+        back_to("section_recipes")
+        app.tap("recipe_menu")
+        app.tap("menu_delete")
+        app.tap("btn_confirm_delete")
+        app.wait_until_gone("recipe_card")
+
+        app.restart()
+        self.open_trash()
+        self.assertEqual(["Orzotto", own_tag, "Orzotto", "Orzotto", "Teglia", "Teglia"], self.trash_names())
+        if options.screenshots:
+            app.save_screenshot(options.screenshots / f"trash-{locale}.png")
+        app.tap_text("trash_item_name", own_tag)
+        app.wait_for("trash_item_note")
+        app.return_after_process_death()
+        app.tap("btn_bring_back")
+        app.wait_until(lambda: len(self.trash_names()) == 5, "the tag to leave the trash")
+        # The recipe, and the dish with both photos.
+        for left in (4, 3, 2):
+            app.tap("trash_item_name")
+            if left == 3:
+                app.expect_color("trash_item_photos", MAGENTA)
+                if options.screenshots:
+                    app.save_screenshot(options.screenshots / f"trash-item-{locale}.png")
+            app.tap("btn_bring_back")
+            app.wait_until(lambda: len(self.trash_names()) == left, f"{left} items to be left")
+        open_archived()
+        app.tap("archive_card")
+        app.expect_color("photo_main", MAGENTA)
+        app.expect_color("photo_2", CYAN)
+        back_to("section_recipes")
+        app.expect_text("recipe_title", "Orzotto")
+        app.wait_for("filter_tag_soup")
+        app.tap("btn_manage_tags")
+        app.expect_text("tag_row_own_0_name", own_tag)
+
+        # The plan comes back, and the bake is deleted for good.
+        back_to("section_dough")
+        self.open_trash()
+        app.tap("trash_item_name")
+        app.tap("btn_bring_back")
+        app.wait_until(lambda: len(self.trash_names()) == 1, "the plan to leave the trash")
+        app.tap("btn_empty_trash")
+        if options.screenshots:
+            app.save_screenshot(options.screenshots / f"trash-empty-{locale}.png")
+        app.tap("btn_confirm_delete_for_good")
+        app.wait_for("trash_empty")
+        back_to("section_dough")
+        app.tap("home_tab_plans")
+        app.expect_text("home_tab_plans_count", "1")
+        app.restart()
+        self.open_trash()
+        app.wait_for("trash_empty")
+
     def check_photos(self, section: str, finish: str, archive: str, open_list, card: str, start: str, make):
         """Finishes what is open with two photos, and follows them everywhere until both are deleted.
 
@@ -1861,6 +1983,7 @@ def main():
     parser.add_argument("--appium-url", default="http://127.0.0.1:4723")
     parser.add_argument("--apk", type=Path, default=ROOT / "androidApp/build/outputs/apk/trial/androidApp-trial.apk")
     parser.add_argument("--wipe", action="store_true", help="delete the app and its data if it is already installed on an emulator started with -read-only and -port")
+    parser.add_argument("--screenshots", type=Path, help="folder for pictures of some screens")
     parser.add_argument("tests", nargs="*", help="names of single tests to run")
     parser.parse_args(namespace=options)
 

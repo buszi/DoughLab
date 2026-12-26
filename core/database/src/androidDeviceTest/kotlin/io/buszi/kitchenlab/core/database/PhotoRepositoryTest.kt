@@ -12,6 +12,7 @@ import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.database.sync.SyncKind
 import io.buszi.kitchenlab.core.database.sync.SyncStore
 import io.buszi.kitchenlab.core.database.sync.SyncedItem
+import io.buszi.kitchenlab.core.database.trash.TrashRepository
 import io.buszi.kitchenlab.core.model.photo.DishPhoto
 import io.buszi.kitchenlab.core.model.photo.DishPictures
 import io.buszi.kitchenlab.core.model.photo.PhotoChange
@@ -20,7 +21,6 @@ import io.buszi.kitchenlab.core.model.plan.PlanDraft
 import io.buszi.kitchenlab.core.recipe.model.ChosenSize
 import java.io.File
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
@@ -99,8 +99,7 @@ class PhotoRepositoryTest : DatabaseTest() {
         assertEquals(mapOf(owner.id to files.pathOf(c), other.id to files.pathOf(d)), photos.observeRecipePictures().first().ofItems)
         photos.change(PhotoChange.Delete(c))
         assertEquals(a, main(owner))
-        assertFalse(exists(c))
-        assertTrue(exists(a))
+        assertEquals(listOf(a, b), of(owner).map { it.id })
     }
 
     @Test
@@ -168,7 +167,7 @@ class PhotoRepositoryTest : DatabaseTest() {
     }
 
     @Test
-    fun deletingAnItemDeletesItsFilesOnly() = runBlocking {
+    fun deletingAnItemMovesOnlyItsPhotosToTheTrash() = runBlocking {
         val recipeId = createRecipe()
         val (deleted, kept) = listOf(cook(recipeId, 1), cook(recipeId, 2))
         val planId = plans.createPlan(PlanDraft("pizza_napoletana", "Friday", "{}", emptyList(), emptyList()))
@@ -179,8 +178,10 @@ class PhotoRepositoryTest : DatabaseTest() {
         photos.add(PhotoOwner.Bake(bake), listOf(d))
         planned.delete(deleted.id)
         plans.deletePlan(bake)
-        assertEquals(listOf(false, false, true, false), listOf(a, b, c, d).map(::exists))
+        assertEquals(listOf(c), of(kept).map { it.id })
         assertEquals(1L, rowCount("photo"))
+        assertEquals(setOf(setOf(a, b), setOf(d)), app.koin.get<TrashRepository>().observe().first().map { it.photoIds.toSet() }.toSet())
+        assertTrue(listOf(a, b, c, d).all(::exists))
     }
 
     @Test
@@ -230,8 +231,9 @@ class PhotoRepositoryTest : DatabaseTest() {
         photos.replace(owner, listOf(b, missing, c))
         assertEquals(listOf(b, c), of(owner).map { it.id })
         assertEquals(b, main(owner))
-        assertFalse(exists(a))
         photos.replace(owner, emptyList())
-        assertEquals(emptySet(), files.savedAt()?.keys)
+        assertEquals(emptyList(), of(owner))
+        // Each can be brought back on its own.
+        assertEquals(setOf(a, b, c), app.koin.get<TrashRepository>().observe().first().map { it.id }.toSet())
     }
 }

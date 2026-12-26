@@ -67,7 +67,7 @@
     <string name="photo_main">Główne zdjęcie</string>
     <string name="photo_delete">Usuń zdjęcie</string>
     <string name="photo_delete_title">Usunąć to zdjęcie?</string>
-    <string name="photo_delete_message">Zniknie z aplikacji na zawsze.</string>
+    <string name="photo_delete_message">Przez 90 dni można je przywrócić z kosza w Ustawieniach.</string>
     <string name="photo_delete_confirm">Usuń</string>
     <string name="last_result">Ostatnio: %1$s</string>
     <string name="open_changed">Otwórz dzisiejszą wersję</string>

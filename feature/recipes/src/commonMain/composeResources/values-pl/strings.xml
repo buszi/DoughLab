@@ -19,7 +19,7 @@
     <string name="recipe_copy_title">%1$s (kopia)</string>
     <string name="recipe_delete">Usuń</string>
     <string name="recipe_delete_title">Usunąć przepis?</string>
-    <string name="recipe_delete_message">„%1$s” zniknie na zawsze.</string>
+    <string name="recipe_delete_message">„%1$s” można przez 90 dni przywrócić z kosza w Ustawieniach.</string>
     <string name="editor_new">Nowy przepis</string>
     <string name="editor_edit">Edytuj przepis</string>
     <string name="editor_close">Zamknij</string>
@@ -158,7 +158,7 @@
     <string name="planned_finish_message">Trafi do archiwum i zniknie z zaplanowanych. Sam przepis się nie zmieni.</string>
     <string name="planned_delete">Usuń plan</string>
     <string name="planned_delete_title">Usunąć ten plan?</string>
-    <string name="planned_delete_message">Plan i jego lista składników znikną na zawsze. Sam przepis się nie zmieni.</string>
+    <string name="planned_delete_message">Plan i jego listę składników można przez 90 dni przywrócić z kosza w Ustawieniach. Sam przepis się nie zmieni.</string>
     <string name="recipe_tab_planned">Zaplanowane</string>
     <string name="recipe_tab_recipes">Przepisy</string>
     <string name="planned_empty">Nic nie jest zaplanowane</string>
@@ -238,7 +238,7 @@
     <string name="tag_rename">Zmień nazwę tagu</string>
     <string name="tag_delete">Usuń tag</string>
     <string name="tag_delete_title">Usunąć tag?</string>
-    <string name="tag_delete_message">„%1$s” zniknie ze wszystkich przepisów. Same przepisy zostaną.</string>
+    <string name="tag_delete_message">„%1$s” zniknie ze wszystkich przepisów, a same przepisy zostaną. Tag można przez 90 dni przywrócić z kosza w Ustawieniach, ale bez przepisów.</string>
     <string name="tag_choose_recipes">Zaznacz przepisy z tym tagiem.</string>
     <string name="tag_no_recipes">Nie ma jeszcze przepisów do wyboru.</string>
     <string name="tag_check">Sprawdź przepisy ponownie</string>
@@ -258,7 +258,7 @@
     <string name="recipe_archive_empty_hint">Tutaj trafią zakończone przepisy z zaplanowanych.</string>
     <string name="archived_delete">Usuń z archiwum</string>
     <string name="archived_delete_title">Usunąć z archiwum?</string>
-    <string name="archived_delete_message">To danie, jego ocena, notatka i zdjęcia znikną na zawsze. Zapisane przepisy się nie zmienią.</string>
+    <string name="archived_delete_message">To danie, jego ocenę, notatkę i zdjęcia można przez 90 dni przywrócić z kosza w Ustawieniach. Zapisane przepisy się nie zmienią.</string>
     <string name="cooking_start">Gotuj</string>
     <string name="cooking_continue">Wróć do kroku %1$d</string>
     <string name="cooking_progress">Krok %1$d z %2$d</string>

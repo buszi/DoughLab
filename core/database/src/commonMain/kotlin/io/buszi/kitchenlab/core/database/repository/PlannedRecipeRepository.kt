@@ -49,6 +49,6 @@ interface PlannedRecipeRepository {
     /** Replaces the whole result, of a finished one or not. */
     suspend fun setResult(id: String, result: CookingResult)
 
-    /** Removes it for good, also from the archive. */
+    /** Moves it to the trash, also from the archive. */
     suspend fun delete(id: String)
 }

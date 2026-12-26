@@ -218,7 +218,7 @@ One planner (`focaccia`) for a soft, very wet focaccia, using `:core:focaccia`:
 
 * A plan is saved without dates, so it can be used again. *"Start baking"* on the saved plan asks when to start or bake; the dough's total time links the two. This makes a separate bake: a copy of the plan with its own dates, checklist and toppings. Changing, finishing or deleting the bake never touches the plan.
 * *"Finish"* archives a bake with a rating from 1 to 5 and a note on how it turned out, both optional, and stops its timer. Deleting is for one started by mistake.
-* The archive shows finished bakes, the latest first, dated as in section 6. One opened from there shows its result, toppings, dough and timeline with dates. Only the result can be changed, and the bake can be baked again or deleted for good. It has no timer, no assistant and nothing to tick. A new category needs no change to the archive, which opens bakes through `PlannerDescriptor.planRoute`.
+* The archive shows finished bakes, the latest first, dated as in section 6. One opened from there shows its result, toppings, dough and timeline with dates. Only the result can be changed, and the bake can be baked again or deleted. It has no timer, no assistant and nothing to tick. A new category needs no change to the archive, which opens bakes through `PlannerDescriptor.planRoute`.
 * A saved plan and an active bake show the date, rating and note of the last finished bake of the same plan that has a result (`PlanRepository.observeLastResultFor`). Tapping it opens that bake in the archive. Bakes started before database version 4 don't know their plan, so they are only in the archive.
 * *"Bake again"* on an archived bake starts a new one as it was made then: the same dough, toppings and list, without ticks, result or photos (`PlanRepository.startBake` with the id of the bake). It belongs to the same plan, which may be changed or deleted by now. If the plan was changed, the sheet says so and opens today's version. Toppings changed only in the bake don't count, so the plan must also have been saved after the bake was started.
 * Several bakes can be active at once, even of the same plan. Any of them can start an active fermentation session.
@@ -309,6 +309,10 @@ The first tab of the bottom bar, where the app opens. It shows only what is acti
 * **Deleting:** only an explicit deletion mark deletes anything, never something that is missing. If the server is empty, new or restored from an old copy, the phone sends everything again.
 * **History:** the server keeps old versions and deleted items for 90 days, with their photos.
 * **Trash on the server:** lists what can still be brought back, with its last content. Photos deleted in the same request as their item are part of it and come back with it. A photo deleted earlier is listed on its own and brings its item back too, because it can't be anywhere without it. Deleting for good forgets the old versions of an item and all its deleted photos, with their files, and leaves only the mark that it was deleted, for other devices. It never touches an item that isn't deleted. The daily copies still hold it until the last of them is replaced.
+* **Trash in the app:** whatever the user deletes moves to the table `trash` in the same transaction, with the documents of its photos and their files, so it can come back without a server or a connection. `TrashManager` shows it together with the server's trash. Nothing stays there for more than 90 days.
+* **Leaving the phone:** after a sync, a deleted item leaves the phone once the server lists it with the same content and has the files of all its photos. Missing files are sent first, under the same rule for Wi-Fi. A bake or planned recipe and the photos deleted before it leave together. What the server never had, or has only in another version, stays on the phone. An older server has no trash, so with it nothing leaves the phone, and the app says to update it.
+* **Bringing back:** from the phone if the item is there, otherwise the server makes it current again and a sync gets it. A tag comes back without its recipes, and not while another one has its name. A changed classic topping set comes back next to the one that has its id by then.
+* **Deleting for good:** with a server it needs a connection. The app syncs first, because the server deletes only what it knows as deleted, and nothing leaves the phone if that fails.
 * **Daily copies:** if `KITCHENLAB_BACKUP_KEY` is set, the server copies its data once a day into a folder of its own, which the user mirrors elsewhere, deletions included. The database is copied while the server runs, then compressed and encrypted, and each photo is encrypted once. A file gets its final name only after it was read back and compared. The last 7 are kept, and nothing old is deleted before a new copy is complete, nor a photo that one of them needs. An empty server makes no copies, so it can't push out good ones. The files are in the `age` format with the key as the passphrase, made with `kage`. `recover` fills an empty server from them.
 * **Android's backup:** turned off, for the cloud and for moving to another phone (`data_extraction_rules.xml`). Without a server of their own, the user loses everything with the phone or when uninstalling the app.
 * **Security:** the app accepts only HTTPS with a valid, publicly trusted certificate. The address and key are typed into the app and never put in the repository or the image.
@@ -393,6 +397,13 @@ Use **AndroidX Room 3 KMP** (`androidx.room3`) with platform-native SQLite via `
    * `deviceId: String` (of this phone, made up once)
    * `instanceId: String?` (null before the first sync)
    * `latestRevision: Long` and `pulledRevision: Long` (up to which changes were downloaded)
+
+12. `TrashEntity` (an item the user deleted, added in version 9)
+   * `kind: String` (`SyncKind.key`) and `itemId: String`
+   * `parentId: String?` (the bake or planned recipe of a photo)
+   * `content: String` (its document, as in section 5.10)
+   * `deletedAtEpochMillis: Long`
+   * `isWithParent: Boolean` (a photo deleted together with its bake or planned recipe, so not an item of its own)
 
 Built-in tags that are missing are added whenever the database is opened. Planned recipes have no tags.
 

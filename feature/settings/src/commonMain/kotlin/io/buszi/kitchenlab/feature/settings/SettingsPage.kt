@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,10 +37,30 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
-/** What every screen of the settings looks like: a top bar and one column that scrolls. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+/** What most screens of the settings look like: a top bar and one column that scrolls. */
 @Composable
 internal fun SettingsPage(title: String, testTag: String, onBack: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    SettingsScaffold(title, onBack, modifier) { insets ->
+        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(insets), contentAlignment = Alignment.TopCenter) {
+            Column(
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = Spacing.screenHorizontal, vertical = 16.dp).testTag(testTag),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sectionGap),
+                content = content,
+            )
+        }
+    }
+}
+
+/** Only the top bar, for a screen that scrolls in its own way. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SettingsScaffold(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
+) {
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -49,18 +71,12 @@ internal fun SettingsPage(title: String, testTag: String, onBack: () -> Unit, mo
                         Icon(painterResource(CoreRes.drawable.ic_arrow_back), stringResource(Res.string.settings_back))
                     }
                 },
+                actions = actions,
             )
         },
         contentWindowInsets = WindowInsets.safeDrawing,
-    ) { insets ->
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(insets), contentAlignment = Alignment.TopCenter) {
-            Column(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = Spacing.screenHorizontal, vertical = 16.dp).testTag(testTag),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sectionGap),
-                content = content,
-            )
-        }
-    }
+        content = content,
+    )
 }
 
 @PreviewLightDark

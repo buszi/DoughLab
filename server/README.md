@@ -56,7 +56,7 @@ Change it in `compose.yaml`, keep the name before the colon, and run `docker com
 
 ## Bring back something deleted
 
-Old versions and deleted items are kept for 90 days, with their photos.
+Deleted items can be brought back in the app, in Settings > Trash. These commands do the same without the app. Old versions and deleted items are kept for 90 days, with their photos.
 
 ```sh
 docker exec kitchenlab kitchenlab-server deleted             # lists what can be brought back

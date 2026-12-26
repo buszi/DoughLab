@@ -13,6 +13,9 @@ internal sealed interface SyncUiState {
      */
     data class Disconnected(val isConnecting: Boolean = false, val isAddressInvalid: Boolean = false, val failure: SyncFailure? = null) : SyncUiState
 
-    /** @property waiting nothing until it is known. */
-    data class Connected(val sync: SyncState, val waiting: Waiting = Waiting()) : SyncUiState
+    /**
+     * @property waiting nothing until it is known.
+     * @property isCopyOverdue whether the server has stopped making its encrypted copies.
+     */
+    data class Connected(val sync: SyncState, val waiting: Waiting = Waiting(), val isCopyOverdue: Boolean = false) : SyncUiState
 }

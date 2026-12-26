@@ -22,6 +22,7 @@ import io.buszi.kitchenlab.core.ui.component.ShapeIcon
 import io.buszi.kitchenlab.core.ui.navigation.growsInto
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
 import io.buszi.kitchenlab.core.ui.resources.ic_cloud_off
+import io.buszi.kitchenlab.core.ui.resources.ic_delete
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.settings.resources.Res
@@ -30,6 +31,8 @@ import io.buszi.kitchenlab.feature.settings.resources.ic_info
 import io.buszi.kitchenlab.feature.settings.resources.settings_sync
 import io.buszi.kitchenlab.feature.settings.resources.settings_sync_off
 import io.buszi.kitchenlab.feature.settings.resources.settings_title
+import io.buszi.kitchenlab.feature.settings.resources.settings_trash
+import io.buszi.kitchenlab.feature.settings.resources.settings_trash_text
 import io.buszi.kitchenlab.feature.settings.resources.settings_version
 import io.buszi.kitchenlab.feature.settings.resources.sync_failed
 import io.buszi.kitchenlab.feature.settings.sync.component.lastSyncedText
@@ -45,7 +48,7 @@ internal fun SettingsContent(sync: SyncState, versionName: String, onOpen: (rout
     val hasFailed = sync.failure != null
     SettingsPage(stringResource(Res.string.settings_title), "settings_screen", onBack, modifier) {
         SegmentedList {
-            ListSegment(0, 2, Modifier.growsInto(SyncRoute).testTag("settings_sync"), onClick = { onOpen(SyncRoute) }) {
+            ListSegment(0, 3, Modifier.growsInto(SyncRoute).testTag("settings_sync"), onClick = { onOpen(SyncRoute) }) {
                 SettingRow(
                     icon = if (hasFailed) CoreRes.drawable.ic_cloud_off else Res.drawable.ic_cloud_sync,
                     color = if (hasFailed) colors.errorContainer else colors.primaryContainer,
@@ -59,7 +62,10 @@ internal fun SettingsContent(sync: SyncState, versionName: String, onOpen: (rout
                     textTag = "settings_sync_status",
                 )
             }
-            ListSegment(1, 2) {
+            ListSegment(1, 3, Modifier.growsInto(TrashRoute).testTag("settings_trash"), onClick = { onOpen(TrashRoute) }) {
+                SettingRow(CoreRes.drawable.ic_delete, colors.tertiaryContainer, colors.onTertiaryContainer, stringResource(Res.string.settings_trash), stringResource(Res.string.settings_trash_text), "settings_trash_text")
+            }
+            ListSegment(2, 3) {
                 SettingRow(Res.drawable.ic_info, colors.secondaryContainer, colors.onSecondaryContainer, stringResource(Res.string.settings_version), versionName, "settings_version")
             }
         }

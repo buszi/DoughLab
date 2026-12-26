@@ -3,6 +3,8 @@ package io.buszi.kitchenlab.core.database.repository
 import io.buszi.kitchenlab.core.database.dao.RecipeDao
 import io.buszi.kitchenlab.core.database.entity.RecipeEntity
 import io.buszi.kitchenlab.core.database.entity.RecipeWithTags
+import io.buszi.kitchenlab.core.database.sync.SyncKind
+import io.buszi.kitchenlab.core.database.trash.TrashBin
 import io.buszi.kitchenlab.core.recipe.model.Recipe
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -14,6 +16,7 @@ import org.koin.core.annotation.Single
 @Single(binds = [RecipeRepository::class])
 internal class RoomRecipeRepository(
     private val dao: RecipeDao,
+    private val trash: TrashBin,
     private val clock: Clock,
 ) : RecipeRepository {
 
@@ -35,7 +38,7 @@ internal class RoomRecipeRepository(
         if (changed == 0) throw NoSuchElementException("No recipe has the id $recipeId")
     }
 
-    override suspend fun deleteRecipe(recipeId: String) = dao.deleteRecipe(recipeId)
+    override suspend fun deleteRecipe(recipeId: String) = trash.move(SyncKind.RECIPE, recipeId)
 
     private fun RecipeWithTags.toSavedRecipe() = SavedRecipe(
         id = recipe.id,

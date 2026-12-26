@@ -49,6 +49,6 @@ interface PlanRepository {
 
     suspend fun deleteIngredient(ingredientId: String)
 
-    /** Removes a plan or a bake for good, also from the archive. Bakes of a deleted plan stay. */
+    /** Moves a plan or a bake to the trash, also from the archive. Bakes of a deleted plan stay. */
     suspend fun deletePlan(planId: String)
 }

@@ -1,10 +1,14 @@
 package io.buszi.kitchenlab.core.sync
 
+import io.buszi.kitchenlab.core.syncmodel.ItemKey
+import io.buszi.kitchenlab.core.syncmodel.ItemKeys
 import io.buszi.kitchenlab.core.syncmodel.PhotoList
 import io.buszi.kitchenlab.core.syncmodel.PullResponse
 import io.buszi.kitchenlab.core.syncmodel.PushRequest
 import io.buszi.kitchenlab.core.syncmodel.PushResponse
 import io.buszi.kitchenlab.core.syncmodel.ServerStatus
+import io.buszi.kitchenlab.core.syncmodel.TrashItem
+import io.buszi.kitchenlab.core.syncmodel.TrashList
 import io.ktor.client.HttpClient
 import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
@@ -88,6 +92,28 @@ internal class SyncApi(httpClient: HttpClient) {
             else -> throw response.toException()
         }
     }
+
+    suspend fun trash(address: SyncAddress): List<TrashItem> = trashCall<TrashList>(address, "/v1/trash") { method = HttpMethod.Get }.items
+
+    /** @return what came back, also what belonged to it. */
+    suspend fun bringBack(address: SyncAddress, items: List<ItemKey>): List<ItemKey> = trashCall<ItemKeys>(address, "/v1/trash/restore") {
+        method = HttpMethod.Post
+        contentType(ContentType.Application.Json)
+        setBody(ItemKeys(items))
+    }.items
+
+    /** Leaves alone what isn't deleted there. */
+    suspend fun deleteForGood(address: SyncAddress, items: List<ItemKey>) = request(address, "/v1/trash/delete", {
+        method = HttpMethod.Post
+        contentType(ContentType.Application.Json)
+        setBody(ItemKeys(items))
+    }) { response -> if (response.status != HttpStatusCode.NoContent) throw response.toTrashException() }
+
+    private suspend inline fun <reified T> trashCall(address: SyncAddress, path: String, crossinline block: HttpRequestBuilder.() -> Unit): T =
+        request(address, path, block) { response -> if (response.status == HttpStatusCode.OK) response.body() else throw response.toTrashException() }
+
+    /** Servers before version 2.7.0 have no trash. */
+    private fun HttpResponse.toTrashException() = if (status == HttpStatusCode.NotFound) SyncException(SyncFailure.SERVER_TOO_OLD) else toException()
 
     private suspend inline fun <reified T> call(address: SyncAddress, path: String, crossinline block: HttpRequestBuilder.() -> Unit): T =
         request(address, path, block) { response -> if (response.status == HttpStatusCode.OK) response.body() else throw response.toException() }

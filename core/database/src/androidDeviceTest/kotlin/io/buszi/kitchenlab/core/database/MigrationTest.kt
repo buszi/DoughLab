@@ -10,6 +10,7 @@ import io.buszi.kitchenlab.core.database.repository.RecipeRepository
 import io.buszi.kitchenlab.core.database.repository.RecipeTag
 import io.buszi.kitchenlab.core.database.repository.TagRepository
 import io.buszi.kitchenlab.core.database.sync.SyncStore
+import io.buszi.kitchenlab.core.database.trash.TrashRepository
 import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import io.buszi.kitchenlab.core.model.result.CookingResult
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
@@ -124,9 +125,31 @@ class MigrationTest : DatabaseTest() {
         "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '34c247221f03160709b2e5b4241c8f53')",
     )
 
+    /** From `schemas/8.json`. */
+    private val version8 = listOf(
+        "CREATE TABLE IF NOT EXISTS `saved_plan` (`id` TEXT NOT NULL, `plannerId` TEXT NOT NULL, `title` TEXT NOT NULL, `targetBakeEpochMillis` INTEGER, `configJson` TEXT NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL, `toppingsJson` TEXT NOT NULL, `sourcePlanId` TEXT, `finishedAtEpochMillis` INTEGER, `rating` INTEGER, `note` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `plan_ingredient` (`id` TEXT NOT NULL, `planId` TEXT NOT NULL, `name` TEXT NOT NULL, `customLabel` TEXT, `amountGrams` REAL NOT NULL, `bakersPercentage` REAL, `role` TEXT NOT NULL, `isChecked` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`planId`) REFERENCES `saved_plan`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_plan_ingredient_planId` ON `plan_ingredient` (`planId`)",
+        "CREATE TABLE IF NOT EXISTS `topping_set` (`id` TEXT NOT NULL, `category` TEXT NOT NULL, `name` TEXT NOT NULL, `toppingsJson` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `recipe` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `contentJson` TEXT NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `planned_recipe` (`id` TEXT NOT NULL, `recipeId` TEXT NOT NULL, `title` TEXT NOT NULL, `contentJson` TEXT NOT NULL, `sizeJson` TEXT NOT NULL, `plannedForEpochMillis` INTEGER NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `finishedAtEpochMillis` INTEGER, `rating` INTEGER, `note` TEXT NOT NULL DEFAULT '', `cookingStep` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `planned_recipe_check` (`plannedRecipeId` TEXT NOT NULL, `ingredientId` TEXT NOT NULL, PRIMARY KEY(`plannedRecipeId`, `ingredientId`), FOREIGN KEY(`plannedRecipeId`) REFERENCES `planned_recipe`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE TABLE IF NOT EXISTS `tag` (`id` TEXT NOT NULL, `builtInKey` TEXT, `name` TEXT, `tagGroup` TEXT, `createdAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `recipe_tag` (`recipeId` TEXT NOT NULL, `tagId` TEXT NOT NULL, PRIMARY KEY(`recipeId`, `tagId`), FOREIGN KEY(`recipeId`) REFERENCES `recipe`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`tagId`) REFERENCES `tag`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_recipe_tag_tagId` ON `recipe_tag` (`tagId`)",
+        "CREATE TABLE IF NOT EXISTS `photo` (`id` TEXT NOT NULL, `bakeId` TEXT, `plannedRecipeId` TEXT, `sortOrder` INTEGER NOT NULL, `isMain` INTEGER NOT NULL, `isPicture` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`bakeId`) REFERENCES `saved_plan`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`plannedRecipeId`) REFERENCES `planned_recipe`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_photo_bakeId` ON `photo` (`bakeId`)",
+        "CREATE INDEX IF NOT EXISTS `index_photo_plannedRecipeId` ON `photo` (`plannedRecipeId`)",
+        "CREATE TABLE IF NOT EXISTS `sync_state` (`kind` TEXT NOT NULL, `itemId` TEXT NOT NULL, `parentId` TEXT, `hash` TEXT NOT NULL, `revision` INTEGER NOT NULL, PRIMARY KEY(`kind`, `itemId`))",
+        "CREATE TABLE IF NOT EXISTS `sync_server` (`id` INTEGER NOT NULL, `deviceId` TEXT NOT NULL, `instanceId` TEXT, `latestRevision` INTEGER NOT NULL, `pulledRevision` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `sync_photo` (`photoId` TEXT NOT NULL, PRIMARY KEY(`photoId`))",
+        "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+        "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3fbcf0d93a8d4f4b569b3a7f2ae21c4f')",
+    )
+
     /** The names of all tables, after a check that the file was brought to the current version. */
     private fun tables(): List<String> = openFile(SQLiteDatabase.OPEN_READONLY).use { db ->
-        assertEquals(8, db.version)
+        assertEquals(9, db.version)
         db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table'", null).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
     }
 
@@ -349,5 +372,27 @@ class MigrationTest : DatabaseTest() {
         assertEquals(emptyList(), store.syncedItems())
         assertEquals(setOf("photo"), store.photoIds())
         assertEquals(emptySet(), store.photoIdsOnServer())
+    }
+
+    @Test
+    fun version8KeepsWhatWasSyncedAndHasAnEmptyTrash() = runBlocking {
+        stop()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase("kitchenlab.db")
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath("kitchenlab.db"), null).use { db ->
+            version8.forEach(db::execSQL)
+            db.version = 8
+            db.execSQL("INSERT INTO recipe VALUES ('recipe', 'Barley', '{}', 1, 2)")
+            db.execSQL("INSERT INTO sync_state (kind, itemId, hash, revision) VALUES ('recipe', 'recipe', 'hash', 7)")
+        }
+        start()
+
+        val store = app.koin.get<SyncStore>()
+        assertEquals(listOf("recipe" to 7L), store.syncedItems().map { it.id to it.revision })
+        val trash = app.koin.get<TrashRepository>()
+        assertEquals(emptyList(), trash.observe().first())
+        app.koin.get<RecipeRepository>().deleteRecipe("recipe")
+        assertEquals(listOf("recipe"), trash.observe().first().map { it.id })
+        assertTrue("trash" in tables())
     }
 }

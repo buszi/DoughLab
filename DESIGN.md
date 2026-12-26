@@ -148,7 +148,7 @@
 15. **`KitchenLabSheet`** with **`SheetContent`** and **`SheetButton`**
    * Every bottom sheet: an icon on a `56.dp` `ShapeIcon` beside a `headlineMedium` title, an optional line on what the sheet is for, and one main button as wide as the sheet (`56.dp`). It always opens fully.
 16. **`KitchenLabDialog`**
-   * Every dialog: an icon, a title, a text or input, a text button to cancel and a filled one to confirm, which is in `error` if something will be gone for good.
+   * Every dialog: an icon, a title, a text or input, a text button to cancel and a filled one to confirm, which is in `error` if something will be deleted. If it goes to the trash, the text says that it can be brought back for 90 days.
 17. **`SegmentedControl`** and **`PresetChips`**
    * `SegmentedControl` picks one of a few options with connected buttons, of which the chosen one is round. `PresetChips` are quick picks for a number, and the chosen one is squarer. Both in `primary` when chosen, else `surfaceContainerHigh`.
 18. **`SliderCard`**
@@ -304,11 +304,13 @@
 
 ### Screen 8: Settings (`:feature:settings`)
 
-**Settings:** a top bar and one `SegmentedList`. Each row has a `ShapeIcon`, a title and its current state: `Sync` opens its own screen, `App version` only shows the version.
+**Settings:** a top bar and one `SegmentedList`. Each row has a `ShapeIcon`, a title and its current state: `Sync` and `Trash` open their own screens, `App version` only shows the version.
 
 **Sync without a server:** what is copied and why, then the address, the hidden key and `Connect`. Errors say what to do and show below the field or above the button.
 
-**Sync with a server:** a card on `primaryContainer`, or `errorContainer` when the last sync failed, with a cloud `ShapeIcon`, the state in `titleLarge`, the reason, the photos that are waiting, the last sync and the address. If only photos wait, they are the state. Below it `Sync now` and a text button `Disconnect`, which asks first. While photos wait for Wi-Fi, a tonal `Send photos now` unfolds above them, or `Download photos now` if all of them are on the server.
+**Sync with a server:** a card on `primaryContainer`, or `errorContainer` when the last sync failed, with a cloud `ShapeIcon`, the state in `titleLarge`, the reason, the photos that are waiting, the last sync, the server’s last encrypted copy and the address. If that copy was 3 days old or more at the last sync, a `WarningCard` below says so. If only photos wait, they are the state. Below it `Sync now` and a text button `Disconnect`, which asks first. While photos wait for Wi-Fi, a tonal `Send photos now` unfolds above them, or `Download photos now` if all of them are on the server.
+
+**Trash:** one sentence about the 90 days, then all items in one list, the latest deleted first: the first photo or an icon of its kind, its name, its kind and the day it was deleted. A wavy line under the top bar shows that more may come from the server or that something is being done. If the server doesn’t answer or is too old, a `WarningCard` says why, that this is only what is on the phone, and has `Try again`. A tap opens a sheet with the photos, a note about what comes back, `Bring back` and `Delete for good` as a text button in `error`. `Empty trash` is in the top bar. Both ways of deleting ask first and mention the server’s copies.
 
 ---
 

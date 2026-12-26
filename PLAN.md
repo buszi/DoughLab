@@ -1080,7 +1080,7 @@ What was made once can be made again straight from the archive, the server's dat
 
 ### Task 23.4: Trash in the App (`:core:database`, `:core:sync`, `:feature:settings`)
 
-* \[ \] **Task 23.4 Complete**
+* \[x\] **Task 23.4 Complete**
 * **Scope:**
   * A table for deleted items (database version 8 to 9, with a migration), which keeps them with their photo files until the server has them.
   * `Trash` in Settings with recipes, planned recipes, plans, bakes, topping sets, own tags and single photos: `Bring back`, `Delete for good` and `Empty trash`. The dialogs that delete something say that it can be brought back for 90 days.

@@ -2,6 +2,8 @@ package io.buszi.kitchenlab.core.database.repository
 
 import io.buszi.kitchenlab.core.database.dao.TagDao
 import io.buszi.kitchenlab.core.database.entity.TagEntity
+import io.buszi.kitchenlab.core.database.sync.SyncKind
+import io.buszi.kitchenlab.core.database.trash.TrashBin
 import io.buszi.kitchenlab.core.model.text.withoutCaseAndDiacritics
 import io.buszi.kitchenlab.core.recipe.model.BuiltInTag
 import kotlin.time.Clock
@@ -15,6 +17,7 @@ import org.koin.core.annotation.Single
 @Single(binds = [TagRepository::class])
 internal class RoomTagRepository(
     private val dao: TagDao,
+    private val trash: TrashBin,
     private val clock: Clock,
 ) : TagRepository {
 
@@ -37,7 +40,7 @@ internal class RoomTagRepository(
         isFree
     }
 
-    override suspend fun deleteTag(tagId: String) = dao.deleteOwnTag(tagId)
+    override suspend fun deleteTag(tagId: String) = trash.move(SyncKind.TAG, tagId)
 
     override suspend fun setRecipes(tagId: String, recipeIds: Set<String>) = dao.setRecipes(tagId, recipeIds)
 

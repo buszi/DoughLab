@@ -31,7 +31,7 @@ class SyncEngine internal constructor(private val store: SyncStore, private val 
             startOverIfNeeded(status)
             val unreadable = pull(address, status.instanceId)
             val refused = push(address, status.instanceId)
-            SyncResult.Done(refusedCount = (unreadable + refused).size)
+            SyncResult.Done(refusedCount = (unreadable + refused).size, lastCopyDate = status.lastCopyDate)
         } catch (e: SyncException) {
             SyncResult.Failed(e.reason)
         }

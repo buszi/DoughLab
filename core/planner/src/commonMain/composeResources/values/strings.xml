@@ -69,7 +69,7 @@
     <string name="topping_remove">Remove: %1$s</string>
     <string name="delete_plan">Delete plan</string>
     <string name="delete_plan_title">Delete this plan?</string>
-    <string name="delete_plan_message">“%1$s” and its shopping list will be gone for good.</string>
+    <string name="delete_plan_message">You can bring “%1$s” and its shopping list back from the trash in Settings for 90 days.</string>
     <string name="dialog_delete">Delete</string>
     <string name="timer_start">Start live timer</string>
     <string name="timer_stop">Stop timer</string>
@@ -105,7 +105,7 @@
     <string name="bake_finish_message">It goes to the archive, and its timer stops. Your saved plans stay as they are.</string>
     <string name="bake_delete">Delete bake</string>
     <string name="bake_delete_title">Delete this bake?</string>
-    <string name="bake_delete_message">The bake, its timer and its shopping list will be gone for good. Your saved plans stay as they are.</string>
+    <string name="bake_delete_message">You can bring the bake back from the trash in Settings for 90 days, but not its timer. Your saved plans stay as they are.</string>
     <string name="bake_schedule_start">Start</string>
     <string name="bake_schedule_hint">Takes %1$s from start to baking. Change either one and the other follows.</string>
     <string name="plan_duration">Takes %1$s from start to baking</string>
@@ -135,7 +135,7 @@
     <string name="toppings_delete">Delete from my list</string>
     <string name="toppings_restore">Restore the original</string>
     <string name="dialog_close">Close</string>
-    <string name="bake_archived_delete_message">The bake, its rating, note and photos will be gone for good. Your saved plans stay as they are.</string>
+    <string name="bake_archived_delete_message">You can bring the bake, its rating, note and photos back from the trash in Settings for 90 days. Your saved plans stay as they are.</string>
     <string name="bake_again">Bake again</string>
     <string name="plan_changed_since">The plan has changed since then.</string>
 </resources>

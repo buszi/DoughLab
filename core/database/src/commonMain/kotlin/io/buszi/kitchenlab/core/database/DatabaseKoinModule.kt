@@ -7,6 +7,7 @@ import io.buszi.kitchenlab.core.database.dao.RecipeDao
 import io.buszi.kitchenlab.core.database.dao.SyncDao
 import io.buszi.kitchenlab.core.database.dao.TagDao
 import io.buszi.kitchenlab.core.database.dao.ToppingSetDao
+import io.buszi.kitchenlab.core.database.dao.TrashDao
 import io.buszi.kitchenlab.core.model.ModelKoinModule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -44,4 +45,7 @@ class DatabaseKoinModule {
 
     @Single
     fun syncDao(database: AppDatabase): SyncDao = database.syncDao()
+
+    @Single
+    fun trashDao(database: AppDatabase): TrashDao = database.trashDao()
 }

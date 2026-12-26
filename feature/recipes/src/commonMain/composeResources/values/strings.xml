@@ -19,7 +19,7 @@
     <string name="recipe_copy_title">%1$s (copy)</string>
     <string name="recipe_delete">Delete</string>
     <string name="recipe_delete_title">Delete recipe?</string>
-    <string name="recipe_delete_message">“%1$s” will be gone for good.</string>
+    <string name="recipe_delete_message">You can bring “%1$s” back from the trash in Settings for 90 days.</string>
     <string name="editor_new">New recipe</string>
     <string name="editor_edit">Edit recipe</string>
     <string name="editor_close">Close</string>
@@ -158,7 +158,7 @@
     <string name="planned_finish_message">It goes to the archive and is no longer shown as planned. The recipe itself stays as it is.</string>
     <string name="planned_delete">Delete plan</string>
     <string name="planned_delete_title">Delete this plan?</string>
-    <string name="planned_delete_message">The plan and its checklist will be gone for good. The recipe itself stays as it is.</string>
+    <string name="planned_delete_message">You can bring the plan and its checklist back from the trash in Settings for 90 days. The recipe itself stays as it is.</string>
     <string name="recipe_tab_planned">Planned</string>
     <string name="recipe_tab_recipes">Recipes</string>
     <string name="planned_empty">Nothing planned</string>
@@ -238,7 +238,7 @@
     <string name="tag_rename">Rename tag</string>
     <string name="tag_delete">Delete tag</string>
     <string name="tag_delete_title">Delete tag?</string>
-    <string name="tag_delete_message">“%1$s” will be removed from all recipes. The recipes themselves stay.</string>
+    <string name="tag_delete_message">“%1$s” will be removed from all recipes, which stay. You can bring the tag back from the trash in Settings for 90 days, but without its recipes.</string>
     <string name="tag_choose_recipes">Choose the recipes that have this tag.</string>
     <string name="tag_no_recipes">There are no recipes to choose yet.</string>
     <string name="tag_check">Check recipes again</string>
@@ -258,7 +258,7 @@
     <string name="recipe_archive_empty_hint">Planned recipes you finish will show up here.</string>
     <string name="archived_delete">Delete from archive</string>
     <string name="archived_delete_title">Delete from the archive?</string>
-    <string name="archived_delete_message">This dish, its rating, note and photos will be gone for good. Your saved recipes stay as they are.</string>
+    <string name="archived_delete_message">You can bring this dish, its rating, note and photos back from the trash in Settings for 90 days. Your saved recipes stay as they are.</string>
     <string name="cooking_start">Cook</string>
     <string name="cooking_continue">Continue from step %1$d</string>
     <string name="cooking_progress">Step %1$d of %2$d</string>

@@ -95,6 +95,54 @@ class SyncTest(AppTest):
         app.wait_until_gone("sync_failure")
         # The bake that was started from the plan stays.
         self.wait_for_kinds({"plan": 1, "recipe": 1, "planned_recipe": 2, "tag": 1, "photo": 2})
+        app.wait_for("sync_last_copy")
+        self.check_trash()
+
+    def check_trash(self):
+        """The plan deleted before, and a dish with photos, come back from the server. An emptied trash stays empty."""
+        app = self.app
+        self.open_archived()
+        app.tap("btn_delete_planned")
+        app.tap("btn_confirm_delete")
+        app.wait_for("archive_empty")
+        self.sync_now()
+        self.wait_for_kinds({"plan": 1, "recipe": 1, "planned_recipe": 1, "tag": 1})
+
+        self.leave_to_section("section_home")
+        self.open_trash()
+        self.assertEqual(["Orzotto", "Teglia"], self.trash_names())
+        self.server.stop()
+        app.tap("trash_item_name")
+        app.tap("btn_bring_back")
+        app.wait_for("trash_problem", seconds=30)
+        self.server.start()
+        app.tap("btn_back")
+        app.tap("settings_trash")
+        app.wait_until_gone("trash_progress")
+        self.assertFalse(app.is_shown("trash_failure"))
+        self.bring_back("Orzotto")
+        self.bring_back("Teglia")
+        app.wait_for("trash_empty")
+        self.wait_for_kinds({"plan": 2, "recipe": 1, "planned_recipe": 2, "tag": 1, "photo": 2})
+        self.sync_now()
+        self.open_archived()
+        app.expect_color("photo_main", MAGENTA)
+        app.expect_color("photo_2", CYAN)
+
+        app.tap("btn_delete_planned")
+        app.tap("btn_confirm_delete")
+        app.wait_for("archive_empty")
+        self.leave_to_section("section_home")
+        self.open_trash()
+        app.tap("btn_empty_trash")
+        app.tap("btn_confirm_delete_for_good")
+        app.wait_for("trash_empty", seconds=30)
+        self.assertEqual([], self.server.trash())
+        self.wait_for_photos(0)
+        self.sync_now()
+        self.leave_to_section("section_home")
+        self.open_trash()
+        app.wait_for("trash_empty")
 
     def cook_something(self, own_tag: str):
         """A saved plan with a bake, and a recipe that was cooked once, with photos, and is planned again."""

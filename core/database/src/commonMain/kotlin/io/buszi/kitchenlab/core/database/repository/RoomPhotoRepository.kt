@@ -1,7 +1,10 @@
 package io.buszi.kitchenlab.core.database.repository
 
 import io.buszi.kitchenlab.core.database.dao.PhotoDao
+import io.buszi.kitchenlab.core.database.dao.TrashDao
 import io.buszi.kitchenlab.core.database.entity.PhotoOfDish
+import io.buszi.kitchenlab.core.database.sync.SyncKind
+import io.buszi.kitchenlab.core.database.trash.TrashBin
 import io.buszi.kitchenlab.core.model.photo.DishPhoto
 import io.buszi.kitchenlab.core.model.photo.DishPictures
 import io.buszi.kitchenlab.core.model.photo.PhotoChange
@@ -18,6 +21,8 @@ import org.koin.core.annotation.Single
 internal class RoomPhotoRepository(
     private val dao: PhotoDao,
     private val files: PhotoFiles,
+    private val trashDao: TrashDao,
+    private val trash: TrashBin,
     private val clock: Clock,
 ) : PhotoRepository {
 
@@ -65,17 +70,15 @@ internal class RoomPhotoRepository(
         is PhotoChange.Delete -> delete(change.photoId)
     }
 
-    private suspend fun delete(photoId: String) {
-        dao.delete(photoId)
-        files.delete(listOf(photoId))
-    }
+    private suspend fun delete(photoId: String) = trash.move(SyncKind.PHOTO, photoId)
 
     override suspend fun cleanUp() {
         // The rows first: a photo added in between then has a file, but no row here, and is too new to be deleted.
         val added = dao.ids().toSet()
+        val inTrash = trashDao.photoIds().toSet()
         val savedAt = files.savedAt() ?: return
         for (photoId in added - savedAt.keys) dao.deleteIfNotSynced(photoId)
         val oldest = clock.now() - 1.days
-        files.delete(savedAt.filter { (photoId, at) -> photoId !in added && at < oldest }.keys)
+        files.delete(savedAt.filter { (photoId, at) -> photoId !in added && photoId !in inTrash && at < oldest }.keys)
     }
 }

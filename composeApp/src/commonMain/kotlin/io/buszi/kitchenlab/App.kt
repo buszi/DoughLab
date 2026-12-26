@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.lifecycleScope
 import io.buszi.kitchenlab.core.database.repository.PhotoRepository
+import io.buszi.kitchenlab.core.database.trash.TrashRepository
 import io.buszi.kitchenlab.core.model.photo.PhotoFiles
 import io.buszi.kitchenlab.core.sync.SyncManager
 import io.buszi.kitchenlab.core.ui.photo.LocalPhotoFiles
@@ -27,7 +28,11 @@ import org.koin.compose.koinInject
 @Composable
 fun App(openRequests: Flow<OpenRequest>, sharedTexts: Flow<String>) {
     val photos = koinInject<PhotoRepository>()
-    LaunchedEffect(photos) { photos.cleanUp() }
+    val trash = koinInject<TrashRepository>()
+    LaunchedEffect(photos, trash) {
+        trash.cleanUp()
+        photos.cleanUp()
+    }
     val syncManager = koinInject<SyncManager>()
     LaunchedEffect(syncManager) { syncManager.syncAfterChanges() }
     // Each time the app is opened, also if it was still in the background.

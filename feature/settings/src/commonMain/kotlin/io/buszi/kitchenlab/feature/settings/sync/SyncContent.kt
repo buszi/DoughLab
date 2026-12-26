@@ -25,16 +25,17 @@ import androidx.compose.ui.unit.dp
 import io.buszi.kitchenlab.core.sync.SyncState
 import io.buszi.kitchenlab.core.sync.Waiting
 import io.buszi.kitchenlab.core.ui.component.KitchenLabDialog
-import io.buszi.kitchenlab.core.ui.component.Unfold
 import io.buszi.kitchenlab.core.ui.component.ShapeIcon
+import io.buszi.kitchenlab.core.ui.component.Unfold
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
-import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 import io.buszi.kitchenlab.core.ui.resources.ic_cloud_off
 import io.buszi.kitchenlab.core.ui.theme.Spacing
 import io.buszi.kitchenlab.feature.settings.SettingsPage
+import io.buszi.kitchenlab.feature.settings.component.WarningCard
 import io.buszi.kitchenlab.feature.settings.resources.Res
 import io.buszi.kitchenlab.feature.settings.resources.ic_cloud_sync
 import io.buszi.kitchenlab.feature.settings.resources.settings_sync
+import io.buszi.kitchenlab.feature.settings.resources.sync_copy_overdue
 import io.buszi.kitchenlab.feature.settings.resources.sync_disconnect
 import io.buszi.kitchenlab.feature.settings.resources.sync_disconnect_text
 import io.buszi.kitchenlab.feature.settings.resources.sync_disconnect_title
@@ -47,8 +48,10 @@ import io.buszi.kitchenlab.feature.settings.sync.component.ConnectForm
 import io.buszi.kitchenlab.feature.settings.sync.component.SyncStatusCard
 import io.buszi.kitchenlab.feature.settings.sync.model.SyncUiState
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /** Connects the user's own server, or shows how syncing with it goes. */
 @Composable
@@ -61,6 +64,7 @@ internal fun SyncContent(uiState: SyncUiState, onEvent: (SyncEvent) -> Unit, onB
             }
             is SyncUiState.Connected -> {
                 SyncStatusCard(uiState)
+                if (uiState.isCopyOverdue) WarningCard(stringResource(Res.string.sync_copy_overdue), Modifier.testTag("sync_copy_overdue"))
                 Actions(uiState, onEvent)
             }
         }
@@ -130,4 +134,12 @@ private fun SyncConnectedPreview() {
     val time = Instant.parse("2026-12-25T18:00:00Z")
     val sync = SyncState("https://kitchen.example.com", connectedAt = time, lastSyncedAt = time)
     PreviewSurface { SyncContent(SyncUiState.Connected(sync, Waiting(photosToSend = 3, needsWifi = true)), {}, {}) }
+}
+
+@PreviewLightDark
+@Composable
+private fun SyncCopyOverduePreview() {
+    val time = Instant.parse("2026-12-25T18:00:00Z")
+    val sync = SyncState("https://kitchen.example.com", connectedAt = time, lastSyncedAt = time, lastCopyDate = LocalDate(2026, 12, 20))
+    PreviewSurface { SyncContent(SyncUiState.Connected(sync, isCopyOverdue = true), {}, {}) }
 }

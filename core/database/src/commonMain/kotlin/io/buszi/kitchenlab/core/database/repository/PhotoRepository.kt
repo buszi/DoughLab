@@ -6,7 +6,7 @@ import io.buszi.kitchenlab.core.model.photo.PhotoChange
 import io.buszi.kitchenlab.core.model.photo.PhotoOwner
 import kotlinx.coroutines.flow.Flow
 
-/** Photos of bakes and planned recipes. Deleting one of those deletes its photos too. */
+/** Photos of bakes and planned recipes. Deleting one of those moves its photos to the trash too. */
 interface PhotoRepository {
     /** In the order they were added. */
     fun observePhotos(owner: PhotoOwner): Flow<List<DishPhoto>>
@@ -28,8 +28,8 @@ interface PhotoRepository {
     suspend fun replace(owner: PhotoOwner, photoIds: List<String>)
 
     /**
-     * Deleting is for good, with the file, and if the user had picked the photo for something, the choice is left to the app
-     * again. A bake that doesn't know its plan can't give it a picture.
+     * A deleted photo goes to the trash, and if the user had picked it for something, the choice is left to the app again.
+     * A bake that doesn't know its plan can't give it a picture.
      */
     suspend fun change(change: PhotoChange)
 

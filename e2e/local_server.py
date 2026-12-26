@@ -38,6 +38,8 @@ class LocalServer:
     def __init__(self):
         self.key = secrets.token_hex(32)
         self.folder = tempfile.TemporaryDirectory(prefix="kitchenlab-sync-")
+        self.backups = Path(self.folder.name) / "backups"
+        self.backups.mkdir()
         self.http_port = free_port()
         self.process = None
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -47,7 +49,8 @@ class LocalServer:
         threading.Thread(target=self.proxy.serve_forever, daemon=True).start()
 
     def start(self):
-        environment = {**os.environ, "KITCHENLAB_KEYS": f"test:{self.key}", "KITCHENLAB_DATA": self.folder.name, "KITCHENLAB_PORT": str(self.http_port)}
+        environment = {**os.environ, "KITCHENLAB_KEYS": f"test:{self.key}", "KITCHENLAB_DATA": self.folder.name, "KITCHENLAB_PORT": str(self.http_port),
+                       "KITCHENLAB_BACKUP_KEY": secrets.token_hex(32), "KITCHENLAB_BACKUPS": str(self.backups)}
         self.process = subprocess.Popen([PROGRAM], env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         deadline = time.monotonic() + 20
         while True:
@@ -74,6 +77,9 @@ class LocalServer:
 
     def photo_ids(self) -> set[str]:
         return set(self._call("photos")["ids"])
+
+    def trash(self) -> list[dict]:
+        return self._call("trash")["items"]
 
     def change(self, document: dict, **fields):
         """Changes a document as another device would."""

@@ -22,7 +22,6 @@ import io.buszi.kitchenlab.core.sync.SyncState
 import io.buszi.kitchenlab.core.sync.Waiting
 import io.buszi.kitchenlab.core.ui.component.ShapeIcon
 import io.buszi.kitchenlab.core.ui.preview.PreviewSurface
-import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 import io.buszi.kitchenlab.core.ui.resources.ic_cloud_off
 import io.buszi.kitchenlab.core.ui.theme.tabular
 import io.buszi.kitchenlab.feature.settings.resources.Res
@@ -37,8 +36,10 @@ import io.buszi.kitchenlab.feature.settings.resources.sync_running
 import io.buszi.kitchenlab.feature.settings.resources.sync_waiting
 import io.buszi.kitchenlab.feature.settings.sync.model.SyncUiState
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import io.buszi.kitchenlab.core.ui.resources.Res as CoreRes
 
 /** Whether the server has everything, and if not, why. */
 @Composable
@@ -88,6 +89,8 @@ internal fun SyncStatusCard(uiState: SyncUiState.Connected, modifier: Modifier =
             if (sync.refusedCount > 0) Text(stringResource(Res.string.sync_refused, sync.refusedCount), Modifier.testTag("sync_refused"), style = textStyle)
             if (photoCount > 0 && !arePhotosInTitle) Text(photosText, Modifier.testTag("sync_waiting_photos"), style = textStyle)
             Text(lastSyncedText(sync.lastSyncedAt), Modifier.testTag("sync_last"), style = textStyle)
+            // Not known before the first sync.
+            if (sync.lastSyncedAt != null) Text(lastCopyText(sync.lastCopyDate), Modifier.testTag("sync_last_copy"), style = textStyle)
             Text(sync.serverUrl.orEmpty(), Modifier.testTag("sync_server"), style = textStyle)
         }
     }
@@ -97,7 +100,7 @@ internal fun SyncStatusCard(uiState: SyncUiState.Connected, modifier: Modifier =
 @Composable
 private fun SyncStatusCardPreview() {
     val time = Instant.parse("2026-12-25T18:00:00Z")
-    val sync = SyncState("https://kitchen.example.com", connectedAt = time, lastSyncedAt = time)
+    val sync = SyncState("https://kitchen.example.com", connectedAt = time, lastSyncedAt = time, lastCopyDate = LocalDate(2026, 12, 25))
     PreviewSurface {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SyncStatusCard(SyncUiState.Connected(sync))

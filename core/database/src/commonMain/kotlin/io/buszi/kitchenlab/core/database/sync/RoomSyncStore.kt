@@ -3,21 +3,22 @@ package io.buszi.kitchenlab.core.database.sync
 import androidx.room3.withWriteTransaction
 import io.buszi.kitchenlab.core.database.AppDatabase
 import io.buszi.kitchenlab.core.database.dao.SyncDao
-import io.buszi.kitchenlab.core.database.entity.PhotoEntity
-import io.buszi.kitchenlab.core.database.entity.PlanWithIngredients
-import io.buszi.kitchenlab.core.database.entity.PlannedRecipeWithChecks
+import io.buszi.kitchenlab.core.database.dao.TrashDao
 import io.buszi.kitchenlab.core.database.entity.SyncPhotoEntity
 import io.buszi.kitchenlab.core.database.entity.SyncServerEntity
 import io.buszi.kitchenlab.core.database.entity.SyncStateEntity
-import io.buszi.kitchenlab.core.database.entity.TagEntity
-import io.buszi.kitchenlab.core.database.entity.ToppingSetEntity
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Single
 
 @Single(binds = [SyncStore::class])
-internal class RoomSyncStore(private val database: AppDatabase, private val dao: SyncDao) : SyncStore {
+internal class RoomSyncStore(
+    private val database: AppDatabase,
+    private val dao: SyncDao,
+    private val trashDao: TrashDao,
+    private val tables: ItemTables,
+) : SyncStore {
 
     override suspend fun items(): List<SyncItem> = dao.snapshot().toSyncItems()
 
@@ -32,7 +33,7 @@ internal class RoomSyncStore(private val database: AppDatabase, private val dao:
 
     override suspend fun apply(received: List<ReceivedItem>): List<ReceivedItem> = inTransaction {
         val (deleted, saved) = received.partition { it.content == null }
-        for (item in deleted) delete(item)
+        for (item in deleted) tables.delete(item.kind, item.id)
         // In the order of the kinds, so that a tag is there before its recipes, and a bake before its photos.
         saved.sortedBy { it.kind }.filterNot { save(it) }
     }
@@ -59,26 +60,11 @@ internal class RoomSyncStore(private val database: AppDatabase, private val dao:
 
     override fun observePhotos(): Flow<Unit> = database.invalidationTracker.createFlow("photo", "sync_photo").map { }
 
-    private suspend fun delete(item: ReceivedItem) = when (item.kind) {
-        SyncKind.TAG -> database.tagDao().deleteOwnTag(item.id)
-        SyncKind.TOPPING_SET -> database.toppingSetDao().deleteToppingSet(item.id)
-        SyncKind.PLAN -> database.planDao().deletePlan(item.id)
-        SyncKind.RECIPE -> database.recipeDao().deleteRecipe(item.id)
-        SyncKind.PLANNED_RECIPE -> database.plannedRecipeDao().delete(item.id)
-        SyncKind.PHOTO -> database.photoDao().delete(item.id)
-    }
-
-    /** @return false if it can't be read. */
     private suspend fun save(item: ReceivedItem): Boolean {
-        when (val entity = item.toEntity() ?: return false) {
-            is TagEntity -> database.tagDao().upsertTag(entity)
-            is ToppingSetEntity -> database.toppingSetDao().upsertToppingSet(entity)
-            is PlanWithIngredients -> database.planDao().savePlan(entity.plan, entity.ingredients)
-            is ReceivedRecipe -> database.recipeDao().saveRecipe(entity.recipe, entity.tagIds)
-            is PlannedRecipeWithChecks -> database.plannedRecipeDao().save(entity.planned, entity.checks)
-            is PhotoEntity -> database.photoDao().saveIfOwned(entity)
-        }
-        return true
+        val isRead = tables.save(item)
+        // Brought back on the server, so it isn't in the trash of the phone any longer.
+        if (isRead && tables.contains(item.kind, item.id)) trashDao.delete(item.kind.key, item.id)
+        return isRead
     }
 
     private suspend fun serverEntity(): SyncServerEntity = dao.server()
